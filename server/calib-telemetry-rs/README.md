@@ -54,22 +54,19 @@ bash scripts/test.sh            # payload dal browser, cargo test, banco Node co
 - `tools/genera-payload.mjs` scrive in `tests/payload/` (non versionata) i
   payload piu' grandi costruiti con i builder veri della pagina.
 
-## Deploy (lo fa la sessione principale, non il codice)
+## Deploy
 
-Sulla VPS tutto sta in `~/calib-telemetry-rs/`, fuori da `~/calib-telemetry`
-(che il deploy Node riscrive con `rsync --delete`).
+Dal Mac, nella radice del repo:
 
 ```sh
-bash server/calib-telemetry-rs/scripts/deploy-rs.sh   # dal Mac: test, build musl, copia (non tocca pm2)
-ssh martino@91.99.217.255 bash ~/calib-telemetry-rs/passa-a-rust.sh   # prova su 3097, poi cambio su 3040
-ssh martino@91.99.217.255 bash ~/calib-telemetry-rs/torna-a-node.sh   # ritorno a Node
+./scripts/deploy-telemetry-server.sh --dry-run   # dice cosa farebbe
+./scripts/deploy-telemetry-server.sh             # test, build musl, copia, pm2 reload, health
 ```
 
-`passa-a-rust.sh` prova il binario sulla 3097 leggendo i file veri (solo GET:
-`/health` deve contare le stesse righe del Node in esecuzione), poi sostituisce
-il processo pm2 `calib-telemetry` e, se la 3040 non risponde entro 10 s, torna da
-solo a Node. Dopo il passaggio i deploy si fanno con `deploy-rs.sh --reload`;
-`scripts/deploy-telemetry-server.sh` aggiorna solo il codice Node di ritorno.
+Sulla VPS tutto sta in `~/calib-telemetry-rs/` (binario e config pm2); i dati in
+`/var/lib/calib-telemetry/`. Il binario arriva con un nome temporaneo e si
+rinomina (rename atomico), poi `pm2 reload calib-telemetry` e cinque tentativi
+su `https://subralabs.com/api/calib/health`. Non c'e' piu' un ritorno a Node.
 
 Il cron `quality-report-runner.mjs` (04:10) non cambia: legge `sessions.jsonl`
 scritto dal Rust e produce lo stesso report (verificato sulla VPS su copie).

@@ -1,7 +1,6 @@
 // PM2 per calib-telemetry in Rust (binario statico, niente interprete).
-// Si avvia da passa-a-rust.sh; il nome resta `calib-telemetry`, cosi'
-// `pm2 ls`, i log (~/.pm2/logs/calib-telemetry-*.log) e il deploy Node di
-// ritorno non cambiano. Stesse variabili di ../calib-telemetry/ecosystem.config.js,
+// Lo copia scripts/deploy-telemetry-server.sh; il nome resta `calib-telemetry`,
+// cosi' `pm2 ls` e i log (~/.pm2/logs/calib-telemetry-*.log) non cambiano. Stesse variabili di ../calib-telemetry/ecosystem.config.js,
 // piu' HOST (solo loopback: davanti c'e' nginx, come il listen di server.js).
 
 const path = require('path');

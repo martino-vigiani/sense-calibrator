@@ -181,13 +181,15 @@ The source lives in this repository (`server/calib-telemetry/`); until
 2026-09-27 it lived in the SubraLabs monorepo. Deploy from the repo root:
 
 ```sh
-./scripts/deploy-telemetry-server.sh --dry-run   # shows what would change
-./scripts/deploy-telemetry-server.sh             # tests, rsync, npm ci, pm2 reload, health
+./scripts/deploy-telemetry-server.sh --dry-run   # shows what it would do
+./scripts/deploy-telemetry-server.sh             # tests, musl build, copy, pm2 reload, health
 ```
 
-The script runs the tests first and refuses to deploy if they fail. It never
-ships or deletes `.env` or logs; the data files live in
-`/var/lib/calib-telemetry/`, outside the deploy directory.
+Since 2026-10-19 production runs the Rust port (`../calib-telemetry-rs/`); this
+Express server is the specification it matches, not what the VPS runs. The
+script runs the Rust tests and the Node-vs-Rust parity bench first and refuses
+to deploy if they fail. The data files live in `/var/lib/calib-telemetry/` and
+are never touched.
 
 Tests: `npm test` in this folder (v1 + v2). Optional cross-checks:
 `CALIB_CONTRACT_PEER=../../ops/calib-telemetry/contract npm test` (the page's copy

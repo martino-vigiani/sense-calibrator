@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 // Regressione health del deploy: `curl ... && echo` è escluso da `set -e`;
 // un 502 persistente lasciava uscire 0 e stampava "deploy completato".
 // Il vero script gira in una cartella temporanea con tutti i confini IO
-// sostituiti: niente rete, npm reale, VPS, rsync o attese di tempo reale.
+// sostituiti: niente rete, cargo reale, VPS, rsync o attese di tempo reale.
 function makeDeploymentHarness(t, { failuresBeforeSuccess }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sense-deploy-telemetry-test-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -18,10 +18,12 @@ function makeDeploymentHarness(t, { failuresBeforeSuccess }) {
   const attempts = path.join(root, 'health-attempts');
   fs.mkdirSync(bin);
   fs.mkdirSync(scripts);
-  fs.mkdirSync(path.join(root, 'server', 'calib-telemetry'), { recursive: true });
+  const crateScripts = path.join(root, 'server', 'calib-telemetry-rs', 'scripts');
+  fs.mkdirSync(crateScripts, { recursive: true });
+  fs.writeFileSync(path.join(crateScripts, 'test.sh'), `printf '%s\\n' 'test.sh' >> "$SC_DEPLOY_TEST_TRACE"\n`);
   const script = path.join(scripts, 'deploy-telemetry-server.sh');
   fs.copyFileSync(new URL('../scripts/deploy-telemetry-server.sh', import.meta.url), script);
-  for (const name of ['npm', 'rsync', 'ssh', 'sleep']) {
+  for (const name of ['cargo', 'rsync', 'ssh', 'sleep']) {
     fs.writeFileSync(path.join(bin, name), `#!/bin/sh\nprintf '%s\\n' '${name}' >> "$SC_DEPLOY_TEST_TRACE"\nexit 0\n`, { mode: 0o700 });
   }
   fs.writeFileSync(path.join(bin, 'curl'), `#!/bin/sh
