@@ -8,7 +8,7 @@
 # inviati né cancellati.
 set -euo pipefail
 
-HOST="martino@91.99.217.255"
+HOST="martino@85.190.127.14"
 REMOTE="/home/martino/calib-telemetry/"
 SRC="$(cd "$(dirname "$0")/../server/calib-telemetry" && pwd)/"
 DRY=""

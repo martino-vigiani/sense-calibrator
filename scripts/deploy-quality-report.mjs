@@ -7,7 +7,7 @@ import { buildQualityReport } from '../ops/calib-telemetry/quality-report.mjs';
 import { checkQualityReport } from '../ops/calib-telemetry/quality-report-check.mjs';
 
 const DEFAULTS = {
-  host: 'martino@91.99.217.255',
+  host: 'martino@85.190.127.14',
   remoteDir: '/home/martino/sense-calibrator-ops',
   dataDir: '/var/lib/calib-telemetry',
   since: '2026-09-16T11:20:32Z',
