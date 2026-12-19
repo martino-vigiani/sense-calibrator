@@ -146,8 +146,8 @@ main {
   text-transform: uppercase;
   color: var(--ink-2);
   white-space: nowrap;
-  transition: color 0.25s var(--ease), border-color 0.25s var(--ease),
-              background 0.25s var(--ease);
+  transition: color var(--motion-base) var(--ease), border-color var(--motion-base) var(--ease),
+              background var(--motion-base) var(--ease);
 }
 .chip.chip-on { color: var(--ink); border-color: var(--ink); }
 .chip.chip-warn { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -167,7 +167,7 @@ main {
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.16s var(--ease), border-color 0.16s var(--ease);
+  transition: color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease);
 }
 .gh-chip svg { width: 15px; height: 15px; fill: currentColor; flex-shrink: 0; }
 .gh-chip:active { color: var(--ink-3); }
@@ -181,20 +181,15 @@ main {
   height: 7px;
   border-radius: 50%;
   background: var(--ink-3);
-  transition: background 0.25s var(--ease);
+  transition: background var(--motion-base) var(--ease);
 }
-.dot.on {
-  background: var(--ink);
-  animation: pulse 2.4s var(--ease) infinite;
-}
-@keyframes pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(10, 10, 10, 0.25); }
-  50% { box-shadow: 0 0 0 5px rgba(10, 10, 10, 0); }
-}
+/* Pieno quando connesso. Niente pulse infinito: è un indicatore che resta a
+   schermo per tutta la sessione, e gli indicatori non si animano. */
+.dot.on { background: var(--ink); }
 
 /* ---------------- viste ---------------- */
 
-.view { animation: viewIn 0.4s var(--ease-out); }
+.view { animation: viewIn var(--motion-base) var(--ease-out); }
 @keyframes viewIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
@@ -325,7 +320,7 @@ main {
   background: var(--surface);
   box-shadow: var(--shadow);
   text-align: left;
-  animation: viewIn 0.3s var(--ease-out);
+  animation: viewIn var(--motion-base) var(--ease-out);
 }
 .unsupported-title {
   margin: 0 0 8px;
@@ -410,8 +405,8 @@ main {
   min-width: 0;
   padding: 14px 14px 16px;
   border-right: 1px solid var(--line);
-  font-size: 12.5px;
-  color: var(--ink-2);
+  font-size: 13.5px;
+  color: var(--ink);
 }
 .steps-strip li:first-child { padding-left: 14px; }
 .steps-strip li:last-child { border-right: 0; }
@@ -462,7 +457,7 @@ main {
   cursor: pointer;
   list-style: none;
   color: var(--ink-2);
-  transition: color 0.18s var(--ease);
+  transition: color var(--motion-fast) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .faq summary:hover { color: var(--ink); }
@@ -481,14 +476,31 @@ main {
   font-size: 17px;
   font-weight: 400;
   color: var(--ink-3);
-  transition: transform 0.2s var(--ease-out), color 0.18s var(--ease);
+  transition: transform var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease);
 }
 .faq details[open] summary::after {
   content: '+';
   transform: rotate(45deg);
   color: var(--ink);
 }
-.faq details[open] p { animation: faqOpen 0.28s var(--ease-out); }
+.faq details[open] p { animation: faqOpen var(--motion-base) var(--ease-out); }
+/* La risposta apre il suo spazio invece di spingere giù di colpo le domande
+   sotto (80-120 px). Apertura su --motion-layout, chiusura più rapida su
+   --motion-base, la curva da drawer degli altri spazi che si aprono nel
+   flusso. overflow hidden (non clip) contiene anche il margine del <p>, che
+   altrimenti scatterebbe alla fine. Browser senza ::details-content: come
+   prima, a scatto. */
+.faq details { interpolate-size: allow-keywords; }
+.faq details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition: block-size var(--motion-base) var(--ease-layout),
+              content-visibility var(--motion-base) allow-discrete;
+}
+.faq details[open]::details-content {
+  block-size: auto;
+  transition-duration: var(--motion-layout);
+}
 .faq p {
   margin: 0 0 16px;
   font-size: 13.5px;
@@ -511,9 +523,9 @@ main {
   font-weight: 600;
   padding: 10px 22px;
   cursor: pointer;
-  transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out),
-              background 0.16s var(--ease), border-color 0.16s var(--ease),
-              color 0.16s var(--ease), opacity 0.16s var(--ease);
+  transition: transform var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out),
+              background var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease),
+              color var(--motion-fast) var(--ease), opacity var(--motion-fast) var(--ease);
 }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.35; cursor: default; transform: none; }
@@ -748,8 +760,8 @@ main {
   /* Il passaggio "Marked drift" → "Centered" è il momento in cui l'utente
      vede che il fix ha funzionato: deve trasformarsi, non essere sostituito.
      Entrata e uscita (nascosto durante un nuovo test) nel blocco movimento. */
-  transition: background-color 0.26s var(--ease), border-color 0.26s var(--ease),
-              color 0.26s var(--ease), box-shadow 0.26s var(--ease),
+  transition: background-color var(--motion-base) var(--ease), border-color var(--motion-base) var(--ease),
+              color var(--motion-base) var(--ease), box-shadow var(--motion-base) var(--ease),
               opacity var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out),
               display var(--motion-base) allow-discrete;
 }
@@ -852,7 +864,7 @@ main {
   color: var(--ink-3);
   cursor: pointer;
   user-select: none;
-  transition: color 0.18s var(--ease);
+  transition: color var(--motion-fast) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .log-panel summary:hover { color: var(--ink-2); }
@@ -1271,9 +1283,19 @@ main {
   text-align: center;
 }
 .footer > span { min-width: 0; }
+/* La dichiarazione di telemetria è lunga (nomina ogni categoria): a tutta
+   larghezza e centrata diventava un muro di 200 caratteri per riga. Va a
+   capo da sola, in una colonna da ~80 caratteri allineata a sinistra. */
+.footer > .telemetry-label {
+  flex: 1 1 100%;
+  max-width: 680px;
+  margin: 6px auto 0;
+  font-size: 12.5px;
+  text-align: left;
+}
 .footer a {
   color: var(--ink-2);
-  transition: color 0.18s var(--ease);
+  transition: color var(--motion-fast) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .footer a:hover { color: var(--ink); }
@@ -1295,7 +1317,7 @@ main {
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
-  transition: color 0.18s var(--ease);
+  transition: color var(--motion-fast) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .footer-link:hover { color: var(--ink); }
@@ -1415,7 +1437,7 @@ main {
   padding: 3px 10px 3px 4px;
   border: 1px solid var(--edge);
   border-radius: 999px;
-  transition: background-color 0.25s var(--ease-out), color 0.25s var(--ease-out);
+  transition: background-color var(--motion-base) var(--ease-out), color var(--motion-base) var(--ease-out);
 }
 .game-steps li::before {
   content: counter(gstep);
@@ -1430,8 +1452,7 @@ main {
 .game-steps li[data-state="active"] { color: var(--ink); border-color: var(--ink); }
 .game-steps li[data-state="active"]::before { background: var(--ink); color: #fff; border-color: var(--ink); }
 .game-steps li[data-state="done"] { color: var(--ink); background: var(--bg); }
-.game-steps li[data-state="done"]::before { content: "\2713"; background: var(--ink); color: #fff; border-color: var(--ink); animation: stepDone 0.35s var(--ease-out); }
-@keyframes stepDone { from { transform: scale(0.6); } to { transform: scale(1); } }
+.game-steps li[data-state="done"]::before { content: "\2713"; background: var(--ink); color: #fff; border-color: var(--ink); }
 
 /* perché si aspetta: sotto l'istruzione, più discreto */
 .game-why {
@@ -1460,7 +1481,7 @@ main {
 
 /* report */
 
-.game-report { animation: viewIn 0.4s var(--ease-out); }
+.game-report { animation: viewIn var(--motion-base) var(--ease-out); }
 
 .game-overall {
   display: flex;
@@ -1938,6 +1959,10 @@ main {
   .footer { gap: 12px 16px; padding-top: 22px; }
   .footer > span, .footer > .telemetry-label { flex: 1 1 100%; }
   .telemetry-label { justify-content: center; text-align: left; }
+  .footer > .telemetry-label { justify-content: flex-start; }
+
+  .hero-cta { width: 100%; }
+
 }
 
 /* "CALIBRATOR" + chip di stato mandavano la topbar a capo su due righe
@@ -2168,7 +2193,7 @@ a.btn { text-decoration: none; }
   border-radius: var(--radius);
   background: var(--surface);
   text-decoration: none;
-  transition: border-color 0.18s var(--ease);
+  transition: border-color var(--motion-fast) var(--ease);
 }
 .guide-card b {
   color: var(--ink);
@@ -2424,7 +2449,6 @@ a.btn { text-decoration: none; }
   border-radius: 50%;
   flex-shrink: 0;
   background: var(--ink-3);
-  transition: background-color 0.16s var(--ease);
 }
 .handsoff[data-level="green"]::before { background: #2b8a3e; }
 /* #d48a00 era 2.8:1 su bianco: sotto il 3:1 dei segnali grafici */
@@ -2545,7 +2569,7 @@ a.btn { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
-    /* senza questo il pulse infinito del dot ricicla a ~frame rate */
+    /* nessuna animazione infinita deve riciclare a ~frame rate */
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
@@ -2553,9 +2577,11 @@ a.btn { text-decoration: none; }
   /* Reduced motion = meno movimento, non zero transizioni. Il morph del
      verdetto non si muove: cambia colore, ed è ciò che rende leggibile il
      passaggio "prima/dopo". Toglierlo peggiora la comprensione. */
-  .verdict { transition-duration: 0.26s !important; }
+  .verdict { transition-duration: var(--motion-base) !important; }
   .progress i { transition: none !important; }
   .save-step-cue { animation: none !important; }
+  /* nessuno spazio che si apre: la risposta della FAQ compare subito */
+  .faq details::details-content { transition: none !important; }
   /* Niente spostamenti e nessuno spazio che si apre o si chiude: gli
      elementi compaiono in dissolvenza (l'altezza è subito quella finale) e i
      blocchi nel flusso spariscono di colpo, come prima. Il toast, che è fuori
