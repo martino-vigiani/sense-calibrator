@@ -1762,7 +1762,7 @@ async function doFlash() {
     if (nv?.status === 'pending_reboot') {
       toast('Saved. The controller needs a restart: use the "Restart" button.', 5000);
     } else {
-      toast('Calibration saved permanently to the controller.');
+      toast('Calibration saved to the controller’s memory.');
     }
     log('Flash complete.');
   } catch (error) {
@@ -3490,7 +3490,7 @@ function openWizard() {
   wizardHideLive();
   $('wizard-diagram').classList.add('hidden');
   $('btn-wizard-escape').classList.add('hidden');
-  $('wizard-msg').innerHTML = 'This procedure re-centers the sticks by sampling their resting position after each movement. Once started, keep the page open and the controller connected. If a step keeps failing, <b>Stop</b> ends it without committing a partial calibration; the controller then needs a restart.';
+  $('wizard-msg').innerHTML = 'This re-centers the sticks by measuring where they rest after each move. Once it starts, keep this page open and the controller connected. If a step keeps failing, <b>Stop</b> ends it without applying a partial calibration; the controller then needs a restart.';
   $('btn-wizard-next').textContent = 'Start';
   $('btn-wizard-cancel').classList.remove('hidden');
   $('btn-wizard-cancel').textContent = 'Cancel';

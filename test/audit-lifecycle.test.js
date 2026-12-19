@@ -31,7 +31,7 @@ test('audit 04: failed final NVS query keeps unsaved and never reports flash ok'
   await h.run(h.ctx.doFlash());
   assert.equal(h.peek().ds5.poisoned !== null, true);
   assert.equal(h.peek().unsaved, true);
-  assert.doesNotMatch(h.toasts().join(' '), /saved permanently/i);
+  assert.doesNotMatch(h.toasts().join(' '), /Calibration saved/i);
   const flash = v2(h).find(item => item.event.type === 'flash')?.event;
   assert.ok(flash);
   assert.notEqual(flash.result, 'ok');
@@ -72,7 +72,7 @@ test('audit 05: late flash completion on A cannot query or save B', async () => 
   assert.equal(B.commandLog.length, bReads, 'A must verify A, never query B');
   assert.equal(h.peek().unsaved, true, 'B remains unsaved');
   assert.equal(h.eval('saveChapter'), chapter, 'A cannot close B’s save period');
-  assert.doesNotMatch(h.toasts().at(-1) ?? '', /saved permanently/i);
+  assert.doesNotMatch(h.toasts().at(-1) ?? '', /Calibration saved/i);
 });
 
 test('audit 14: an orphan calibration event from A does not claim B’s save period', async () => {

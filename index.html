@@ -77,27 +77,27 @@
           {
             "@type": "Question",
             "name": "How do I test a DualSense for stick drift?",
-            "acceptedAnswer": { "@type": "Answer", "text": "On a desktop in Chrome or Edge, connect a standard DualSense with a USB data cable and choose Connect DualSense. Leave both sticks untouched while the automatic test samples them. It reports each stick's resting offset and noise; run the precision test before and after calibration to compare the result." }
+            "acceptedAnswer": { "@type": "Answer", "text": "On a computer, open this page in Chrome or Edge, plug in a standard DualSense with a USB data cable and choose Connect DualSense. Leave both sticks alone while the test measures them. It shows how far each stick rests from center and how much its signal jitters. To compare, run the precision test before and after you calibrate." }
           },
           {
             "@type": "Question",
             "name": "What causes PS5 stick drift?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Stick drift appears when a stick's neutral signal is off-center or unstable. Possible causes include a stored calibration offset, worn or dirty potentiometers, and mechanical centering problems. Calibration can correct a stable offset, but it cannot repair physical wear." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Drift means a stick's resting signal is off-center or unsteady. Possible causes are a calibration offset stored in the controller, worn or dirty stick sensors, and a stick that doesn't spring back to center. Calibration can correct a steady offset. It can't repair wear." }
           },
           {
             "@type": "Question",
             "name": "Can calibration permanently fix stick drift?",
-            "acceptedAnswer": { "@type": "Answer", "text": "It can make a correction persist when the cause is a stable calibration offset and you choose Write to memory. It cannot guarantee a permanent repair or fix worn, dirty or damaged hardware. Compare the drift and precision tests before and after calibration; if the signal stays noisy or off-center, the controller may need service." }
+            "acceptedAnswer": { "@type": "Answer", "text": "If the cause is a steady calibration offset, a correction can last once you choose Write to memory. Calibration can't guarantee a permanent repair, and it can't fix worn, dirty or damaged hardware. Compare the drift and precision tests before and after. If the signal stays noisy or off-center, the controller may need a repair." }
           },
           {
             "@type": "Question",
             "name": "Is it safe for my controller?",
-            "acceptedAnswer": { "@type": "Answer", "text": "The drift and precision tests are read-only. Calibration changes controller values. With memory confirmed locked, the change is not saved until you choose Write to memory. Whether powering off discards an unsaved change has not yet been confirmed on hardware. If memory state is unknown, changes may not be temporary. This is an unofficial tool: review the result and the memory warning before saving." }
+            "acceptedAnswer": { "@type": "Answer", "text": "The drift and precision tests only read from the controller. Calibration changes values on it. When the controller's memory shows as locked, nothing is saved until you choose Write to memory. Whether turning the controller off discards an unsaved change hasn't been confirmed on hardware yet. If the memory state is unknown, a change may not be temporary. This is an unofficial tool: check the result and any memory warning before you save." }
           },
           {
             "@type": "Question",
             "name": "Why do I need a USB cable and Chrome or Edge?",
-            "acceptedAnswer": { "@type": "Answer", "text": "The controller's calibration commands are only reliable over USB, and the WebHID technology used to talk to it is available in Chromium browsers (Chrome, Edge). Safari and Firefox do not support WebHID." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Calibration commands are only reliable over USB. The page talks to the controller through WebHID, which only Chromium browsers such as Chrome and Edge support. Safari and Firefox don't." }
           },
           {
             "@type": "Question",
@@ -107,7 +107,7 @@
           {
             "@type": "Question",
             "name": "Is it really free?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Free and open source under the MIT License, with no account or ads. Sharing is enabled by default, but nothing is uploaded until you answer the first-launch notice. You can turn it off there or in the footer." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. It's free and open source (MIT License), with no account and no ads. Anonymous sharing is on by default, but nothing is sent until you answer the notice on your first visit. You can turn it off there or in the footer." }
           }
         ]
       }
@@ -148,13 +148,13 @@
     <h1>Test PS5 stick drift.<br>Then recalibrate.</h1>
     <div class="hero-intro">
       <div class="hero-copy">
-        <p class="lede">Test a standard DualSense, recalibrate a correctable center or range offset, and compare the result before you save it.</p>
+        <p class="lede">Plug in a standard DualSense and the page measures where each stick rests. If a stick sits off-center, recalibrate it and check the result before you save it.</p>
         <a class="hero-guide-link" href="guides/ps5-stick-drift-fix/">When does calibration fix drift?</a>
       </div>
       <div class="hero-cta">
         <button id="btn-connect" class="btn btn-primary btn-lg" disabled>Connect DualSense</button>
         <p class="hint">Desktop Chrome or Edge &middot; USB cable required</p>
-        <p class="hint hero-test-note">Connecting starts a read-only drift test. Calibration and saving are separate choices.</p>
+        <p class="hint hero-test-note">Connecting only runs a read-only test. You decide whether to calibrate, and whether to save.</p>
       </div>
     </div>
 
@@ -190,33 +190,33 @@
     </div>
 
     <ol class="steps-strip" aria-label="How it works">
-      <li><b>1</b><span>Connect via USB</span></li>
-      <li><b>2</b><span>Automatic drift test</span></li>
+      <li><b>1</b><span>Connect by USB</span></li>
+      <li><b>2</b><span>Drift test runs by itself</span></li>
       <li><b>3</b><span>Calibrate if needed</span></li>
-      <li><b>4</b><span>Review before saving</span></li>
+      <li><b>4</b><span>Check, then save</span></li>
     </ol>
 
     <section class="faq" aria-label="Stick drift FAQ">
       <h2>Stick drift FAQ</h2>
       <details>
         <summary>How do I test a DualSense for stick drift?</summary>
-        <p>On a desktop in Chrome or Edge, connect a standard DualSense with a USB data cable and choose Connect DualSense. Leave both sticks untouched while the automatic test samples them. It reports each stick's resting offset and noise; run the precision test before and after calibration to compare the result.</p>
+        <p>On a computer, open this page in Chrome or Edge, plug in a standard DualSense with a USB data cable and choose Connect DualSense. Leave both sticks alone while the test measures them. It shows how far each stick rests from center and how much its signal jitters. To compare, run the precision test before and after you calibrate.</p>
       </details>
       <details>
         <summary>What causes PS5 stick drift?</summary>
-        <p>Stick drift appears when a stick's neutral signal is off-center or unstable. Possible causes include a stored calibration offset, worn or dirty potentiometers, and mechanical centering problems. Calibration can correct a stable offset, but it cannot repair physical wear.</p>
+        <p>Drift means a stick's resting signal is off-center or unsteady. Possible causes are a calibration offset stored in the controller, worn or dirty stick sensors, and a stick that doesn't spring back to center. Calibration can correct a steady offset. It can't repair wear.</p>
       </details>
       <details>
         <summary>Can calibration permanently fix stick drift?</summary>
-        <p>It can make a correction persist when the cause is a stable calibration offset and you choose Write to memory. It cannot guarantee a permanent repair or fix worn, dirty or damaged hardware. Compare the drift and precision tests before and after calibration; if the signal stays noisy or off-center, the controller may need service.</p>
+        <p>If the cause is a steady calibration offset, a correction can last once you choose Write to memory. Calibration can't guarantee a permanent repair, and it can't fix worn, dirty or damaged hardware. Compare the drift and precision tests before and after. If the signal stays noisy or off-center, the controller may need a repair.</p>
       </details>
       <details>
         <summary>Is it safe for my controller?</summary>
-        <p>The drift and precision tests are read-only. Calibration changes controller values. With memory confirmed locked, the change is not saved until you choose Write to memory. Whether powering off discards an unsaved change has not yet been confirmed on hardware. If memory state is unknown, changes may not be temporary. This is an unofficial tool: review the result and the memory warning before saving.</p>
+        <p>The drift and precision tests only read from the controller. Calibration changes values on it. When the controller's memory shows as locked, nothing is saved until you choose Write to memory. Whether turning the controller off discards an unsaved change hasn't been confirmed on hardware yet. If the memory state is unknown, a change may not be temporary. This is an unofficial tool: check the result and any memory warning before you save.</p>
       </details>
       <details>
         <summary>Why do I need a USB cable and Chrome or Edge?</summary>
-        <p>The controller's calibration commands are only reliable over USB, and the WebHID technology used to talk to it is available in Chromium browsers (Chrome, Edge). Safari and Firefox do not support WebHID.</p>
+        <p>Calibration commands are only reliable over USB. The page talks to the controller through WebHID, which only Chromium browsers such as Chrome and Edge support. Safari and Firefox don't.</p>
       </details>
       <details>
         <summary>Does it work with DualSense Edge or DualShock 4?</summary>
@@ -224,7 +224,7 @@
       </details>
       <details>
         <summary>Is it really free?</summary>
-        <p>Yes. Free and open source under the MIT License, with no account or ads. Sharing is enabled by default, but nothing is uploaded until you answer the first-launch notice. You can turn it off there or in the footer.</p>
+        <p>Yes. It's free and open source (MIT License), with no account and no ads. Anonymous sharing is on by default, but nothing is sent until you answer the notice on your first visit. You can turn it off there or in the footer.</p>
       </details>
     </section>
 
@@ -233,7 +233,7 @@
       <div class="guides-grid">
         <a class="guide-card" href="guides/ps5-stick-drift-fix/">
           <b>PS5 stick drift fix: calibration or repair?</b>
-          <span>Start with your controller's signal. See when a browser calibration helps and when to consider service.</span>
+          <span>Start with what the drift test shows. See when calibration helps and when the stick needs a repair.</span>
         </a>
         <a class="guide-card" href="guides/ps5-controller-stick-drift-test/">
           <b>PS5 controller stick drift test online</b>
@@ -349,7 +349,7 @@
       <div class="action">
         <div>
           <h4>Quick calibration</h4>
-          <p>Re-centers the sticks automatically, usually in under half a minute. Don't touch the controller while it runs.</p>
+          <p>Re-centers both sticks automatically, usually in under half a minute. Leave the controller alone while it runs.</p>
         </div>
         <button id="btn-quick" class="btn btn-primary">Start</button>
       </div>
@@ -363,14 +363,14 @@
       <div class="action">
         <div>
           <h4>Range calibration</h4>
-          <p>Recalibrates the maximum travel: rotate the sticks along the edge to cover the whole perimeter. Only if a stick doesn’t reach full travel or reads at the edge: it doesn’t fix drift.</p>
+          <p>Sets how far each stick travels: you roll both sticks around the edge. Use it only if a stick doesn’t reach full travel or reads at the edge. It doesn’t fix drift.</p>
         </div>
         <button id="btn-range" class="btn btn-secondary">Start</button>
       </div>
       <div class="action">
         <div>
           <h4>Precision test</h4>
-          <p>Three short checks in about 15 seconds: center, return and range. A calibration score and a stability score, compared with this controller&rsquo;s previous result.</p>
+          <p>Three short checks, about 15 seconds: center, return and range. You get a calibration score and a stability score, compared with this controller&rsquo;s last result.</p>
         </div>
         <button id="btn-game" class="btn btn-secondary">Start</button>
       </div>
@@ -483,8 +483,7 @@
         <line id="wizard-line" x1="60" y1="60" x2="26" y2="26" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
         <circle id="wizard-target" cx="26" cy="26" r="9" fill="currentColor"/>
       </svg>
-      <p id="wizard-msg" role="status">This procedure re-centers the sticks by sampling their resting position after each movement.
-        Once started, keep this page open and the controller connected. If a step keeps failing, <b>Stop</b> ends it without committing a partial calibration; the controller then needs a restart.</p>
+      <p id="wizard-msg" role="status">This re-centers the sticks by measuring where they rest after each move. Once it starts, keep this page open and the controller connected. If a step keeps failing, <b>Stop</b> ends it without applying a partial calibration; the controller then needs a restart.</p>
     </div>
     <p id="wizard-handsoff" class="handsoff" data-level="unknown">Waiting for the controller…</p>
     <p id="wizard-battery" class="hint battery-hint hidden"></p>
@@ -559,8 +558,8 @@
 <div id="modal-flash" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="flash-title">
   <div class="modal-panel modal-narrow" tabindex="-1">
     <h3 id="flash-title">Write to the controller's memory?</h3>
-    <p>The current calibration will be saved <b>permanently</b> in the DualSense's memory and will stay
-      active on PS5, PC and everywhere else.</p>
+    <p>This saves the current calibration to the DualSense's memory. It then <b>stays active after the controller
+      turns off</b>, on PS5, PC and anywhere else.</p>
     <ul id="flash-numbers" class="flash-numbers mono hidden" aria-label="Current result"></ul>
     <div id="flash-warning" class="flash-warning hidden">
       <p id="flash-warning-text"></p>
