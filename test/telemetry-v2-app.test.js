@@ -412,8 +412,10 @@ test('releases after a Quick: one landing event at 20, one more on leaving the p
   pagehide(h);
   await h.advance(0);
   assert.equal(h.uploadsV2.filter(e => e.type === 'landing').length, 2);
-  const diagnostics = h.window.__senseDiagnostics();
-  assert.equal(diagnostics, null, 'not recording: nothing in a diagnostic report either');
+  // La registrazione diagnostica (automatica dal 19/12) ha i suoi rilasci: gli
+  // eventi landing della telemetria non ci entrano mai.
+  const diagnostics = JSON.parse(JSON.stringify(h.window.__senseDiagnostics()));
+  assert.equal(diagnostics.events.filter(e => e.type === 'calib' && e.event.type === 'landing').length, 0);
   assert.doesNotMatch(JSON.stringify(landings), /"t":|peak|settle/);
 });
 

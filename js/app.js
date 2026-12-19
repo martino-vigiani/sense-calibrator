@@ -44,6 +44,7 @@ import {
 import {
   diagChartLabel, diagChartSvg, landingRowsHtml, landingSummaryText, sendSummaryText,
 } from './diag/view.js';
+import { diagOfferReason, driftBackReason } from './diag/offer.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const $ = id => document.getElementById(id);
@@ -713,6 +714,7 @@ async function adopt(device, { explicit = false, previousFocus = document.active
     deviceInfo = info;
     renderDeviceInfo(info);
     diagNote('connect', { board: info.board, fw: info.fwversion });
+    autoStartDiag();
     const key = await localDeviceKey(info.serial);
     if (ds5 !== candidate) return;
     deviceKey = key;
@@ -1263,6 +1265,8 @@ function finishDriftTest(result) {
   // il ricontrollo può cambiare.
   if (rangeRecheck && result.unstable !== true) resolveRangeRecheck(result);
   diagNote('drift', { auto, res: summarizeResult(result), unstable: result.unstable === true });
+  const back = driftBackReason({ centeredWorst: diagCentered?.controller === ds5 ? diagCentered.worst : NaN, driftWorst: worst, unstable: result.unstable === true });
+  if (back) offerDiag(back);
   // Testo e instradamento dal livello peggiore (js/ui/outcome.js): ≥15% →
   // Guided, Pinned → Range e ricontrollo del centro, rumore → "il rumore resta".
   $('drift-status').textContent = driftMessage(result, { previous: prev, unsaved, writeLock: currentWriteLock().mode }).text;
@@ -1528,6 +1532,7 @@ function showOutcome(view) {
   }
   if (view.range) rangeState = view.range;
   shownOutcomeView = view;
+  noteDiagOutcome(view);
   const el = $('calib-outcome');
   // Altezza di partenza per growBlock: 0 da nascosto, quella a schermo (anche
   // a metà di un'entrata o di un'uscita) se c'era già.
@@ -4677,7 +4682,10 @@ if (navigator.hid && telemetryEnabled() && !scopeAccepted()) {
   else window.addEventListener('resize', syncNoticeSpace);
   $('btn-notice-ok').addEventListener('click', () => resolveNotice(true));
   $('btn-notice-optout').addEventListener('click', () => resolveNotice(false));
-  requestAnimationFrame(() => $('btn-notice-optout').focus());
+  // Il focus va all'avviso, non a una delle due scelte: lo screen reader lo
+  // legge e nessuna risposta è preselezionata (né l'anello del focus fa
+  // risaltare "Don't share", che è volutamente un link discreto).
+  requestAnimationFrame(() => $('telemetry-notice').focus({ preventScroll: true }));
 }
 
 /* ============================== registrazione diagnostica ============================== */
@@ -4696,6 +4704,16 @@ let diagSentCode = null;
 let diagSendReport = null; // il report mostrato nella conferma, quello che parte
 let diagSending = false;
 let diagSeq = 0;
+// Parte da sola alla connessione (solo in memoria, nulla esce) e riparte ogni
+// 30 minuti, finché una proposta d'invio non la trattiene. Stop dal pannello la
+// spegne per questo caricamento.
+let diagAuto = false;
+let diagAutoOff = false;
+// La proposta d'invio: al più una per caricamento ({ reason, state }).
+let diagOffer = null;
+// L'ultima calibrazione centrata ({ controller, worst }): base per "tornato
+// fuori centro".
+let diagCentered = null;
 const DIAG_ISSUE_URL = 'https://github.com/martino-vigiani/sense-calibrator/issues/new?template=bug-report.yml';
 
 function diagNote(type, data) {
@@ -4745,6 +4763,7 @@ function scheduleDiagRender() {
 }
 
 function diagStatusText() {
+  if (diag.active && diagAuto) return 'Recording automatically since you connected. It stays on this computer and starts over every 30 minutes.';
   if (diag.active) return 'Recording. It stops by itself after 30 minutes.';
   if (!diag.started) return 'Not recording.';
   const minutes = Math.max(1, Math.round(diag.elapsed(performance.now()) / 60_000));
@@ -4790,10 +4809,24 @@ function closeDiagPanel() {
   $('btn-diag-open').focus();
 }
 
-function startDiag() {
+const diagOfferHolding = () => diagOffer?.state === 'shown';
+
+function autoStartDiag() {
+  if (diagAutoOff || diag.active) return;
+  // Una registrazione fermata a mano e non inviata, o una che la proposta
+  // trattiene, non si butta.
+  if (diag.started && !diagSentCode && (!diagAuto || diagOfferHolding())) return;
+  startDiag({ auto: true });
+}
+
+function startDiag({ auto = false } = {}) {
   if (diag.active) return;
-  if (diag.started && !diagSentCode
+  if (!auto && diag.started && !diagSentCode
     && !confirm('Start a new recording? The current one is discarded unless you downloaded it.')) return;
+  diagAuto = auto;
+  if (!auto) diagAutoOff = false;
+  // Una registrazione nuova non è quella di cui parlava la proposta.
+  if (diagOffer?.state === 'shown') hideDiagOffer('replaced');
   diag.start(performance.now());
   // Numerazione nuova: un rimando a un evento della registrazione precedente
   // non vale più.
@@ -4816,12 +4849,16 @@ function startDiag() {
     diagStopTimer = null;
     if (diag.tick(performance.now())) diagStopped();
   }, diag.limits.maxMs + 1000);
-  log('Diagnostic recording started.');
+  log(auto ? 'Diagnostic recording started automatically (it stays on this computer).' : 'Diagnostic recording started.');
   renderDiag();
 }
 
 function stopDiag() {
   if (!diag.stop(performance.now(), 'user')) return;
+  // Fermata a mano: niente più avvii automatici in questo caricamento, e
+  // questa registrazione resta finché l'utente non ne avvia un'altra.
+  diagAuto = false;
+  diagAutoOff = true;
   clearTimeout(diagStopTimer);
   diagStopTimer = null;
   log('Diagnostic recording stopped.');
@@ -4835,6 +4872,36 @@ function diagStopped() {
   diagStopTimer = null;
   log('Diagnostic recording stopped at the 30-minute limit.');
   renderDiag();
+  // In automatico ricomincia, se c'è un controller e nessuna proposta la trattiene.
+  if (diagAuto && !diagOfferHolding() && ds5) startDiag({ auto: true });
+}
+
+// Ogni esito passa di qui: una calibrazione centrata diventa la base per
+// "tornato fuori centro"; un esito da capire apre la proposta d'invio.
+function noteDiagOutcome(view) {
+  if ((view.kind === 'quick' || view.kind === 'guided') && view.center?.committed) {
+    diagCentered = view.tone === 'ok' && Number.isFinite(view.center.worst)
+      ? { controller: ds5, worst: view.center.worst } : null;
+  }
+  const reason = diagOfferReason(view);
+  if (reason) offerDiag(reason);
+}
+
+function offerDiag(reason) {
+  if (!diag.started || diagSentCode || diagOffer) return;
+  diagOffer = { reason, state: 'shown' };
+  const el = $('diag-offer');
+  el.classList.remove('hidden');
+  setLive($('diag-offer-text'), 'This page has been recording what the sticks did since you connected. It stays on this computer. Sending it lets the developer see what happened here.');
+  recordEvent('diag-offer', { reason, action: 'shown' });
+  log('Diagnostic recording: offered to send it.');
+}
+
+function hideDiagOffer(action) {
+  if (!diagOffer) return;
+  if (diagOffer.state === 'shown') diagOffer.state = action;
+  $('diag-offer').classList.add('hidden');
+  recordEvent('diag-offer', { reason: diagOffer.reason, action });
 }
 
 function downloadDiag() {
@@ -4899,6 +4966,13 @@ async function sendDiag() {
     sent.innerHTML = `<p>Sent. Your report code is <code>${esc(code)}</code>. Quote it in a GitHub issue so the developer can find the report.</p>`
       + `<p><a href="${DIAG_ISSUE_URL}&amp;diagnostic-code=${encodeURIComponent(code)}" target="_blank" rel="noopener">Open an issue with this code</a></p>`;
     sent.classList.remove('hidden');
+    if (diagOffer?.state === 'shown') {
+      diagOffer.state = 'sent';
+      recordEvent('diag-offer', { reason: diagOffer.reason, action: 'sent' });
+      $('diag-offer-actions').classList.add('hidden');
+      $('diag-offer-text').innerHTML = `<b>Sent, thank you.</b> Report code <code>${esc(code)}</code>. `
+        + `<a href="${DIAG_ISSUE_URL}&amp;diagnostic-code=${encodeURIComponent(code)}" target="_blank" rel="noopener">Open an issue with this code</a> if you want to add details.`;
+    }
     log(`Diagnostic report sent: ${code}.`);
     renderDiag();
   } catch (error) {
@@ -4924,6 +4998,8 @@ $('btn-diag-start').addEventListener('click', startDiag);
 $('btn-diag-stop').addEventListener('click', stopDiag);
 $('btn-diag-download').addEventListener('click', downloadDiag);
 $('btn-diag-send').addEventListener('click', openDiagSend);
+$('btn-diag-offer-send').addEventListener('click', openDiagSend);
+$('btn-diag-offer-dismiss').addEventListener('click', () => hideDiagOffer('dismissed'));
 $('btn-diag-send-go').addEventListener('click', () => sendDiag());
 $('btn-diag-send-cancel').addEventListener('click', () => {
   if (diagSending) return;

@@ -36,6 +36,7 @@ import * as landingModule from '../../js/calib/landing.js';
 import * as timelineModule from '../../js/telemetry-timeline.js';
 import * as diagRecorderModule from '../../js/diag/recorder.js';
 import * as diagViewModule from '../../js/diag/view.js';
+import * as diagOfferModule from '../../js/diag/offer.js';
 
 const APP_SOURCE = fs.readFileSync(new URL('../../js/app.js', import.meta.url), 'utf8');
 const INDEX_HTML = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
@@ -354,6 +355,7 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
       './calib/range-diagnostics.js': rangeDiagnosticsModule,
       './diag/recorder.js': diagRecorderModule,
       './diag/view.js': diagViewModule,
+      './diag/offer.js': diagOfferModule,
       ...STUBS,
     },
   };

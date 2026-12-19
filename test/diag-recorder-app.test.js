@@ -31,12 +31,17 @@ async function flick(h, A, clock, { stick = 0, amp = [110, 0] } = {}) {
   A.touches.push({ stick, t0: clock.now() + 50, dur: 200, tail: 40, amp });
   await h.advance(1500);
 }
+// La registrazione parte da sola alla connessione: per partire da zero si
+// ferma quella automatica e se ne avvia una nuova, come farebbe l'utente.
 async function openAndStart(h) {
   await h.click('btn-diag-open');
+  if (h.visible('btn-diag-stop')) await h.click('btn-diag-stop');
+  h.confirmAnswer = true;
   await h.click('btn-diag-start');
   // Il primo rilascio si riconosce solo dopo un primo punto fermo (300 ms).
   await h.advance(500);
 }
+const AUTO_STATUS = 'Recording automatically since you connected. It stays on this computer and starts over every 30 minutes.';
 // Conta le scritture di testo su un elemento (per le regioni live).
 function countWrites(el) {
   const writes = [];
@@ -49,7 +54,23 @@ function countWrites(el) {
   return writes;
 }
 
-test('the footer link opens the panel without starting anything; Close keeps a recording going', async () => {
+test('no recording before a controller connects; connecting starts one that stays local', async () => {
+  const clock = new VClock();
+  const h = await loadApp({ clock, authorized: [] });
+  const calls = [];
+  h.window.fetch = async (url) => { calls.push(String(url)); return { ok: true, status: 204, json: async () => ({}) }; };
+  await h.advance(2000);
+  assert.equal(h.window.__senseDiagnostics(), null, 'nothing without a controller');
+  const A = makeDevice(clock, { seed: 11, drift: DRIFTING });
+  h.hid.authorized.push(A);
+  h.hid.fire('connect', A);
+  await h.advance(3000);
+  assert.equal(report(h).stop, 'recording');
+  assert.equal(report(h).events[0].type, 'connect');
+  assert.equal(calls.filter(u => /diagnostics/.test(u)).length, 0, 'nothing is sent');
+});
+
+test('the footer link opens the panel on the automatic recording; Close keeps it going', async () => {
   const { h } = await setup();
   assert.equal(h.visible('diag-panel'), false);
   assert.equal(h.$('btn-diag-open').getAttribute('aria-expanded'), 'false');
@@ -57,11 +78,10 @@ test('the footer link opens the panel without starting anything; Close keeps a r
   assert.equal(h.visible('diag-panel'), true);
   assert.equal(h.$('btn-diag-open').getAttribute('aria-expanded'), 'true');
   assert.equal(h.doc.activeElement, h.$('diag-panel'), 'the panel takes the focus');
-  assert.equal(h.$('diag-status').textContent, 'Not recording.');
-  assert.equal(h.$('btn-diag-download').disabled, true);
-  assert.equal(h.$('btn-diag-send').disabled, true);
-  assert.equal(h.window.__senseDiagnostics(), null);
-  await h.click('btn-diag-start');
+  assert.equal(h.$('diag-status').textContent, AUTO_STATUS);
+  assert.equal(h.visible('btn-diag-start'), false);
+  assert.equal(h.visible('btn-diag-stop'), true);
+  assert.equal(h.$('btn-diag-download').disabled, false);
   await h.click('btn-diag-close');
   assert.equal(h.visible('diag-panel'), false);
   assert.equal(h.doc.activeElement, h.$('btn-diag-open'), 'focus returns to the footer link');
@@ -203,7 +223,9 @@ test('with sharing on, the report keeps its own numbering, and its calibration v
 test('the copy says what leaves and when: the panel intro and the send dialog', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const intro = html.match(/<p class="diag-intro">([^<]*)<\/p>/)?.[1] ?? '';
-  assert.match(intro, /Nothing is sent unless you press Send\.$/);
+  assert.match(intro, /It starts by itself when you connect a controller/);
+  assert.match(intro, /It stays in this tab/);
+  assert.match(intro, /Nothing is sent unless you press Send and confirm\./);
   const dialog = html.slice(html.indexOf('id="modal-diag-send"'), html.indexOf('id="btn-diag-send-go"'));
   assert.match(dialog, /the report can be matched to this visit&rsquo;s telemetry/);
   const privacy = fs.readFileSync(new URL('../docs/PRIVACY.md', import.meta.url), 'utf8');
@@ -336,6 +358,7 @@ test('the recording stops by itself at 30 minutes, even with no controller sendi
 test('the status live region does not chatter: counters go to plain text', async () => {
   const { h, A, clock } = await setup();
   await h.click('btn-diag-open');
+  await h.click('btn-diag-stop');
   const writes = countWrites(h.$('diag-status'));
   await h.click('btn-diag-start');
   await h.advance(500);

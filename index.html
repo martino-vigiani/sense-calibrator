@@ -339,6 +339,19 @@
     </section>
     <p id="save-step-live" class="sr-only" role="status"></p>
 
+    <!-- Proposta d'invio della registrazione diagnostica (js/diag/offer.js):
+         dopo un esito da capire, al più una volta per caricamento. La
+         registrazione parte da sola e resta in questa scheda; parte solo con
+         "Review and send" e la conferma del modale. -->
+    <section id="diag-offer" class="callout diag-offer hidden" aria-labelledby="diag-offer-title">
+      <h3 id="diag-offer-title" class="diag-offer-title">Help us understand this result</h3>
+      <p id="diag-offer-text" class="diag-offer-text" role="status"></p>
+      <div id="diag-offer-actions" class="diag-offer-actions">
+        <button id="btn-diag-offer-send" class="btn btn-primary" type="button">Review and send</button>
+        <button id="btn-diag-offer-dismiss" class="btn btn-quiet" type="button">No thanks</button>
+      </div>
+    </section>
+
     <div class="grid-sticks">
       <div class="card stick-card">
         <div class="stick-head">
@@ -437,7 +450,7 @@
       <h3 id="diag-title">Diagnostic recording</h3>
       <button id="btn-diag-close" class="btn btn-ghost btn-sm" type="button">Close</button>
     </div>
-    <p class="diag-intro">For a stick that drifts again soon after calibrating. While it records, the page notes connections, each calibration and Write, and where each stick stops every time you let go of it. Use the controller as usual, calibrate if you need to, and keep the page open. It stops by itself after 30 minutes and stays in this tab until you download or send it. Nothing is sent unless you press Send.</p>
+    <p class="diag-intro">For a stick that drifts again soon after calibrating. It starts by itself when you connect a controller: the page notes connections, each calibration and Write, and where each stick stops every time you let go of it. It stays in this tab and starts over every 30 minutes. Nothing is sent unless you press Send and confirm. Stop turns it off for this visit.</p>
     <p id="diag-status" class="diag-status" role="status">Not recording.</p>
     <div class="diag-actions">
       <button id="btn-diag-start" class="btn btn-primary btn-sm" type="button">Start recording</button>
@@ -758,7 +771,7 @@
 
 <!-- ======================= AVVISO TELEMETRIA (una tantum, persistente) ======================= -->
 <!-- Resta finché l'utente non sceglie: nessun evento parte prima di allora. -->
-<div id="telemetry-notice" class="notice hidden" role="dialog" aria-modal="false" aria-labelledby="notice-title">
+<div id="telemetry-notice" class="notice hidden" role="dialog" aria-modal="false" aria-labelledby="notice-title" tabindex="-1">
   <div class="notice-body">
     <h4 id="notice-title">Help improve the calibration</h4>
     <p id="notice-changed" class="hidden"><b>What&rsquo;s shared has changed.</b></p>
@@ -768,7 +781,7 @@
     </p>
   </div>
   <div class="notice-actions">
-    <button id="btn-notice-optout" class="btn btn-ghost btn-sm">Don&rsquo;t share</button>
+    <button id="btn-notice-optout" class="btn btn-quiet">Don&rsquo;t share</button>
     <button id="btn-notice-ok" class="btn btn-primary btn-sm">Keep sharing</button>
   </div>
 </div>

@@ -27,7 +27,7 @@ The web server in front of the service (nginx on subralabs.com, behind Cloudflar
 
 ## Diagnostic recording
 
-A diagnostic recording is for a stick that drifts again soon after a calibration. It is not telemetry: it starts only when you press **Start recording** in the panel opened from the footer link, it is kept in memory in that tab, and it stops by itself after 30 minutes. Nothing is sent while it records.
+A diagnostic recording is for a stick that drifts again soon after a calibration. It is not telemetry: it starts by itself when you connect a controller, it is kept in memory in that tab only, and it starts over every 30 minutes. Nothing is sent while it records. After a result worth looking at (a calibration that didn't end centered, a Range or Guided that failed, or a stick that drifts off center again after a centered calibration), the page asks once per visit whether you want to send it; **Review and send** opens the same confirmation as the panel, and **No thanks** closes the question. **Stop recording** in the panel opened from the footer link turns it off for the rest of the visit.
 
 A report contains:
 

@@ -582,6 +582,25 @@ main {
   .btn-ghost:hover:not(:disabled) { color: var(--ink); }
 }
 
+/* Scelta secondaria che resta leggibile e raggiungibile (contrasto --ink-3,
+   bersaglio ≥24 px) ma non compete con l'azione principale: un link, non un
+   bottone. Per "Don't share" e "No thanks". */
+.btn-quiet {
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+  padding: 4px 2px;
+  min-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--edge);
+}
+.btn-quiet:active:not(:disabled) { transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-quiet:hover:not(:disabled) { color: var(--ink-2); }
+}
+
 .btn-lg { font-size: 16px; padding: 14px 34px; }
 .btn-sm { font-size: 12.5px; padding: 7px 16px; }
 
@@ -1235,6 +1254,8 @@ main {
   to { opacity: 0; transform: translate(-50%, calc(var(--motion-shift) * 1.5)); }
 }
 .notice.hidden { display: none; }
+.notice:focus { outline: none; }
+.notice:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .notice h4 {
   font-size: 14px;
   font-weight: 600;
@@ -1256,7 +1277,8 @@ main {
 }
 .notice-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   gap: 8px;
   margin-top: 14px;
 }
@@ -1282,7 +1304,8 @@ main {
   }
   .notice p { font-size: 12px; }
   .notice-actions { gap: 10px; margin-top: 12px; }
-  .notice-actions .btn { flex: 1 1 0; }
+  .notice-actions .btn-primary { flex: 1 1 0; }
+  .notice-actions .btn-quiet { flex: none; padding: 4px 8px; }
 }
 
 /* ---------------- footer ---------------- */
@@ -1351,6 +1374,10 @@ main {
    grafico non anima mai (è una lettura dal vivo). */
 /* Sotto l'header fisso quando il link del footer lo porta in vista. */
 .diag-panel { margin-top: 18px; scroll-margin-top: 88px; }
+.diag-offer { max-width: none; margin: 14px 0 0; padding: 16px 18px; }
+.diag-offer-title { margin: 0 0 4px; font-size: 15px; }
+.diag-offer-text { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+.diag-offer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 14px; }
 .diag-panel:focus { outline: none; }
 .diag-panel:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .diag-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
