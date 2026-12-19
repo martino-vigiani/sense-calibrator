@@ -46,6 +46,19 @@ export const FIX_RATE = Object.freeze({
 // La stessa cifra a parole: "about 3 in 4" regge da 0.70 a 0.80.
 export const FIX_RATE_WORDS = 'about 3 in 4';
 
+// Quick contro Guided dalla stessa partenza (stick tra 1,25% e 15%): telemetria
+// v2, build 20261019, 19 ott–19 dic 2026, quota dei tentativi finiti entro un
+// passo. Quick 1581 tentativi, 83%; Guided 463, 29%, e 127 hanno lasciato la
+// sessione aperta (spegnimento obbligato). Dati osservati, non un esperimento:
+// chi sceglie Guided può avere stick diversi. Si aggiorna con FIX_RATE.
+export const QUICK_VS_GUIDED = Object.freeze({
+  quick: { n: 1581, withinOneStep: 0.83 },
+  guided: { n: 463, withinOneStep: 0.29 },
+  source: 'telemetry v2 build 20261019, 2026-10-19 to 2026-12-19',
+});
+// A parole: "about 8 in 10" regge da 0.75 a 0.85, "about 3 in 10" da 0.25 a 0.35.
+export const QUICK_VS_GUIDED_WORDS = { quick: 'about 8 in 10', guided: 'about 3 in 10' };
+
 // Un asse a fondo corsa (mediana ≥99%) dopo una calibrazione: non è un drift
 // residuo ma un range perso o un contatto guasto. Dalla sintesi `xy` (in %)
 // di summarizeResult, che non porta il rumore: qui basta l'asse al bordo.
@@ -152,6 +165,20 @@ export function guidedFarStartCopy({ far = [], repeat = false } = {}) {
     ].filter(Boolean),
   };
 }
+// Guided aperto con uno stick dentro il raggio di Quick (oltre un passo, sotto
+// il 15%): nessun comando, Quick come azione principale (QUICK_VS_GUIDED).
+// Guided prende ogni campione dove lo stick si ferma dopo un rilascio, e quel
+// punto si sposta di qualche LSB (eventi landing: p95 mediano 5,4 LSB).
+export function guidedQuickZoneCopy({ worst } = {}) {
+  return {
+    lead: 'Quick calibration usually does better from here: nothing was sent.',
+    lines: [
+      `The worst stick reads ${fmt(worst)} from center, inside Quick’s ${GUIDED_ONLY_MIN}% limit.`,
+      `In shared results from this range, Quick ended within one step ${QUICK_VS_GUIDED_WORDS.quick} times and Guided ${QUICK_VS_GUIDED_WORDS.guided}.`,
+      'Guided takes each sample where the stick stops after you let go, and that point can vary by a few steps. If it can’t finish, the controller needs a restart.',
+    ],
+  };
+}
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const worstOfSummary = s => (s && Array.isArray(s.off) && s.off.every(isNum) ? Math.max(...s.off) : null);
 
@@ -200,7 +227,7 @@ const TIER_WORDS = {
   },
   marked: {
     headline: 'Marked drift',
-    advice: `Start with Quick calibration (${FIX_RATE_WORDS} sessions end fully centered). If it can’t get closer, use Guided.`,
+    advice: `Start with Quick calibration (${FIX_RATE_WORDS} sessions end fully centered). If it doesn’t get there, run it again: Guided is for sticks that rest ${GUIDED_ONLY_MIN}% or more off-center.`,
   },
   'guided-only': {
     headline: 'Severe offset',
@@ -548,18 +575,18 @@ export function quickOutcomeView(run, { nvStatus = null } = {}) {
         `The last checked pass left the worst stick at ${fmt(worst)}. Release both sticks and run it again to continue.`,
       ], [ACTION.quick]);
     case 'residual-deterministic':
-      return view('warn', 'Quick calibration can’t get closer: try Guided', [
-        `Worst stick ${fmt(worst)}. The last two passes landed on exactly the same value. Guided calibration samples the center differently.`,
+      return view('warn', 'Quick calibration can’t get closer', [
+        `Worst stick ${fmt(worst)}. The last two passes landed on exactly the same value.`,
         stuckLine,
         'You can save this if it’s better than before, or run Quick again: a fresh try sometimes lands closer.',
-      ], [ACTION.guided, ACTION.quick]);
+      ], [ACTION.quick]);
     default: {
       const improved = isNum(beforeWorst) && beforeWorst - worst > QUICK_REGRESSION_EPS;
       return view('warn', improved ? 'Improved, not fully centered' : 'Not fully centered', [
-        `Worst stick ${fmt(worst)}${isNum(beforeWorst) ? `, from ${fmt(beforeWorst)}` : ''}. You can save it if it’s better than before, run Quick again, or try Guided.`,
+        `Worst stick ${fmt(worst)}${isNum(beforeWorst) ? `, from ${fmt(beforeWorst)}` : ''}. You can save it if it’s better than before, or run Quick again.`,
         stuckLine,
         RETRY,
-      ], [ACTION.quick, ACTION.guided]);
+      ], [ACTION.quick]);
     }
   }
 }
@@ -639,7 +666,7 @@ export function guidedOutcomeView({ before = null, after = null, error = null, c
       `Don’t write this to memory. ${regressed.length ? `The ${regressed.join(' and ')} stick worsened. ` : ''}The worst stick is ${fmt(worst)}; it started at ${fmt(beforeWorst)}.`,
       revert,
       'Quick calibration usually brings the sticks back to center: run it now, with the controller on a table and both sticks released.',
-    ], [ACTION.quick, ACTION.guided]);
+    ], [ACTION.quick]);
   }
   // Un asse peggiorato va detto anche quando il raggio dello stick migliora.
   const axisLine = worseAxes.length
@@ -660,9 +687,9 @@ export function guidedOutcomeView({ before = null, after = null, error = null, c
     ], [], { repair: true });
   }
   return view(outcome, 'warn', 'Not fully centered', [
-    `Worst stick ${fmt(worst)}${isNum(beforeWorst) ? `, from ${fmt(beforeWorst)}` : ''}. You can save it if it’s better than before, or run the procedure again.`,
+    `Worst stick ${fmt(worst)}${isNum(beforeWorst) ? `, from ${fmt(beforeWorst)}` : ''}. You can save it if it’s better than before, or run Quick calibration: this close to center it usually gets closer than another Guided run.`,
     axisLine,
-  ], [ACTION.guided]);
+  ], [ACTION.quick]);
 }
 
 // Esito del range. `incomplete` copre anche "Finish anyway" (WS7).

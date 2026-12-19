@@ -132,6 +132,7 @@ test('Quick holds busy for the whole run, then marks the RAM unsaved and resumes
 test('the guided wizard raises busy before its first await and releases it after calibEnd', async () => {
   const { h, A } = await setup();
   await h.click('btn-wizard');
+  await h.toGuidedQuickZone();
   const start = h.click('btn-wizard-next');
   assert.equal(h.peek().busy, true, 'busy is raised synchronously on Start');
   assert.equal(h.visible('btn-wizard-cancel'), false);
@@ -143,9 +144,9 @@ test('the guided wizard raises busy before its first await and releases it after
   assert.equal(h.peek().busy, false);
   assert.equal(h.peek().unsaved, true);
   assert.deepEqual([A.counts.begin, A.counts.sample, A.counts.end], [1, 4, 1]);
+  // Prima la proposta di Quick (solo locale, nessun comando), poi la corsa.
   const wizard = h.sessions().filter(s => s.kind === 'wizard');
-  assert.equal(wizard.length, 1);
-  assert.equal(wizard[0].done, true);
+  assert.deepEqual(wizard.map(e => e.aborted ?? (e.done ? 'done' : 'failed')), ['quick-zone', 'done']);
 });
 
 test('Range keeps the controller busy until finishRange closes the session', async () => {
@@ -209,6 +210,7 @@ test('an orphan loop cannot release the busy flag of a newer operation', async (
   // Il Quick resta disabilitato finché l'orfano non esce (altro effetto
   // stantio), ma il wizard si avvia: `busy` è stato azzerato dal teardown.
   await h.click('btn-wizard');
+  await h.toGuidedQuickZone();
   const start = h.click('btn-wizard-next');
   assert.equal(h.peek().busy, true, 'the wizard owns the controller');
   await h.run(orphan);

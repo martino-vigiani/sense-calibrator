@@ -447,7 +447,7 @@ async function moveToCorner(h, dev, corner, ms = 400) {
 
 async function finishGuided(h, controller) {
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   for (const c of CORNERS) {
     await moveToCorner(h, controller, c);
     await h.run(h.click('btn-wizard-next'));
@@ -502,7 +502,7 @@ test('a guided Start with a thumb on a stick sends no command and no guided even
   const { h, A } = await setup();
   A.touches.push({ stick: 1, t0: h.clock.now(), dur: 60_000, tail: 40, at: t => 25 * Math.sin(t / 40) });
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   assert.equal(A.counts.begin, 0);
   assert.equal(h.uploadsV2.filter(e => e.type === 'guided').length, 0);
 });

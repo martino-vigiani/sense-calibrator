@@ -4,7 +4,7 @@ import { GRID_TABLE, TIER_OVERRIDES, tierForOffset } from '../js/calib/lattice.j
 import { QUICK_CATASTROPHIC_PCT, classifyOutcome } from '../js/calib/quick-policy.js';
 import { QUICK_DEFAULTS } from '../js/calib/quick.js';
 import {
-  FAR_RESTART_FIRST, FIX_RATE, FIX_RATE_WORDS, LOCK_REASONS, QUICK_NEAR_LIMIT_PCT, guidedFarStartCopy, quickEntryRoute, quickPreflightCheckRoute, REPAIR_STEPS, UNPLUG_UNKNOWN, describeTier, driftMessage, flashSummary,
+  FAR_RESTART_FIRST, FIX_RATE, FIX_RATE_WORDS, LOCK_REASONS, QUICK_VS_GUIDED, QUICK_VS_GUIDED_WORDS, guidedQuickZoneCopy, QUICK_NEAR_LIMIT_PCT, guidedFarStartCopy, quickEntryRoute, quickPreflightCheckRoute, REPAIR_STEPS, UNPLUG_UNKNOWN, describeTier, driftMessage, flashSummary,
   guidedOutcomeView, outcomeHtml, outcomeLogLine, pinnedFromSummary, powerCycleReminderView, quickOutcomeView, quickPreflightRoute, rangeOutcomeView, rangeStartFailedView, render,
   RANGE_MOVES_CENTER, RANGE_THEN_CENTER, rangeRecheckView, revertAdvice, saveCtaFor, stickRows, stuckAxes, writeLockFor,
 } from '../js/ui/outcome.js';
@@ -322,14 +322,18 @@ test('noisy repair guidance starts with a released retest and service diagnosis 
   assert.match(html, /Sony/);
 });
 
-test('outcome-specific copy: within 1 step, Try Guided, lost ground, moved and unverified', () => {
+test('outcome-specific copy: within 1 step, Quick can’t get closer, lost ground, moved and unverified', () => {
   const within = quickOutcomeView({ outcome: 'within-1-step', worst: 1.24, beforeWorst: 3 });
   assert.equal(within.title, 'Within 1 step: fine to save');
   assert.match(textOf(within), /1\.2% · 1 step/);
 
   const det = quickOutcomeView({ outcome: 'residual-deterministic', worst: 2.2, beforeWorst: 5 });
-  assert.match(det.title, /try Guided/);
-  assert.deepEqual(det.actions.map(a => a.id), ['guided', 'quick']);
+  // Telemetria v2 (build 20261019): dopo questo esito un altro Quick finisce
+  // entro un passo quanto Guided (18% contro 16%) e Guided obbliga spesso a
+  // spegnere. Sotto il 15% nessuna vista di esito manda a Guided.
+  assert.equal(det.title, 'Quick calibration can’t get closer');
+  assert.deepEqual(det.actions.map(a => a.id), ['quick']);
+  assert.doesNotMatch(textOf(det), /Guided/);
 
   // Riprovare è incoraggiato dove il risultato non è ancora al pavimento.
   assert.match(textOf(within), /as many times as you like/);
@@ -958,4 +962,36 @@ test('E: the off-center check speaks up when the drift test had the stick restin
   assert.equal(near.action.id, 'guided');
   assert.match(near.text, /a thumb on the stick, or a stick that sometimes stops just past 15%/);
   assert.match(near.text, /18\.0%[\s\S]*12\.0%/);
+});
+
+// Telemetria v2 (build 20261019): da 1,25–15% Quick finisce entro un passo 83
+// volte su 100, Guided 29. Sotto il 15% nessuna vista di esito manda a Guided.
+test('below 15% no result view offers Guided, and Quick is the next step', () => {
+  for (const outcome of ['residual-deterministic', 'residual', 'lost-ground', 'not-centered']) {
+    const v = quickOutcomeView({ outcome, worst: 3.1, beforeWorst: 5, bestWorst: 2.4 });
+    assert.ok(!v.actions.some(a => a.id === 'guided'), outcome);
+    assert.doesNotMatch(textOf(v), /try Guided/i, outcome);
+  }
+  const notCentered = guidedOutcomeView({ before: summary([6, 0.555]), after: summary([3.1, 0.555]) });
+  assert.deepEqual(notCentered.actions.map(a => a.id), ['quick']);
+  assert.match(textOf(notCentered), /run Quick calibration/);
+  const worse = guidedOutcomeView({ before: summary([2, 0.555]), after: summary([6, 0.555]) });
+  assert.equal(worse.outcome, 'worse-than-start');
+  assert.deepEqual(worse.actions.map(a => a.id), ['quick']);
+  // Dal 15% Guided resta la strada (Quick non parte).
+  const severe = quickOutcomeView({ outcome: 'catastrophic', worst: 22, beforeWorst: 5 });
+  assert.ok(severe.actions.some(a => a.id === 'guided'));
+  assert.doesNotMatch(describeTier('marked').advice, /can’t get closer, use Guided/);
+  assert.match(describeTier('marked').advice, /Guided is for sticks that rest 15% or more/);
+});
+
+test('the Quick-vs-Guided words match their figures', () => {
+  const within = (v, lo, hi) => v >= lo && v <= hi;
+  assert.equal(QUICK_VS_GUIDED_WORDS.quick, 'about 8 in 10');
+  assert.ok(within(QUICK_VS_GUIDED.quick.withinOneStep, 0.75, 0.85));
+  assert.equal(QUICK_VS_GUIDED_WORDS.guided, 'about 3 in 10');
+  assert.ok(within(QUICK_VS_GUIDED.guided.withinOneStep, 0.25, 0.35));
+  const copy = guidedQuickZoneCopy({ worst: 5.8 });
+  assert.match(copy.lead, /nothing was sent/);
+  assert.match(copy.lines.join(' '), /5\.8%/);
 });

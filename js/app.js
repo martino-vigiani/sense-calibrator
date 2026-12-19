@@ -24,7 +24,7 @@ import { QUICK_CATASTROPHIC_PCT, hasLeftXSignature } from './calib/quick-policy.
 import { createOpGate } from './calib/ops.js';
 import { CENTERED_MAX, GUIDED_ONLY_MIN, LSB_PCT, WITHIN_ONE_STEP_MAX, formatOffset } from './calib/lattice.js';
 import {
-  driftMessage, flashSummary, guidedFarStartCopy, guidedOutcomeView, outcomeHtml, outcomeLogLine, powerCycleReminderView, quickOutcomeView,
+  driftMessage, flashSummary, guidedFarStartCopy, guidedOutcomeView, guidedQuickZoneCopy, outcomeHtml, outcomeLogLine, powerCycleReminderView, quickOutcomeView,
   driftRestedInside, quickEntryRoute, quickPreflightCheckRoute, quickPreflightRoute, rangeOutcomeView, rangeRecheckView, rangeStartFailedView,
   revertAdvice, saveCtaFor, stickTier, unsavedLostView, writeLockFor, LEFT_X_CAPPED_NOTE, LEFT_X_FOUND_NOTE,
   FIRMWARE_UPDATE_LINE, FIRMWARE_WARNING, firmwareRefusesCalibration,
@@ -1791,6 +1791,10 @@ let quickForceNext = false;
 let wizardForceNext = false;
 // Guided da uno stick oltre refRadius (farStart): "Try anyway" prosegue.
 let wizardFarForceNext = false;
+// Partenza dentro il raggio di Quick (oltre un passo, sotto il 15%): il wizard
+// non manda nulla e propone Quick; il secondo Start ("Try Guided anyway")
+// procede. Stesso schema della partenza lontana.
+let wizardQuickForceNext = false;
 // Controller (chiave salata, null se illeggibile) su cui Guided è già fallito
 // in questa pagina partendo lontano (o fermato con uno stick bloccato vicino
 // al bordo). Solo in memoria, mai persistito: decide solo il testo di F1.
@@ -3271,7 +3275,44 @@ async function wizardNext() {
             + 'For the last step, close this and run <b>Quick calibration</b> again.';
         return;
       }
+      // "Calibrate anyway" ha già confermato Guided su uno stick quasi centrato:
+      // la proposta di Quick non si ripete.
+      const forcedNearCenter = wizardForceNext;
       wizardForceNext = false;
+      // Dentro il raggio di Quick: Quick fa molto meglio di Guided dalla stessa
+      // partenza (QUICK_VS_GUIDED in js/ui/outcome.js: 83% contro 29% entro un
+      // passo, telemetria v2 build 20261019), e un Guided interrotto obbliga a
+      // spegnere. Nessun comando, Quick come azione principale; dalla seconda
+      // preflight Quick fallita su questo controller la pagina ha già messo
+      // Guided davanti, e qui non lo si rimanda indietro.
+      if (!wizardQuickForceNext && !forcedNearCenter && startWorst < GUIDED_ONLY_MIN
+          && (quickPreflightFailures.get(w.key ?? null) ?? 0) < 2) {
+        ops.endOp(w.op);
+        w.op = null;
+        w.controller = null;
+        wizardQuickForceNext = true;
+        w.quickPending = true;
+        const cancel = $('btn-wizard-cancel');
+        cancel.classList.remove('hidden');
+        cancel.textContent = 'Run Quick instead';
+        cancel.classList.remove('btn-ghost');
+        cancel.classList.add('btn-primary');
+        cancel.setAttribute('data-autofocus', '');
+        btn.removeAttribute('data-autofocus');
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-secondary');
+        btn.textContent = 'Try Guided anyway';
+        const copy = guidedQuickZoneCopy({ worst: startWorst });
+        log(`Guided calibration: worst stick ${startWorst.toFixed(1)}% is inside Quick’s range; nothing sent.`);
+        $('wizard-msg').innerHTML = `<b>${esc(copy.lead)}</b> ${copy.lines.map(esc).join(' ')}`;
+        recordEvent('wizard', { done: false, step: 0, before: w.before, aborted: 'quick-zone' });
+        return;
+      }
+      if (wizardQuickForceNext) {
+        wizardQuickForceNext = false;
+        w.quickPending = false;
+        wizardResetButtons();
+      }
       // Partenza lontana (≥ refRadius): Guided da qui riesce di rado e, se
       // fallisce al passo 0, lascia la sessione aperta e obbliga a riavviare.
       // Un blocco netto non è lecito (la misura è nel frame calibrato, la
@@ -3287,10 +3328,12 @@ async function wizardNext() {
         const cancel = $('btn-wizard-cancel');
         cancel.classList.remove('hidden');
         cancel.textContent = 'Close';
-        cancel.className = 'btn btn-primary';
+        cancel.classList.remove('btn-ghost');
+        cancel.classList.add('btn-primary');
         cancel.setAttribute('data-autofocus', '');
         btn.removeAttribute('data-autofocus');
-        btn.className = 'btn btn-secondary';
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-secondary');
         btn.textContent = 'Try anyway';
         w.farPending = true;
         const copy = guidedFarStartCopy({ far, repeat });
@@ -3394,7 +3437,7 @@ async function wizardNext() {
     // Partenza lontana: il fuoco va su Close (che ora porta data-autofocus),
     // come per "Calibrate anyway" della rapida: il bottone premuto era stato
     // disabilitato e il fuoco era passato al pannello.
-    if (w.farPending && wizard === w && !$('modal-wizard').classList.contains('hidden')) {
+    if ((w.farPending || w.quickPending) && wizard === w && !$('modal-wizard').classList.contains('hidden')) {
       $('btn-wizard-cancel').focus({ preventScroll: true });
     }
   }
@@ -3404,18 +3447,23 @@ async function wizardNext() {
 // Dopo un "Try anyway" che non arriva a calibBegin (stick mossi, misura
 // disturbata): bottoni normali e l'avviso di partenza lontana torna a valere.
 function clearWizardFarForce(w) {
-  if (!wizardFarForceNext) return;
+  if (!wizardFarForceNext && !wizardQuickForceNext) return;
   wizardFarForceNext = false;
-  if (w) w.farPending = false;
+  wizardQuickForceNext = false;
+  if (w) { w.farPending = false; w.quickPending = false; }
   wizardResetButtons();
   $('btn-wizard-cancel').textContent = 'Cancel';
 }
+// Solo lo stile: `hidden` resta com'è. Riscrivere className lo toglieva, e dopo
+// "Try anyway" il Cancel ricompariva a sessione aperta, dove non fa nulla.
 function wizardResetButtons() {
   const btn = $('btn-wizard-next');
-  btn.className = 'btn btn-primary';
+  btn.classList.remove('btn-secondary');
+  btn.classList.add('btn', 'btn-primary');
   btn.setAttribute('data-autofocus', '');
   const cancel = $('btn-wizard-cancel');
-  cancel.className = 'btn btn-ghost';
+  cancel.classList.remove('btn-primary');
+  cancel.classList.add('btn', 'btn-ghost');
   cancel.removeAttribute('data-autofocus');
 }
 
@@ -3479,12 +3527,13 @@ function openWizard() {
     phase: 'intro', step: 0, corner: 0,
     op: null, controller: null, before: null, ref: null, tol: null, tracker: null,
     samples: 0, timeouts: 0, timeoutsAtStep: 0, cornerMisses: 0, cornerMissesAtStep: 0, lastWhy: null, stuck: false,
-    escaped: false, committed: false, sessionOpen: false, guard: null, farPending: false,
+    escaped: false, committed: false, sessionOpen: false, guard: null, farPending: false, quickPending: false,
     running: false, reported: false, beginSent: false, startedAt: null, device: null,
   };
   lastWizardComparison = null;
   wizardForceNext = false;
   wizardFarForceNext = false;
+  wizardQuickForceNext = false;
   wizardResetButtons();
   wizardSetDots(0);
   wizardHideLive();
@@ -4381,7 +4430,11 @@ $('btn-quick-alt').addEventListener('click', () => quickCalibrate({ anyway: true
 $('btn-wizard').addEventListener('click', () => (calibrationAllowed() ? openWizard() : undefined));
 $('btn-wizard-cancel').addEventListener('click', () => {
   if (wizard?.phase === 'corner' || wizard?.phase === 'ref') stopWizard();
-  else closeModal('modal-wizard');
+  else if (wizard?.quickPending) {
+    // "Run Quick instead": il wizard non ha mandato nulla (op già chiusa).
+    closeModal('modal-wizard');
+    $('btn-quick').click();
+  } else closeModal('modal-wizard');
 });
 $('btn-wizard-next').addEventListener('click', wizardNext);
 $('btn-wizard-escape').addEventListener('click', wizardEscape);
@@ -4916,6 +4969,8 @@ document.addEventListener('keydown', e => {
     const modal = $(modalId);
     if (modal.classList.contains('hidden')) continue;
     const btn = $(btnId);
+    // Esc chiude e basta: sulla proposta di Quick il cancel del wizard la avvierebbe.
+    if (modalId === 'modal-wizard' && wizard?.quickPending) { closeModal(modalId); return; }
     // il cancel del wizard sparisce a procedura avviata: allora Esc non fa nulla
     if (btn && !btn.disabled && !btn.classList.contains('hidden')) btn.click();
     return;

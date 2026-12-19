@@ -181,7 +181,7 @@ test('Guided: sticks still held at the corner never read as at rest', async () =
   const h = await loadApp({ clock, authorized: [dev] });
   await h.advance(5000);
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   assert.equal(h.peek().wizard.phase, 'corner');
   const t0 = clock.now() + 20;
   for (const stick of [0, 1]) dev.touches.push({ stick, t0, dur: 120_000, tail: 40, amp: [-0.7 * 120, -0.7 * 120] });

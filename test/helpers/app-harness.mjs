@@ -374,6 +374,20 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
     // Click come nel browser (ignorato se disabilitato); ritorna le promise dei
     // gestori, così il test può attenderle con h.run(...).
     click: id => Promise.all(doc.getElementById(id).click()),
+    // Start del wizard come lo preme chi vuole Guided: se lo stick è dentro il
+    // raggio di Quick la pagina propone prima Quick (nessun comando) e il
+    // secondo Start ("Try Guided anyway") procede.
+    async startGuided() {
+      await clock.run(Promise.all(doc.getElementById('btn-wizard-next').click()), Infinity);
+      if (PEEK.runInContext(ctx).wizard?.quickPending) {
+        await clock.run(Promise.all(doc.getElementById('btn-wizard-next').click()), Infinity);
+      }
+    },
+    // Solo la proposta di Quick: dopo, il prossimo Start va dritto a calibBegin.
+    async toGuidedQuickZone() {
+      await clock.run(Promise.all(doc.getElementById('btn-wizard-next').click()), Infinity);
+      if (!PEEK.runInContext(ctx).wizard?.quickPending) throw new Error('the Quick proposal did not appear');
+    },
     visible: id => !doc.getElementById(id).classList.contains('hidden'),
     sessions: () => JSON.parse(store.get('sense-calib-sessions') ?? '[]'),
     // Callback rAF in attesa (o sospesi) che sono esattamente `fn`.

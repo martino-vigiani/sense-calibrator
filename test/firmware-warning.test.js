@@ -112,7 +112,7 @@ test('a refused Guided start (step 0) and a refused Range start add the update l
   {
     const { h, dev } = await connect({ refuse: true });
     await h.click('btn-wizard');
-    await h.run(h.click('btn-wizard-next'));
+    await h.startGuided();
     await h.advance(2000);
     assert.equal(dev.counts.begin >= 1, true);
     assert.ok(h.$('calib-outcome').innerHTML.includes(FIRMWARE_UPDATE_LINE));

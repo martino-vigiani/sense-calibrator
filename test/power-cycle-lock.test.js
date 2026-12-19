@@ -332,7 +332,7 @@ test('reload between two Guided corners: the flag was written before calibBegin,
   const h = await loadApp({ clock, authorized: [dev], session });
   await h.advance(5000);
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   for (const c of WIZARD_CORNERS) { await moveToCorner(h, dev, c); await h.run(h.click('btn-wizard-next')); }
   assert.equal(flagAtBegin, '1', 'flag written synchronously before calibBegin');
   assert.equal(dev.counts.sample, 2);
@@ -391,7 +391,7 @@ test('a Guided run that completes leaves no flag behind', async () => {
   const h = await loadApp({ clock, authorized: [dev], session });
   await h.advance(5000);
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   for (const c of [...WIZARD_CORNERS, { tx: -0.7, ty: 0.7 }, { tx: 0.7, ty: 0.7 }]) {
     await moveToCorner(h, dev, c);
     await h.run(h.click('btn-wizard-next'));
@@ -428,6 +428,7 @@ for (const flow of ['quick', 'wizard']) test(`${flow}: a calibBegin whose reply 
     await h.run(go);
   } else {
     await h.click('btn-wizard');
+    await h.toGuidedQuickZone();
     const go = h.click('btn-wizard-next');
     await h.advance(20_000);
     await h.run(go);
