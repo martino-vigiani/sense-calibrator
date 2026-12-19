@@ -269,3 +269,29 @@ test('the dials offer a ×10 center zoom as a pressed-state toggle', async () =>
   assert.match(app, /import \{[^}]*\bCENTERED_MAX\b[^}]*\} from '\.\/calib\/lattice\.js';/);
   assert.match(app, /\(CENTERED_MAX \/ 100\) \* k/);
 });
+
+test('the home proof figure shows the published rate and a lattice-true example', async () => {
+  const html = await readFile(indexPath, 'utf8');
+  const { FIX_RATE } = await import('../js/ui/outcome.js');
+  const { LSB_PCT, CENTERED_MAX, formatOffset } = await import('../js/calib/lattice.js');
+  const figure = html.match(/<figure class="hero-proof">[\s\S]*?<\/figure>/)?.[0];
+  assert.ok(figure, 'the proof figure should be in the hero');
+  // Le cifre in pagina sono quelle di FIX_RATE: si aggiornano insieme.
+  const stats = [...figure.matchAll(/<p class="proof-stat"><b>(\d+)%<\/b>/g)].map((m) => Number(m[1]));
+  assert.deepEqual(stats, [Math.round(FIX_RATE.centered * 100), Math.round(FIX_RATE.withinOneStep * 100)]);
+  assert.match(figure, new RegExp(`From ${FIX_RATE.n.toLocaleString('en-US')} anonymous results`));
+  // L'esempio sta sul reticolo del byte (5.5 e 0.5 LSB) e usa l'unico formatter.
+  const before = formatOffset(Math.hypot(5.5 * LSB_PCT, 0.5 * LSB_PCT));
+  const after = formatOffset(Math.hypot(0.5 * LSB_PCT, 0.5 * LSB_PCT));
+  const readings = [...figure.matchAll(/<span class="mono">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(readings, [before, after]);
+  // Disegno come lo zoom ×10: 7 px per 1%, anello tratteggiato = CENTERED_MAX.
+  assert.match(figure, new RegExp(`class="proof-ring" cx="80" cy="80" r="${Number((CENTERED_MAX * 7).toFixed(1))}"`));
+  // Dimensioni e colori anche negli attributi: con un CSS vecchio in cache
+  // (Pages lo tiene ~10 min) la figura resta piccola e leggibile.
+  assert.equal((figure.match(/<svg [^>]*width="152" height="152"/g) ?? []).length, 2);
+  // Le SVG sono decorative: la lettura è il testo visibile accanto.
+  assert.equal((figure.match(/<svg [^>]*aria-hidden="true"/g) ?? []).length, 2);
+  // Nessuna promessa: dice che uno stick consumato può tornare a derivare.
+  assert.match(figure, /worn stick may drift again/);
+});

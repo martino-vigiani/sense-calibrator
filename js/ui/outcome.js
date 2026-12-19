@@ -33,15 +33,16 @@ import { axisWorsening, farStartPct } from '../calib/wizard-gate.js';
 // sconsigliato: tre passi del reticolo (3 × 0,784 punti).
 export const MUCH_WORSE_PCT = 3 * LSB_PCT;
 
-// Tasso pubblicato, report di qualità v2 sullo snapshot del 2026-10-03, coorte PG:
-// 495/650 sotto 1.2%, 542/650 entro un passo. Sono sessioni, non
-// controller distinti; il dato va aggiornato a ogni release, non è una promessa.
+// Tasso pubblicato, report di qualità v2 sullo snapshot del 2026-12-19, coorte PG
+// (16 set–19 dic 2026): 2567/3263 sotto 1.2%, 2847/3263 entro un passo. Sono
+// sessioni, non controller distinti; il dato va aggiornato a ogni release, non è
+// una promessa. La home mostra le stesse cifre (figura .hero-proof in index.html).
 export const FIX_RATE = Object.freeze({
   cohort: 'PG',
-  n: 650,
-  centered: 0.761538,
-  withinOneStep: 0.833846,
-  source: 'quality report v2, snapshot 2026-10-03',
+  n: 3263,
+  centered: 0.786699,
+  withinOneStep: 0.87251,
+  source: 'quality report v2, snapshot 2026-12-19',
 });
 // La stessa cifra a parole: "about 3 in 4" regge da 0.70 a 0.80.
 export const FIX_RATE_WORDS = 'about 3 in 4';

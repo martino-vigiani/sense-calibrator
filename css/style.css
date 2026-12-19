@@ -261,6 +261,56 @@ main {
 }
 .hero-guide-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
 
+/* Prova prima di collegare: due quadranti statici (stile dello zoom ×10) e
+   i numeri reali. Nessuna animazione: è una misura, non una decorazione. */
+.hero-proof {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 5vw, 64px);
+  margin: clamp(40px, 6vw, 64px) 0 0;
+  padding: clamp(20px, 3vw, 28px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.proof-pair { display: flex; align-items: center; gap: 12px; }
+.proof-dial { margin: 0; text-align: center; }
+.proof-svg { display: block; width: clamp(120px, 14vw, 152px); height: auto; margin: 0 auto; }
+.proof-grid { fill: none; stroke: #e4e4e0; stroke-width: 1; }
+.proof-lattice { fill: var(--edge); }
+.proof-ring { fill: none; stroke: var(--edge); stroke-width: 1; stroke-dasharray: 3 3; }
+.proof-dot { fill: var(--ink); }
+.proof-ghost { fill: none; stroke: var(--edge); stroke-width: 1.25; stroke-dasharray: 2 2; }
+.proof-reading { margin: 10px 0 0; font-size: 13px; line-height: 1.4; }
+.proof-when { display: block; color: var(--ink-3); font-size: 12px; letter-spacing: .02em; }
+.proof-reading .mono { color: var(--ink); font-size: 12.5px; white-space: nowrap; }
+.proof-arrow { color: var(--ink-3); font-size: 20px; padding-bottom: 34px; }
+.proof-caption { min-width: 0; }
+.proof-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 10px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.proof-stat b {
+  flex: 0 0 auto;
+  min-width: 2.6em;
+  color: var(--ink);
+  font-size: clamp(28px, 3.4vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.proof-note { max-width: 60ch; margin: 8px 0 0; line-height: 1.5; }
+@media (max-width: 760px) {
+  .hero-proof { grid-template-columns: 1fr; gap: 24px; }
+  .proof-pair { justify-content: center; }
+}
+
 .hint {
   font-size: 12.5px;
   color: var(--ink-3);
