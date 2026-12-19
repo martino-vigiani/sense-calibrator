@@ -238,7 +238,7 @@ test('a verified Guided result with the signature caps the next Quick on that co
   const h = await loadApp({ clock, authorized: [A] });
   await h.advance(5000);
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   for (const c of CORNERS) {
     const t0 = clock.now() + 20;
     for (const stick of [0, 1]) A.touches.push({ stick, t0, dur: 400, tail: 40, amp: [c.tx * 120, c.ty * 120] });

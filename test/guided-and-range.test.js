@@ -41,7 +41,7 @@ const release = (h, entry) => { entry.dur = Math.max(0, h.clock.now() - entry.t0
 
 async function startWizard(h) {
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
 }
 
 // ------------------------------------------------------------------ wizard
@@ -69,6 +69,7 @@ test('a clean guided run takes exactly 4 gated samples and shows before → afte
 test('N1: one HID gap restarts the Guided first measurement before any command', async () => {
   const { h, A } = await setup({ drift: [[14, -9], [-2, 3]] });
   await h.click('btn-wizard');
+  await h.toGuidedQuickZone();
   const start = h.click('btn-wizard-next');
   await h.advance(650);
   A.stopped = true;
@@ -111,7 +112,7 @@ test('Start with a thumb on a stick sends nothing and can still be cancelled', a
   assert.match(h.$('wizard-msg').innerHTML, /Nothing was sent/);
   release(h, thumb);
   await h.advance(200);
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   assert.equal(A.counts.begin, 1);
 });
 
@@ -133,7 +134,7 @@ test('a touch during the start measurement is rejected before calibBegin, and St
   assert.equal(h.store.get('sense-power-cycle-in-tab') ?? null, null);
   // lasciato lo stick, Start parte con una tolleranza normale
   await h.advance(200);
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   assert.equal(A.counts.begin, 1);
   assert.ok(h.peek().wizard.tol <= 0.08, `${h.peek().wizard.tol}`);
 });
@@ -291,6 +292,90 @@ test('F1: Try anyway runs today’s flow, with its v2 event', async () => {
   const g = v2Guided(h);
   assert.equal(g.length, 1);
   assert.deepEqual([g[0].outcome, g[0].needsPowerCycle], ['error', true]);
+});
+
+// Dentro il raggio di Quick (oltre un passo, sotto il 15%) Guided propone prima
+// Quick: telemetria v2 build 20261019, dalla stessa partenza Quick finisce entro
+// un passo 83 volte su 100, Guided 29, e un Guided interrotto obbliga a spegnere.
+test('Q1: Guided inside Quick’s range sends nothing and offers Quick first', async () => {
+  const { h, A } = await setup();
+  await h.click('btn-wizard');
+  const sent = A.commandLog.length;
+  await h.run(h.click('btn-wizard-next'));
+  assert.equal(A.counts.begin, 0, 'no calibBegin');
+  assert.equal(A.commandLog.length, sent, 'nothing sent at all');
+  assert.equal(h.peek().busy, false);
+  assert.equal(h.peek().wizard.phase, 'intro');
+  assert.equal(h.eval('tabPowerCycleFlag()'), false, 'no in-flight session flag');
+  const msg = h.$('wizard-msg').innerHTML;
+  assert.match(msg, /Quick calibration usually does better from here: nothing was sent/);
+  assert.match(msg, /inside Quick’s 15% limit/);
+  assert.match(msg, /about 8 in 10 times and Guided about 3 in 10/);
+  assert.match(msg, /needs a restart/);
+  assert.equal(h.$('btn-wizard-cancel').textContent, 'Run Quick instead');
+  assert.equal(h.visible('btn-wizard-cancel'), true);
+  assert.equal(h.$('btn-wizard-cancel').hasAttribute('data-autofocus'), true);
+  assert.equal(h.$('btn-wizard-next').textContent, 'Try Guided anyway');
+  assert.equal(h.$('btn-wizard-next').hasAttribute('data-autofocus'), false);
+  assert.equal(h.doc.activeElement, h.$('btn-wizard-cancel'), 'focus on Run Quick instead');
+  const ev = h.sessions().filter(e => e.kind === 'wizard').at(-1);
+  assert.deepEqual([ev.done, ev.aborted, ev.step], [false, 'quick-zone', 0]);
+  assert.equal(v2Guided(h).length, 0, 'no v2 event: nothing was sent');
+  // "Run Quick instead" chiude il wizard e apre Quick, senza comandi.
+  await h.click('btn-wizard-cancel');
+  await h.advance(400);
+  assert.equal(h.visible('modal-wizard'), false);
+  assert.equal(h.visible('modal-quick'), true);
+  assert.equal(A.commandLog.length, sent);
+});
+
+test('Q2: Esc on the Quick proposal only closes; Try Guided anyway runs Guided with Cancel hidden', async () => {
+  const { h, A } = await setup();
+  await h.click('btn-wizard');
+  await h.toGuidedQuickZone();
+  h.keydown('Escape');
+  await h.advance(400);
+  assert.equal(h.visible('modal-wizard'), false);
+  assert.equal(h.visible('modal-quick'), false, 'Esc never starts Quick');
+  await h.click('btn-wizard');
+  assert.equal(h.$('btn-wizard-next').textContent, 'Start', 'a new opening starts from Start');
+  assert.equal(h.$('btn-wizard-cancel').textContent, 'Cancel');
+  await h.toGuidedQuickZone();
+  await h.run(h.click('btn-wizard-next'));
+  assert.equal(A.counts.begin, 1, 'Try Guided anyway opens the session');
+  assert.equal(h.peek().wizard.phase, 'corner');
+  assert.equal(h.visible('btn-wizard-cancel'), false, 'no stale Run Quick instead inside the session');
+  assert.equal(h.$('btn-wizard-next').className, 'btn btn-primary');
+  const cancel = h.$('btn-wizard-cancel');
+  assert.ok(cancel.classList.contains('btn-ghost') && !cancel.classList.contains('btn-primary'));
+});
+
+test('Q3: no Quick proposal from 15%, or after Quick could not start twice on this controller', async () => {
+  // 15–50%: Quick non può partire, Guided va dritto (come prima).
+  const far = await setup({ drift: [[24, 0], [1, -1]] });
+  await far.h.click('btn-wizard');
+  await far.h.run(far.h.click('btn-wizard-next'));
+  assert.equal(far.A.counts.begin, 1);
+  assert.equal(far.h.peek().wizard.quickPending, false);
+  // Due preflight Quick fallite: la pagina ha già messo Guided davanti.
+  const { h, A } = await setup();
+  h.eval('quickPreflightFailures.set(deviceKey ?? null, 2)');
+  await h.click('btn-wizard');
+  await h.run(h.click('btn-wizard-next'));
+  assert.equal(A.counts.begin, 1, 'Guided opens the session without asking again');
+});
+
+test('F1b: after Try anyway the Close button stays hidden while the session is open', async () => {
+  // Regressione: wizardResetButtons riscriveva className e toglieva `hidden`.
+  const { h, A } = await setup({ drift: [[-90, 2], [1, -1]] });
+  await startWizard(h);
+  const go = h.click('btn-wizard-next');
+  // Dentro l'attesa del riferimento, dopo calibBegin: niente "Close" morto.
+  await h.advance(2500);
+  assert.equal(A.counts.begin, 1);
+  assert.equal(h.peek().wizard.phase, 'ref');
+  assert.equal(h.visible('btn-wizard-cancel'), false);
+  await h.run(go);
 });
 
 test('F2: after a stuck Stop on this controller, the next far start says it already failed', async () => {
@@ -1009,7 +1094,7 @@ test('Guided on sticks within one step sends nothing and points to Quick', async
   // 1,24% sul peggiore: telemetria v2, Guided da qui è finita a 2,3% e 3,4%.
   const { h, A } = await setup({ drift: [[1.5, 0.3], [-0.1, 0.4]] });
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   const worst = Math.max(...h.peek().wizard.before.off);
   assert.ok(worst >= 1.2 && worst <= 1.25, `start at one step, got ${worst}`);
   assert.equal(A.counts.begin, 0, 'no calibBegin');

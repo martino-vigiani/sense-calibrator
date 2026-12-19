@@ -111,7 +111,7 @@ test('audit 14: a later calibration on the same controller becomes the save peri
 test('audit 02: Guided unplug between corners locks the replug and emits one interrupted event', async () => {
   const { h, clock, A, session } = await setup({ drift: [[14, -9], [-2, 3]] });
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   assert.equal(h.peek().wizard.phase, 'corner');
   assert.ok(A.cal, 'center session is open between clicks');
   unplug(h, A);
@@ -128,7 +128,7 @@ test('audit 02: a Guided page exit with an open session emits once and stays loc
   const session = new Map();
   const { h, clock, A } = await setup({ drift: [[14, -9], [-2, 3]] }, session);
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   for (const fn of h.windowListeners.get('pagehide') ?? []) fn({ type: 'pagehide', persisted: false });
   assert.equal(v2(h).filter(item => item.event.type === 'guided').length, 1);
   assert.equal(session.get('sense-power-cycle-in-tab'), '1');
@@ -140,7 +140,7 @@ test('audit 02: a Guided page exit with an open session emits once and stays loc
 test('audit 02: Guided disconnect after calibEnd but before verification keeps Write guarded', async () => {
   const { h, clock, A } = await setup({ drift: [[14, -9], [-2, 3]] });
   await h.click('btn-wizard');
-  await h.run(h.click('btn-wizard-next'));
+  await h.startGuided();
   const corners = [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]];
   const original = A.command.bind(A);
   A.command = (id, buf) => {
