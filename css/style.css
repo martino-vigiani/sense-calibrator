@@ -410,8 +410,8 @@ main {
   min-width: 0;
   padding: 14px 14px 16px;
   border-right: 1px solid var(--line);
-  font-size: 12.5px;
-  color: var(--ink-2);
+  font-size: 13.5px;
+  color: var(--ink);
 }
 .steps-strip li:first-child { padding-left: 14px; }
 .steps-strip li:last-child { border-right: 0; }
@@ -1271,6 +1271,16 @@ main {
   text-align: center;
 }
 .footer > span { min-width: 0; }
+/* La dichiarazione di telemetria è lunga (nomina ogni categoria): a tutta
+   larghezza e centrata diventava un muro di 200 caratteri per riga. Va a
+   capo da sola, in una colonna da ~80 caratteri allineata a sinistra. */
+.footer > .telemetry-label {
+  flex: 1 1 100%;
+  max-width: 680px;
+  margin: 6px auto 0;
+  font-size: 12.5px;
+  text-align: left;
+}
 .footer a {
   color: var(--ink-2);
   transition: color 0.18s var(--ease);
@@ -1938,6 +1948,10 @@ main {
   .footer { gap: 12px 16px; padding-top: 22px; }
   .footer > span, .footer > .telemetry-label { flex: 1 1 100%; }
   .telemetry-label { justify-content: center; text-align: left; }
+  .footer > .telemetry-label { justify-content: flex-start; }
+
+  .hero-cta { width: 100%; }
+
 }
 
 /* "CALIBRATOR" + chip di stato mandavano la topbar a capo su due righe
