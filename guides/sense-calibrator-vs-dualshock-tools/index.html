@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <title>Sense Calibrator vs dualshock-tools.github.io for PS5 DualSense</title>
-  <meta name="description" content="An honest comparison with dualshock-tools (dualshock-tools.github.io), the established browser tool for PS5 controller calibration: what each supports and when to use which.">
+  <meta name="description" content="Sense Calibrator vs dualshock-tools.github.io: two free PS5 controller calibration tools. What each supports, and which one checks the result before you save.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="https://martino-vigiani.github.io/sense-calibrator/guides/sense-calibrator-vs-dualshock-tools/">
   <meta property="og:type" content="article">
@@ -13,7 +13,7 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://martino-vigiani.github.io/sense-calibrator/guides/sense-calibrator-vs-dualshock-tools/">
   <meta property="og:title" content="Sense Calibrator vs dualshock-tools.github.io for PS5 DualSense">
-  <meta property="og:description" content="An honest comparison with dualshock-tools (dualshock-tools.github.io), the established browser tool for PS5 controller calibration: what each supports and when to use which.">
+  <meta property="og:description" content="Sense Calibrator vs dualshock-tools.github.io: two free PS5 controller calibration tools. What each supports, and which one checks the result before you save.">
   <meta property="og:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
@@ -21,7 +21,7 @@
   <meta property="og:image:alt" content="Sense Calibrator browser utility for DualSense stick drift testing and calibration">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Sense Calibrator vs dualshock-tools.github.io for PS5 DualSense">
-  <meta name="twitter:description" content="An honest comparison with dualshock-tools (dualshock-tools.github.io), the established browser tool for PS5 controller calibration: what each supports and when to use which.">
+  <meta name="twitter:description" content="Sense Calibrator vs dualshock-tools.github.io: two free PS5 controller calibration tools. What each supports, and which one checks the result before you save.">
   <meta name="twitter:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
   <meta name="twitter:image:alt" content="Sense Calibrator browser utility for DualSense stick drift testing and calibration">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='black' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='black'/%3E%3C/svg%3E">
@@ -35,7 +35,7 @@
         "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/sense-calibrator-vs-dualshock-tools/#page",
         "url": "https://martino-vigiani.github.io/sense-calibrator/guides/sense-calibrator-vs-dualshock-tools/",
         "name": "Sense Calibrator vs dualshock-tools.github.io for PS5 DualSense",
-        "description": "An honest comparison with dualshock-tools (dualshock-tools.github.io), the established browser tool for PS5 controller calibration: what each supports and when to use which.",
+        "description": "Sense Calibrator vs dualshock-tools.github.io: two free PS5 controller calibration tools. What each supports, and which one checks the result before you save.",
         "inLanguage": "en",
         "isPartOf": {
           "@id": "https://martino-vigiani.github.io/sense-calibrator/#website"
@@ -132,8 +132,9 @@
   <article class="guide">
     <header class="guide-hero">
       <h1>Sense Calibrator vs dualshock-tools</h1>
-      <p class="guide-lede">Both are free, open-source browser tools that calibrate PlayStation controller sticks through WebHID. dualshock-tools supports more controllers and more settings. Sense Calibrator only handles the standard DualSense, and it measures the sticks before and after calibration.</p>
-      <p class="guide-cta"><a class="btn btn-primary" href="../../">Open Sense Calibrator</a> <a class="btn btn-secondary" href="https://dualshock-tools.github.io/" target="_blank" rel="noopener">Open dualshock-tools</a></p>
+      <p class="guide-lede">Both are free, open-source tools that calibrate PlayStation controller sticks in the browser. Sense Calibrator does one job on the standard DualSense: it measures the drift, re-centers the sticks and checks the result before you save. dualshock-tools covers more controllers, including the DualShock 4 and the DualSense Edge.</p>
+      <p class="guide-proof">In 3,263 Quick calibrations shared from Sense Calibrator between September and December 2026, <b>79% ended fully centered</b> and 87% within one step of center.</p>
+      <p class="guide-cta"><a class="btn btn-primary" href="../../">Open Sense Calibrator</a></p>
     </header>
 
     <nav class="guide-toc" aria-label="On this page">
@@ -141,8 +142,8 @@
       <ul>
         <li><a href="#shared-origin">Shared origin</a></li>
         <li><a href="#at-a-glance">At a glance</a></li>
-        <li><a href="#use-dualshock-tools">When to use dualshock-tools</a></li>
         <li><a href="#use-sense-calibrator">When to use Sense Calibrator</a></li>
+        <li><a href="#use-dualshock-tools">When to use dualshock-tools</a></li>
         <li><a href="#neither">What neither tool can do</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul>
@@ -152,7 +153,7 @@
 
       <h2 id="shared-origin">Where Sense Calibrator comes from</h2>
       <p><a href="https://github.com/dualshock-tools/dualshock-tools.github.io" target="_blank" rel="noopener">dualshock-tools</a> is the established open-source project, hosted at dualshock-tools.github.io and released under the MIT License. Sense Calibrator's DualSense calibration commands are derived from it, and its license is included in the <a href="https://github.com/martino-vigiani/sense-calibrator/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">third-party notices</a>.</p>
-      <p>Sense Calibrator is a separate project and is not affiliated with dualshock-tools or with Sony. It adds measurement and safety checks around those commands for one controller, rather than covering many.</p>
+      <p>Sense Calibrator is a separate project and is not affiliated with dualshock-tools or with Sony. It focuses on one controller and builds measurement and safety checks around those commands: the drift test, the stillness checks before each calibration and the before and after comparison are its own.</p>
 
       <h2 id="at-a-glance">At a glance</h2>
       <table>
@@ -160,45 +161,45 @@
         <thead>
           <tr>
             <td><span class="sr-only">Feature</span></td>
-            <th scope="col">dualshock-tools</th>
             <th scope="col">Sense Calibrator</th>
+            <th scope="col">dualshock-tools</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <th scope="row">Controllers</th>
+            <td>Standard PS5 DualSense</td>
             <td>DualShock 4, DualSense and DualSense Edge</td>
-            <td>Standard PS5 DualSense only</td>
           </tr>
           <tr>
             <th scope="row">Browser</th>
-            <td>Browsers with WebHID; its README names Chrome, Edge and Opera</td>
             <td>Desktop Chrome or Edge</td>
+            <td>Browsers with WebHID; its README names Chrome, Edge and Opera</td>
           </tr>
           <tr>
             <th scope="row">Connection</th>
-            <td>See its own instructions</td>
             <td>USB data cable; Bluetooth is rejected for calibration</td>
+            <td>See its own instructions</td>
           </tr>
           <tr>
             <th scope="row">Stick calibration</th>
-            <td>Center and range calibration, plus finetune controls</td>
             <td>Quick and Guided center calibration, and Range</td>
+            <td>Center and range calibration, plus finetune controls</td>
           </tr>
           <tr>
             <th scope="row">Drift measurement</th>
+            <td>Automatic read-only drift test: resting offset and noise for each stick, before anything changes</td>
             <td>Live stick input testing and visualization</td>
-            <td>Automatic read-only drift test with resting offset and noise for each stick</td>
           </tr>
           <tr>
             <th scope="row">Result check</th>
+            <td>Before and after offset for both sticks; saving is blocked or needs a second confirmation when a result looks wrong</td>
             <td>Its input test, run again after calibrating</td>
-            <td>Before and after offset for both sticks; Write is disabled or needs a second confirmation for unsafe, unverified or incomplete results</td>
           </tr>
           <tr>
             <th scope="row">Languages</th>
-            <td>More than 20</td>
             <td>English</td>
+            <td>More than 20</td>
           </tr>
           <tr>
             <th scope="row">License</th>
@@ -209,21 +210,21 @@
       </table>
       <p class="hint">dualshock-tools details come from its README and website, checked on 12 October 2026. Features change: check its own pages before deciding.</p>
 
-      <h2 id="use-dualshock-tools">When to use dualshock-tools</h2>
-      <ul>
-        <li><b>You have a DualShock 4 or a DualSense Edge.</b> Sense Calibrator does not support them.</li>
-        <li><b>You want the interface in another language.</b> dualshock-tools is translated into more than 20 languages.</li>
-        <li><b>You want finer manual control</b> over the stick calibration, such as its finetune controls.</li>
-        <li><b>You already know the tool</b> and its community. It has a longer track record, and on 12 October 2026 its GitHub repository had 765 stars and 265 forks, against 6 and 1 for Sense Calibrator.</li>
-      </ul>
-
       <h2 id="use-sense-calibrator">When to use Sense Calibrator</h2>
       <ul>
-        <li><b>You want numbers before you change anything.</b> Connecting starts a read-only test that reports each stick's resting offset and noise. See the <a href="../ps5-controller-stick-drift-test/">PS5 controller stick drift test</a> guide.</li>
+        <li><b>You want numbers before you change anything.</b> Connecting starts a read-only test that reports each stick's resting offset and noise, and points you to the procedure that fits. See the <a href="../ps5-controller-stick-drift-test/">PS5 controller stick drift test</a> guide.</li>
         <li><b>You want guardrails around each procedure.</b> Quick only starts when both sticks hold still near center, Guided checks that each stick was released after every corner, and Range tracks coverage before it enables Done.</li>
-        <li><b>You want to compare before saving.</b> The result panel keeps both sticks' before and after offsets, and Write to memory stays a separate step. The <a href="../calibrate-dualsense-controller/">DualSense calibration guide</a> explains each procedure.</li>
+        <li><b>You want to see the result before saving.</b> The result panel keeps both sticks' before and after offsets, and Write to memory stays a separate step. The <a href="../calibrate-dualsense-controller/">DualSense calibration guide</a> explains each procedure.</li>
       </ul>
-      <p>These checks reduce some risks; they do not make a calibration safe in every case. Read the tool's warnings before saving a result.</p>
+      <p>These checks reduce the risk of saving a bad calibration; they can't rule it out. Read the tool's warnings before saving.</p>
+
+      <h2 id="use-dualshock-tools">When to use dualshock-tools</h2>
+      <ul>
+        <li><b>You have a DualShock 4 or a DualSense Edge.</b> Sense Calibrator is built for the standard DualSense only.</li>
+        <li><b>You want the interface in another language.</b> dualshock-tools is translated into more than 20 languages.</li>
+        <li><b>You want finer manual control</b> over the stick calibration, such as its finetune controls.</li>
+        <li><b>You already know the tool</b> and its community. It has been around longer. It's at <a href="https://dualshock-tools.github.io/" target="_blank" rel="noopener">dualshock-tools.github.io</a>.</li>
+      </ul>
 
       <h2 id="neither">What neither tool can do</h2>
       <p>Calibration changes the values a controller uses to interpret its sensors. It does not clean or replace a worn stick. dualshock-tools is blunter on its own site: “This utility cannot fix stick drift.” It adds that calibrating without replacing the joysticks may help temporarily, “but it may also make the problem worse, with no way to undo it.” The <a href="../ps5-stick-drift-fix/">PS5 stick drift fix guide</a> helps you decide between calibration, a game deadzone and a repair.</p>

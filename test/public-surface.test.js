@@ -121,13 +121,14 @@ test('the page declares a light colour scheme, in the markup and in CSS', async 
   assert.match(ruleBody(css, ':root'), /color-scheme:\s*light/);
 });
 
-test('the steps strip has one grid column per step', async () => {
+test('the hero stays short: one heading, one lede, one hint, no steps strip', async () => {
   const html = await readFile(indexPath, 'utf8');
-  const css = await readFile(cssPath, 'utf8');
-  const steps = html.match(/<ol class="steps-strip"[^>]*>([\s\S]*?)<\/ol>/)?.[1];
-  const count = (steps.match(/<li>/g) ?? []).length;
-  assert.equal(count, 4);
-  assert.match(ruleBody(css, '.steps-strip'), new RegExp(`grid-template-columns:\\s*repeat\\(${count},\\s*1fr\\)`));
+  const main = html.match(/<div class="hero-main">[\s\S]*?<\/figure>\s*<\/div>/)?.[0];
+  assert.ok(main, 'hero-main should hold the text and the proof figure');
+  assert.equal((main.match(/<h1>/g) ?? []).length, 1);
+  assert.equal((main.match(/class="lede"/g) ?? []).length, 1);
+  assert.equal((main.match(/<p class="hint">/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /steps-strip/);
 });
 
 test('status text is announced through live regions, errors through a separate alert region', async () => {
@@ -279,7 +280,7 @@ test('the home proof figure shows the published rate and a lattice-true example'
   // Le cifre in pagina sono quelle di FIX_RATE: si aggiornano insieme.
   const stats = [...figure.matchAll(/<p class="proof-stat"><b>(\d+)%<\/b>/g)].map((m) => Number(m[1]));
   assert.deepEqual(stats, [Math.round(FIX_RATE.centered * 100), Math.round(FIX_RATE.withinOneStep * 100)]);
-  assert.match(figure, new RegExp(`From ${FIX_RATE.n.toLocaleString('en-US')} anonymous results`));
+  assert.match(figure, new RegExp(`${FIX_RATE.n.toLocaleString('en-US')} results shared from this page`));
   // L'esempio sta sul reticolo del byte (5.5 e 0.5 LSB) e usa l'unico formatter.
   const before = formatOffset(Math.hypot(5.5 * LSB_PCT, 0.5 * LSB_PCT));
   const after = formatOffset(Math.hypot(0.5 * LSB_PCT, 0.5 * LSB_PCT));
@@ -293,5 +294,5 @@ test('the home proof figure shows the published rate and a lattice-true example'
   // Le SVG sono decorative: la lettura è il testo visibile accanto.
   assert.equal((figure.match(/<svg [^>]*aria-hidden="true"/g) ?? []).length, 2);
   // Nessuna promessa: dice che uno stick consumato può tornare a derivare.
-  assert.match(figure, /worn stick may drift again/);
+  assert.match(figure, /worn stick can drift back/);
 });

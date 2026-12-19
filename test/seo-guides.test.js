@@ -47,7 +47,7 @@ const GUIDES = [
     url: 'https://martino-vigiani.github.io/sense-calibrator/guides/sense-calibrator-vs-dualshock-tools/',
     title: 'Sense Calibrator vs dualshock-tools.github.io for PS5 DualSense',
     description:
-      'An honest comparison with dualshock-tools (dualshock-tools.github.io), the established browser tool for PS5 controller calibration: what each supports and when to use which.',
+      'Sense Calibrator vs dualshock-tools.github.io: two free PS5 controller calibration tools. What each supports, and which one checks the result before you save.',
     h1: 'Sense Calibrator vs dualshock-tools',
     card: 'Sense Calibrator vs dualshock-tools',
     faq: true,
@@ -155,14 +155,20 @@ test('the homepage title and core positioning stay as decided', async () => {
     matchAll(html, /<link rel="canonical" href="([^"]+)">/g)[0],
     'https://martino-vigiani.github.io/sense-calibrator/',
   );
-  assert.match(html, /<h1>Test PS5 stick drift\.<br>Then recalibrate\.<\/h1>/);
+  // 19/12/2026: titolo descrittivo su una riga al posto dello slogan su due.
+  assert.match(html, /<h1>Test and recalibrate PS5 stick drift<\/h1>/);
   for (const tag of ['og:title', 'twitter:title']) {
     const attr = tag.startsWith('og:') ? 'property' : 'name';
     assert.match(html, new RegExp(`<meta ${attr}="${tag}" content="${HOMEPAGE_TITLE}">`), tag);
   }
   assert.match(html, /<link rel="modulepreload" href="js\/app\.js">/);
   assert.match(html, /<script type="module" src="js\/app\.js"><\/script>/);
-  assert.match(html, /<meta name="description" content="Test and recalibrate a standard PS5 DualSense for stick drift from desktop Chrome or Edge over USB\. Free, open source and no install\.">/);
+  // 19/12: la descrizione porta la cifra pubblicata (FIX_RATE), per i clic da Google.
+  const { FIX_RATE } = await import('../js/ui/outcome.js');
+  const description = `Free PS5 stick drift test and DualSense calibration in Chrome or Edge over USB. ${Math.round(FIX_RATE.centered * 100)}% of shared Quick calibrations end fully centered. Open source, no install.`;
+  assert.ok(description.length <= 160, `description ${description.length} chars`);
+  for (const [attr, name] of [['name', 'description'], ['property', 'og:description'], ['name', 'twitter:description']])
+    assert.ok(html.includes(`<meta ${attr}="${name}" content="${description}">`), name);
 });
 
 test('the homepage visibly links to every guide inside the landing view', async () => {
@@ -286,20 +292,32 @@ test('the drift test FAQ names every drift badge the tool shows, with its band',
 });
 
 // Revisione 12/10: l'avviso di dualshock-tools era parafrasato più morbido
-// dell'originale, e "far more GitHub stars and forks" non aveva numeri né data.
-test('the dualshock-tools comparison quotes its drift warning and dates its GitHub numbers', async () => {
+// dell'originale. 19/12: niente confronto di stelle GitHub (765 contro 6 faceva
+// sembrare il nostro un ripiego); il confronto parla di cosa fa ciascuno.
+test('the dualshock-tools comparison quotes its drift warning and leads with what each does', async () => {
   const html = await readFile(new URL('guides/sense-calibrator-vs-dualshock-tools/index.html', rootUrl), 'utf8');
   assert.ok(html.includes('“This utility cannot fix stick drift.”'));
   assert.ok(html.includes('“but it may also make the problem worse, with no way to undo it.”'));
   assert.doesNotMatch(html, /drift caused by worn parts/);
-  assert.doesNotMatch(html, /far more GitHub stars/);
-  assert.match(html, /on 12 October 2026 its GitHub repository had \d+ stars and \d+ forks, against \d+ and \d+ for Sense Calibrator/);
+  assert.doesNotMatch(html, /stars and \d+ forks|far more GitHub stars/);
+  // Le nostre sezioni prima delle loro, una sola call to action in testa.
+  assert.ok(html.indexOf('id="use-sense-calibrator"') < html.indexOf('id="use-dualshock-tools"'));
+  const hero = html.match(/<header class="guide-hero">[\s\S]*?<\/header>/)[0];
+  assert.equal((hero.match(/class="btn /g) ?? []).length, 1);
+  // Le cifre sono quelle pubblicate in FIX_RATE.
+  const { FIX_RATE } = await import('../js/ui/outcome.js');
+  const proof = html.match(/<p class="guide-proof">([\s\S]*?)<\/p>/)?.[1] ?? '';
+  assert.match(proof, new RegExp(`In ${FIX_RATE.n.toLocaleString('en-US')} Quick calibrations`));
+  assert.match(proof, new RegExp(`${Math.round(FIX_RATE.centered * 100)}% ended fully centered`));
+  assert.match(proof, new RegExp(`${Math.round(FIX_RATE.withinOneStep * 100)}% within one step`));
 });
 
 // Audit SEO 15/10: l'unica query non-brand reale cerca dualshock-tools.github.io.
+// 19/12: il link doppio sotto le guide è tolto; resta la scheda, con un testo
+// descrittivo che nomina dualshock-tools.
 test('the homepage links to the dualshock-tools comparison with descriptive text', async () => {
   const html = await readFile(new URL('index.html', rootUrl), 'utf8');
-  assert.match(html, /<a [^>]*href="guides\/sense-calibrator-vs-dualshock-tools\/"[^>]*>Coming from dualshock-tools\? See how they compare<\/a>/);
+  assert.match(html, /<a class="guide-card" href="guides\/sense-calibrator-vs-dualshock-tools\/">\s*<b>Sense Calibrator vs dualshock-tools<\/b>/);
 });
 
 test('the drift fix guide has a symptom table, a deadzone section and a repair section', async () => {

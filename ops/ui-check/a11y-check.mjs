@@ -73,13 +73,11 @@ async function freshPage(width, height, hidOptions = {}) {
   page.on('dialog', d => d.accept());
   await page.addInitScript(fakeHid, hidOptions);
   await page.goto(base + '/');
-  // Hero, prima della connessione: colonne risolte della striscia dei passi e
-  // spazio vuoto a destra dell'ultimo passo.
+  // Hero, prima della connessione: niente scorrimento orizzontale e la
+  // figura prima/dopo resta dentro la larghezza della pagina.
   const hero = await page.evaluate(() => {
-    const strip = document.querySelector('.steps-strip');
-    const cols = getComputedStyle(strip).gridTemplateColumns.split(' ').length;
-    const last = strip.lastElementChild.getBoundingClientRect().right;
-    return { cols, gap: Math.round(strip.getBoundingClientRect().right - last) };
+    const fig = document.querySelector('.hero-proof').getBoundingClientRect();
+    return { overflow: document.documentElement.scrollWidth - innerWidth, figRight: Math.round(fig.right), width: innerWidth };
   });
   await page.evaluate(() => document.getElementById('btn-connect').click());
   await page.waitForSelector('#view-device:not(.hidden)', { timeout: 15000 });
@@ -174,7 +172,7 @@ try {
     // vista dispositivo con avviso, dettaglio verdetto, zoom
     {
       const { page, context, errors, hero } = await freshPage(width, height);
-      check(width < 700 || (hero.cols === 4 && hero.gap <= 1), `${width}px: steps strip has 4 columns and no empty fifth (${hero.cols} cols, ${hero.gap}px after the last)`);
+      check(hero.overflow <= 0 && hero.figRight <= hero.width, `${width}px: hero fits without horizontal scroll (overflow ${hero.overflow}px, figure right ${hero.figRight}/${hero.width})`);
       const exp = await page.evaluate(() => [...document.querySelectorAll('[data-experimental]')].map(el => el.checkVisibility()));
       check(exp.every(v => !v), `${width}px: experimental rows and tabs hidden`);
       const detail = await page.textContent('#verdict-l-detail');
