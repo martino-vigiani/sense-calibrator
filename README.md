@@ -61,10 +61,10 @@ Sensitivity Finder and Gameplay Lab are unfinished local experiments. They are a
 
 ## Guides and project notes
 
-- [Stick drift test guide](guides/ps5-controller-stick-drift-test/index.html)
-- [PS5 stick drift fix: calibration or repair?](guides/ps5-stick-drift-fix/index.html)
-- [DualSense calibration guide](guides/calibrate-dualsense-controller/index.html)
-- [Sense Calibrator vs dualshock-tools](guides/sense-calibrator-vs-dualshock-tools/index.html)
+- [Stick drift test guide](https://martino-vigiani.github.io/sense-calibrator/guides/ps5-controller-stick-drift-test/)
+- [PS5 stick drift fix: calibration or repair?](https://martino-vigiani.github.io/sense-calibrator/guides/ps5-stick-drift-fix/)
+- [DualSense calibration guide](https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/)
+- [Sense Calibrator vs dualshock-tools](https://martino-vigiani.github.io/sense-calibrator/guides/sense-calibrator-vs-dualshock-tools/)
 - [Changes](CHANGELOG.md) and [open hardware checks](docs/hardware-checks.md)
 - [Telemetry tools](ops/calib-telemetry/README.md)
 
