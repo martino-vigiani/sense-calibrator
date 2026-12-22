@@ -2,6 +2,17 @@
 
 Notable changes to Sense Calibrator. Dates are ISO 8601.
 
+## 2026-12-22
+
+App build unchanged (20261219): no change to calibration, HID commands or shared data.
+
+- **New design.** The page reads like a calibration sheet: black for the form, blue only for what the controller measured. Results and actions sit beside the dials, and the home page explains each drift reading. The live value is now labeled **offset now**.
+- **Two new guides**: how much stick drift is normal, and what to check when drift comes back after calibrating.
+- **Copy matches newer data.** Calibration has almost never, rather than never, worked on BDM-050 with firmware 0x010F0000. When Quick misses, the page suggests one more try, because further repeats rarely help.
+- `js/app.js` is split into one module per flow under `js/app/`, with the same behavior. See `docs/ARCHITECTURE.md`.
+- `npm run bench` simulates whole visits on the real page and checks the safety rules after each step (model-verified).
+- A study of learned models found none that beat simple rules on this data (`docs/new-algorithm.md`). Its one candidate is included but switched off and not connected to the page.
+
 ## 2026-12-19
 
 App build 20261219.

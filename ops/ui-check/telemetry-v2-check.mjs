@@ -25,6 +25,9 @@ import { validateEventV2 } from '../../js/telemetry-v2.js';
 
 const [, , base = 'http://127.0.0.1:8794'] = process.argv;
 const pwPath = process.env.PLAYWRIGHT;
+// La versione della descrizione viene dal codice: scritta a mano, invecchiava.
+const { TELEMETRY_SCOPE } = await import('../../js/telemetry-v2.js');
+const SCOPE = String(TELEMETRY_SCOPE);
 if (!pwPath) throw new Error('set PLAYWRIGHT to the playwright index.mjs path');
 const { chromium } = await import(pwPath);
 
@@ -203,7 +206,7 @@ function validAll(events, label) {
 // compreso, è stato provato a parte (27 set 2026) contro un server locale
 // senza intercettazione: OPTIONS e POST application/json arrivano entrambi.
 {
-  const { context, page, sent } = await freshPage({ 'sense-telemetry-notice': '1', 'sense-telemetry-scope': '3', 'sense-telemetry-consent': '1' });
+  const { context, page, sent } = await freshPage({ 'sense-telemetry-notice': '1', 'sense-telemetry-scope': SCOPE, 'sense-telemetry-consent': '1' });
   check(!(await noticeVisible(page)), '5: no notice once the current description was accepted');
   await runQuick(page);
   await page.waitForTimeout(800);
@@ -216,7 +219,7 @@ function validAll(events, label) {
   await context.close();
 }
 {
-  const { context, page, sent } = await freshPage({ 'sense-telemetry-notice': '1', 'sense-telemetry-scope': '3', 'sense-telemetry-consent': '1' });
+  const { context, page, sent } = await freshPage({ 'sense-telemetry-notice': '1', 'sense-telemetry-scope': SCOPE, 'sense-telemetry-consent': '1' });
   await runQuick(page);
   await page.waitForTimeout(800);
   const before = sent.length;
