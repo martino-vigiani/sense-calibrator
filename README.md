@@ -33,7 +33,7 @@ Keep the cable connected during a calibration. Each completed pass changes the c
 - A calibration can end worse than it started. The page says so and asks again before saving.
 - A centered DualSense reads about 0.6% rather than 0%, because each axis reports whole-byte steps. **Within 1 step** means the reading is next to that floor.
 - A Range calibration may move the center. The page measures the center again afterwards. Whether Range causes the move is [not yet confirmed on hardware](docs/hardware-checks.md) (H12).
-- In data shared from 29 September to 16 October 2026, none of 21 calibration starts on board BDM-050 with firmware `0x010F0000` were accepted. The page warns on connect and suggests a firmware update.
+- In data shared up to 19 December 2026, only 2 of 36 calibration attempts on board BDM-050 with firmware `0x010F0000` applied a result. The page warns on connect and suggests a firmware update.
 - Some recovery behavior has not been tested on a physical controller. See [hardware checks](docs/hardware-checks.md).
 
 **What shared results show.** Of 3,263 complete Quick calibrations shared from the page between 16 September and 19 December 2026, 79% ended with both sticks centered (under 1.2%) and 87% within one step (up to 1.25%). Runs that did not start or did not finish are not counted. The sample is made of people who chose to share, so it is not a promise for your controller, and a worn stick can drift again later. The figures live in [`js/ui/outcome.js`](js/ui/outcome.js).
@@ -116,8 +116,10 @@ Uploads also carry network details. The telemetry service does not store your IP
 ## Guides and project notes
 
 - [Stick drift test guide](https://martino-vigiani.github.io/sense-calibrator/guides/ps5-controller-stick-drift-test/)
+- [How much stick drift is normal?](https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/)
 - [PS5 stick drift fix: calibration or repair?](https://martino-vigiani.github.io/sense-calibrator/guides/ps5-stick-drift-fix/)
 - [DualSense calibration guide](https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/)
+- [Stick drift came back after calibrating](https://martino-vigiani.github.io/sense-calibrator/guides/stick-drift-after-calibration/)
 - [Sense Calibrator vs dualshock-tools](https://martino-vigiani.github.io/sense-calibrator/guides/sense-calibrator-vs-dualshock-tools/)
 - [Changelog](CHANGELOG.md), [open hardware checks](docs/hardware-checks.md) and [telemetry tools](ops/calib-telemetry/README.md)
 - [ARTICLE.md](ARTICLE.md), the launch write-up, which describes an earlier version
