@@ -15,9 +15,6 @@ import { syncBusyTitle } from './tab-title.js';
 import { emitV2, recordEvent } from './telemetry.js';
 import { blockedByRangeWriteLock, centerSaved, currentWriteLock, lastCenterView } from './write-lock.js';
 
-// Il DS5 ha smesso di rispondere (timeout): nessun altro comando su questa
-// connessione. Se il comando appeso era un commit la RAM (o la NVS) può essere
-// cambiata, quindi lo stato "non salvato" si alza per prudenza.
 export let flashing = false;
 export function forgetFlash() { flashing = false; }
 

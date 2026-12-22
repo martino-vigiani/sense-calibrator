@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { pageSource } from './helpers/page-modules.mjs';
+import { ENTRY, moduleGraph, pageSource } from './helpers/page-modules.mjs';
 
 const indexPath = new URL('../index.html', import.meta.url);
 const cssPath = new URL('../css/style.css', import.meta.url);
@@ -18,6 +18,15 @@ test('the public search surface stays focused on stick drift calibration', async
   assert.doesNotMatch(JSON.stringify(JSON.parse(jsonLdSource)), /sensitivity|gameplay|play test/i);
   assert.ok(heroAndFaq, 'hero and FAQ should exist');
   assert.doesNotMatch(heroAndFaq, /sensitivity|gameplay|play test/i);
+});
+
+// Senza preload il browser scopre i moduli un livello di import alla volta.
+test('index.html preloads exactly the static module graph of the page', async () => {
+  const html = await readFile(indexPath, 'utf8');
+  const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(m => m[1]);
+  assert.equal(preloads[0], ENTRY);
+  assert.equal(new Set(preloads).size, preloads.length, 'no module is preloaded twice');
+  assert.deepEqual([...preloads].sort(), [...moduleGraph().keys()].sort());
 });
 
 test('experimental tools are hidden unless preview mode removes the gate', async () => {

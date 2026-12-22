@@ -25,6 +25,7 @@ export function feedHandsOff(now) {
   const level = handsOff.push(sticks, now);
   renderHandsOff($(meter.el), meter.held() ? 'held' : level, meter.labels);
 }
+
 export function resetHandsOff() {
   handsOff.reset();
   for (const meter of meters) renderHandsOff($(meter.el), 'unknown', meter.labels);

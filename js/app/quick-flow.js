@@ -57,6 +57,7 @@ function offerQuickRoute(action) {
   $('btn-quick-alt').textContent = 'Try Quick anyway';
   $('btn-quick-alt').classList.remove('hidden');
 }
+
 function resetQuickModal() {
   quickForceNext = false;
   quickRouteNext = null;

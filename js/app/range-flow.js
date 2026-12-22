@@ -45,10 +45,12 @@ export function feedRange() {
   rangeSession?.tracker.push(sticks);
   rangeCheck?.tracker.push(sticks);
 }
+
 // Stacco o uscita dalla pagina, in qualunque punto della sessione.
 export function interruptRange({ now = false } = {}) {
   for (const session of [rangeOpening, rangeSession, rangeClosing]) reportAbandonedRange(session, { now });
 }
+
 // Teardown. `rangeClosing` lo chiude finishRange, che è ancora in attesa.
 export function forgetRange() {
   rangeSession = null;

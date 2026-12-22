@@ -36,6 +36,31 @@ import { syncBusyTitle } from './tab-title.js';
 import { recordEvent } from './telemetry.js';
 import { adoptCenter, rememberCenterResult } from './write-lock.js';
 
+// Stato del wizard (null fuori dalla procedura). `phase`:
+//   'intro'  → Start: stick fermi, misura di partenza, calibBegin
+//   'ref'    → sessione aperta, si attende il punto di riposo di riferimento
+//   'corner' → angolo `corner` mostrato; Continue = gate + calibSample
+//   'done'   → calibEnd fatto, confronto prima/dopo a schermo
+// `step` guida i puntini (0 intro, 1–4 angoli, 5 fatto) ed è il passo
+// registrato se la procedura si rompe.
+export let wizard = null;
+// Ultimo confronto prima/dopo del wizard: lo legge il pannello dell'esito (WS5).
+let lastWizardComparison = null;
+
+export const wizardOffersQuick = () => !!wizard?.quickPending;
+export function feedWizard() { wizard?.tracker?.push(sticks); }
+export function forgetWizard() { wizard = null; }
+
+// Conferme che valgono per il prossimo Start.
+// "Calibrate anyway" su stick già centrati.
+let wizardForceNext = false;
+// Guided da uno stick oltre refRadius (farStart): "Try anyway" prosegue.
+let wizardFarForceNext = false;
+// Partenza dentro il raggio di Quick (oltre un passo, sotto il 15%): il wizard
+// non manda nulla e propone Quick; il secondo Start ("Try Guided anyway")
+// procede. Stesso schema della partenza lontana.
+let wizardQuickForceNext = false;
+
 // Stacco o uscita dalla pagina con la procedura aperta, anche fra due click.
 export function interruptWizard({ now = false } = {}) {
   const w = wizard;
@@ -64,12 +89,8 @@ export function interruptWizard({ now = false } = {}) {
   noteWizardFarFailure(w);
 }
 
-// Misuratore nei modali Quick e Guided (js/ui/hands-off.js), alimentato dagli
-// input report come ogni altra misura: niente timer, niente rAF.
-// Il misuratore vede solo il movimento: un pollice fermo è "Not moving". Quando
-// la pagina SA già di una tenuta il livello diventa `held` ("Stick held: let
-// go"), così il misuratore non contraddice il messaggio del modale.
-// Wizard: (1) nella fase degli angoli uno stick è ancora sull'angolo (stessa
+// Quando il misuratore (hands-off.js) deve dire "Stick held: let go" anche se
+// non vede movimento: (1) nella fase degli angoli uno stick è ancora sull'angolo (stessa
 // proiezione e stessa soglia del tracker, `cornerDot`); (2) dopo un timeout
 // del gate, uno stick è fuori dalla tolleranza del riferimento in sessione
 // (o, senza riferimento, oltre il raggio di plausibilità). Nessuna soglia nuova.
@@ -88,14 +109,7 @@ function wizardHoldKnown(w) {
   return ['lx', 'ly', 'rx', 'ry'].some(a => Math.abs(sticks[a] - w.ref[a]) > tol);
 }
 
-// Stesso principio per Guided: "Calibrate anyway" su stick già centrati.
-let wizardForceNext = false;
-// Guided da uno stick oltre refRadius (farStart): "Try anyway" prosegue.
-let wizardFarForceNext = false;
-// Partenza dentro il raggio di Quick (oltre un passo, sotto il 15%): il wizard
-// non manda nulla e propone Quick; il secondo Start ("Try Guided anyway")
-// procede. Stesso schema della partenza lontana.
-let wizardQuickForceNext = false;
+holdKnownBy('modal-wizard', () => wizardHoldKnown(wizard));
 
 function noteWizardFarFailure(w, { stuck = false, after = null } = {}) {
   if (!w) return;
@@ -104,26 +118,9 @@ function noteWizardFarFailure(w, { stuck = false, after = null } = {}) {
   }
 }
 
-// Stato del wizard (null fuori dalla procedura). `phase`:
-//   'intro'  → Start: stick fermi, misura di partenza, calibBegin
-//   'ref'    → sessione aperta, si attende il punto di riposo di riferimento
-//   'corner' → angolo `corner` mostrato; Continue = gate + calibSample
-//   'done'   → calibEnd fatto, confronto prima/dopo a schermo
-// `step` guida i puntini (0 intro, 1–4 angoli, 5 fatto) ed è il passo
-// registrato se la procedura si rompe.
-export let wizard = null;
-// Ultimo confronto prima/dopo del wizard: lo legge il pannello dell'esito (WS5).
-let lastWizardComparison = null;
-
-export const wizardOffersQuick = () => !!wizard?.quickPending;
-export function feedWizard() { wizard?.tracker?.push(sticks); }
-export function forgetWizard() { wizard = null; }
-
 // La procedura appartiene al controller su cui è partita: dopo un replug (o
 // un teardown, che azzera `wizard`) il ciclo orfano non invia più nulla e non
 // tocca il modale della procedura nuova.
-holdKnownBy('modal-wizard', () => wizardHoldKnown(wizard));
-
 const wizardCurrent = w => wizard === w && !w.interrupted && !!w.controller && ds5 === w.controller;
 const wizardGone = () => Object.assign(new Error('Controller disconnected'), { gone: true });
 

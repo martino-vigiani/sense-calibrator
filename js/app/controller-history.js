@@ -25,6 +25,7 @@ export function countQuickPreflightFailure(key) {
   return count;
 }
 export const clearQuickPreflightFailures = key => { quickPreflightFailures.delete(key ?? null); };
+
 // Controller (chiave salata) su cui una passata Quick o un Guided verificati e
 // STABILI hanno mostrato la firma "cattura X sinistra" (hasLeftXSignature,
 // js/calib/quick-policy.js). Solo in memoria, mai salvata né inviata. Le Quick

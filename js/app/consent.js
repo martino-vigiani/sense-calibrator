@@ -20,6 +20,7 @@ function setConsent(on) {
   saveConsent(on);
   for (const box of consentBoxes) box.checked = on;
 }
+
 // Spazio che l'avviso telemetria occupa in basso, in --notice-space: il CSS lo
 // riserva come scroll-padding-bottom della pagina e come padding in fondo al
 // body. Senza, su telefono il pannello dell'esito scorreva in vista con i suoi

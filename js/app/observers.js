@@ -38,10 +38,12 @@ function restNoiseAllowed(now) {
   }
   return !restSlowBlocked;
 }
+
 function restState() {
   if (unsaved || tabUnsavedFlag()) return 'unsaved';
   return savedThisLoad ? 'saved' : 'none';
 }
+
 export function feedRestNoise(now) {
   if (restNoise.done) return;
   if (!restNoiseAllowed(now)) {
@@ -65,6 +67,7 @@ function landingAllowed(now) {
   }
   return !landingSlowBlocked;
 }
+
 export function feedLandings(now) {
   if (!landingAllowed(now)) {
     landingDetector.reset();
@@ -74,6 +77,7 @@ export function feedLandings(now) {
     if (calTimeline.landing(landing, landing.t)) emitLandings('count');
   }
 }
+
 export function emitLandings(trigger, { now = false } = {}) {
   const pending = calTimeline.pending(trigger, performance.now());
   if (!pending) return;
@@ -93,6 +97,7 @@ let contactFaultShown = '';
 function contactFaultAllowed() {
   return !!ds5 && !ops.busy && !flashing && !wizard && !rangeBusy();
 }
+
 export function feedContactFault(now) {
   if (!contactFaultAllowed()) {
     contactFault.reset();
@@ -105,6 +110,7 @@ export function feedContactFault(now) {
   }
   renderContactFault();
 }
+
 function renderContactFault() {
   const el = $('contact-fault');
   const view = contactFaultView(contactFault.findings());
@@ -119,6 +125,7 @@ function renderContactFault() {
   // dell'ampiezza): si annuncia solo il titolo, quando cambia.
   setLive($('contact-fault-live'), view?.title ?? '');
 }
+
 // Teardown: le finestre in corso e le prove del contatto sono del controller.
 export function forgetObservations() {
   restNoise.reset();

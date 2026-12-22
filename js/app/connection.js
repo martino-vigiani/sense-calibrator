@@ -39,6 +39,9 @@ import { recordEvent } from './telemetry.js';
 import { closeTools } from './tools.js';
 import { currentWriteLock, forgetOutcomes } from './write-lock.js';
 
+// Il DS5 ha smesso di rispondere (timeout): nessun altro comando su questa
+// connessione. Se il comando appeso era un commit la RAM (o la NVS) può essere
+// cambiata, quindi lo stato "non salvato" si alza per prudenza.
 function onControllerPoisoned(controller, error) {
   if (ds5 !== controller) return;
   if (error.committed) setUnsaved(true);

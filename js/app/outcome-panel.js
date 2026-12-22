@@ -10,8 +10,6 @@ import { writeLockChanged } from './power-cycle.js';
 import { createSignal } from './signal.js';
 import { adoptOutcome } from './write-lock.js';
 
-// Pannello #calib-outcome: sostituisce i toast di 6-7 s, che il 26% degli esiti
-// affidava a un messaggio che spariva. Resta fino alla calibrazione successiva.
 // Uguale a scroll-margin-top di .outcome-card (la topbar fissa).
 export const OUTCOME_TOP_MARGIN = 80;
 export let shownOutcomeView = null; // la vista ora nel pannello, per l'invito a salvare
