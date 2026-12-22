@@ -36,6 +36,13 @@ hypothesis but does not prove it: the hardware has to.
 | **X3** the stick moves | The rest point changes by itself or depends on the release direction. Calibration cannot hold. | Output drifts while untouched, or landing medians differ by release direction. |
 | **X4** in-session frame | The reports read during the session (H0) put the reference and the samples somewhere else. | In-session means differ from the pre-session output by more than the in-session noise, together with X1. |
 
+`node ops/calib-telemetry/session-shift.mjs` looks for X4 in the diagnostic reports people send
+(`scripts/pull-telemetry.sh` fetches them into `data/diagnostics/`, gitignored). For every applied
+Quick or Guided it compares each axis just before the start with the same axis while the session is
+open. If X4 holds, the residual is about the shift with the opposite sign. The first few reports fit
+that, on more than one board and not only on left X, but they are far too few to decide, the trace has
+one row per second, and a thumb touching the stick after the start looks the same.
+
 More than one can be true. X1 is the only one with a software fix (write the right center).
 
 ## Controller

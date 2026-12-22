@@ -765,10 +765,14 @@ export function rangeRecheckView({ before = null, after }) {
       'You can also check it with the precision test before writing it to memory.',
     ], [ACTION.retest]);
   }
+  // Telemetria v2 fino al 22/12/2026: Range completa sposta dal bordo circa 4
+  // stick su 10, quindi resta il primo tentativo; Guided da ≥90% finisce sotto
+  // il 15% in meno di 1 caso su 10 e di solito si interrompe. Dati osservati.
   if (pinned) {
     return view('bad', 'An axis is still at the edge after Range', [
       'Range calibration didn’t bring it back, and saving would store a broken calibration. Write is off.',
-      'Try Guided calibration. If the axis stays at the edge, the stick is likely faulty.',
+      'The stick is likely faulty: check that nothing is pressing it, then consider cleaning or replacing the stick module.',
+      'You can still try Guided calibration, but from the edge it rarely finishes, and if it fails the controller must be restarted.',
     ], [ACTION.guided]);
   }
   if (isNum(worst) && worst >= GUIDED_ONLY_MIN) {

@@ -508,6 +508,7 @@ test('rangeRecheckView: 15% or more → Guided and Write disabled; an axis at th
   assert.deepEqual(pinned.actions.map(a => a.id), ['guided']);
   assert.equal(writeLockFor({ center: pinned.center }).mode, 'disabled');
   assert.match(textOf(pinned), /likely faulty/);
+  assert.match(textOf(pinned), /Guided calibration, but from the edge it rarely finishes/);
 });
 
 test('a timed-out (poisoned) controller gets its own copy: no earlier pass, no save, no Restart, no raw HID text', () => {

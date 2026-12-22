@@ -2,6 +2,13 @@
 
 Notable changes to Sense Calibrator. Dates are ISO 8601.
 
+## 2026-12-23
+
+App build unchanged (20261219): no change to calibration, HID commands or shared data.
+
+- **Clearer advice when Range doesn't free a stick stuck at the edge.** The page now says first that the stick is likely faulty, and that Guided rarely finishes from there. In shared data up to 22 December, a complete Range moved about 4 in 10 such sticks off the edge, so Range stays the first thing to try.
+- `ops/calib-telemetry/session-shift.mjs` checks diagnostic reports for an axis that reads differently only while a calibration is open, a possible cause of offsets that come back the same after every Quick.
+
 ## 2026-12-22
 
 App build unchanged (20261219): no change to calibration, HID commands or shared data.
