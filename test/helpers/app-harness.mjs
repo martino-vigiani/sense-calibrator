@@ -4,42 +4,17 @@
 // setTimeout, performance.now e requestAnimationFrame. Nessun browser, nessun
 // controller fisico, nessuna attesa reale.
 //
-// Il sorgente di app.js è eseguito com'è; l'unica trasformazione riscrive gli
-// `import` in letture da una tabella di moduli: js/ds5.js e js/calib/* sono i
-// moduli reali, game/sensitivity/playtest/telemetry sono stub (non servono al
-// ciclo di vita e toccherebbero un DOM vero).
-import fs from 'node:fs';
+// js/app.js e i moduli di js/app/ sono eseguiti com'è, da capo a ogni loadApp
+// (page-modules.mjs riscrive solo import ed export); gli altri moduli di js/
+// sono quelli reali, condivisi. game/sensitivity/playtest e l'invio in rete
+// sono stub (non servono al ciclo di vita e toccherebbero un DOM vero).
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { VClock } from '../../ops/sim/vclock.mjs';
 import { FakeDualSense } from '../../ops/sim/fake-dualsense.mjs';
-import * as ds5Module from '../../js/ds5.js';
-import * as measureModule from '../../js/calib/measure.js';
-import * as samplingModule from '../../js/calib/sampling.js';
-import * as quickModule from '../../js/calib/quick.js';
-import * as quickPolicyModule from '../../js/calib/quick-policy.js';
-import * as latticeModule from '../../js/calib/lattice.js';
-import * as outcomeModule from '../../js/ui/outcome.js';
-import * as handsOffModule from '../../js/ui/hands-off.js';
-import * as connectHelpModule from '../../js/ui/connect-help.js';
-import * as rangeProgressModule from '../../js/ui/range-progress.js';
-import * as opsModule from '../../js/calib/ops.js';
-import * as wizardGateModule from '../../js/calib/wizard-gate.js';
-import * as rangeCoverageModule from '../../js/calib/range-coverage.js';
-import * as rangeDiagnosticsModule from '../../js/calib/range-diagnostics.js';
-import * as guardModule from '../../js/quick-center-guard.js';
-import * as telemetryV2Module from '../../js/telemetry-v2.js';
-import * as restNoiseModule from '../../js/calib/rest-noise.js';
-import * as contactFaultModule from '../../js/calib/contact-fault.js';
-import * as contactFaultViewModule from '../../js/ui/contact-fault-view.js';
-import * as landingModule from '../../js/calib/landing.js';
-import * as timelineModule from '../../js/telemetry-timeline.js';
-import * as diagRecorderModule from '../../js/diag/recorder.js';
-import * as diagViewModule from '../../js/diag/view.js';
-import * as diagOfferModule from '../../js/diag/offer.js';
+import { compileSource, importHost, isPageModule, moduleGraph, readRepo } from './page-modules.mjs';
 
-const APP_SOURCE = fs.readFileSync(new URL('../../js/app.js', import.meta.url), 'utf8');
-const INDEX_HTML = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+const INDEX_HTML = readRepo('index.html');
 
 /* ------------------------------ DOM finto ------------------------------ */
 
@@ -235,27 +210,54 @@ function makeHid() {
 /* ------------------------------ caricamento ------------------------------ */
 
 const STUBS = {
-  './game.js': { initGame: () => ({ open: noop, close: noop }) },
-  './sensitivity.js': { initSensitivityFinder: () => ({ open: noop, close: noop }) },
-  './playtest.js': { initPlaytest: () => ({ open: noop, close: noop, feedSample: noop }) },
+  'js/game.js': { initGame: () => ({ open: noop, close: noop }) },
+  'js/sensitivity.js': { initSensitivityFinder: () => ({ open: noop, close: noop }) },
+  'js/playtest.js': { initPlaytest: () => ({ open: noop, close: noop, feedSample: noop }) },
 };
 
-function rewriteImports(source) {
-  return source.replace(/import\s*\{([^}]*)\}\s*from\s*'([^']+)';/g, (_, names, spec) => {
-    const bindings = names.split(',').map(n => n.trim()).filter(Boolean)
-      .map(n => n.replace(/^(\w+)\s+as\s+(\w+)$/, '$1: $2')).join(', ');
-    return `const { ${bindings} } = __imports[${JSON.stringify(spec)}];`;
-  });
-}
-const SCRIPT = new vm.Script(rewriteImports(APP_SOURCE), { filename: 'js/app.js (harness)' });
+const GRAPH = moduleGraph();
+const PAGE = [...GRAPH.values()].filter(m => isPageModule(m.file)).map(mod => {
+  const { code, live } = compileSource(mod, GRAPH);
+  return { ...mod, live, script: new vm.Script(code, { filename: `${mod.file} (harness)` }) };
+});
+const HOST = {};
+for (const file of GRAPH.keys()) if (!isPageModule(file)) HOST[file] = STUBS[file] ?? await importHost(file);
+const TELEMETRY_V2 = HOST['js/telemetry-v2.js'];
 
-// Stato interno leggibile dai test: le dichiarazioni top-level di uno script
-// vm stanno nello scope lessicale globale del contesto, visibile a script
-// successivi nello stesso contesto.
-const PEEK = new vm.Script(`({
+// Istanzia i moduli di pagina nel contesto e ritorna uno `scope` che risolve un
+// nome nel modulo che lo dichiara (anche privato), o in uno che lo importa: i
+// test leggono e scrivono lo stato interno senza sapere in quale file sta. I
+// moduli invece vedono solo ciò che importano: un import mancante resta un errore.
+function instantiatePage(ctx, overrides) {
+  const modules = { ...HOST, ...overrides };
+  const instances = new Map();
+  for (const mod of PAGE) {
+    const live = Object.create(null);
+    for (const { from, imported, local } of mod.live)
+      Object.defineProperty(live, local, { get: () => modules[from][imported] });
+    const instance = mod.script.runInContext(ctx)(modules, live);
+    instances.set(mod.file, instance);
+    modules[mod.file] = instance.exports;
+  }
+  const find = name => {
+    if (typeof name !== 'string') return null;
+    const owners = PAGE.filter(m => m.declared.has(name));
+    if (owners.length > 1) throw new Error(`${name} is declared in ${owners.map(m => m.file).join(' and ')}`);
+    const mod = owners[0] ?? PAGE.find(m => m.imports.some(i => i.names.some(n => n.local === name)));
+    return mod ? instances.get(mod.file) : null;
+  };
+  return {
+    has: name => find(name) !== null,
+    get: name => find(name).peek(name),
+    set: (name, value) => find(name).poke(name, value),
+  };
+}
+
+const PEEK = `({
   busy: ops.busy, epoch: ops.epoch, ds5, sticks, unsaved, deviceInfo, wizard, driftTest,
   quickPreflightBlocked, lastDriftResult, rangeSession, rangeCheck, rangeWriteLock: rangeLockFor(deviceKey), lastWizardComparison,
-})`);
+})`;
+const EVAL = new vm.Script('(function (__scope, __code) { with (__scope) { return eval(__code); } })');
 
 // `session`: una Map condivisa tra due loadApp simula un ricaricamento nella
 // stessa scheda (sessionStorage sopravvive, localStorage anche).
@@ -323,53 +325,35 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
       if (!windowListeners.has(type)) windowListeners.set(type, []);
       windowListeners.get(type).push(fn);
     },
-    __imports: {
-      './ds5.js': ds5Module,
-      './telemetry.js': { uploadCalibrationEvent: async entry => { uploads.push(structuredClone(entry)); return true; } },
-      './quick-center-guard.js': guardModule,
-      './telemetry-v2.js': {
-        ...telemetryV2Module,
-        uploadEventV2: async event => {
-          if (telemetryV2Module.validateEventV2(event) !== null) return false;
-          uploadsV2.push(structuredClone(event));
-          return true;
-        },
-      },
-      './calib/rest-noise.js': restNoiseModule,
-      './calib/contact-fault.js': contactFaultModule,
-      './ui/contact-fault-view.js': contactFaultViewModule,
-      './calib/landing.js': landingModule,
-      './telemetry-timeline.js': timelineModule,
-      './calib/measure.js': measureModule,
-      './calib/sampling.js': samplingModule,
-      './calib/quick.js': quickModule,
-      './calib/quick-policy.js': quickPolicyModule,
-      './calib/lattice.js': latticeModule,
-      './ui/outcome.js': outcomeModule,
-      './ui/hands-off.js': handsOffModule,
-      './ui/connect-help.js': connectHelpModule,
-      './ui/range-progress.js': rangeProgressModule,
-      './calib/ops.js': opsModule,
-      './calib/wizard-gate.js': wizardGateModule,
-      './calib/range-coverage.js': rangeCoverageModule,
-      './calib/range-diagnostics.js': rangeDiagnosticsModule,
-      './diag/recorder.js': diagRecorderModule,
-      './diag/view.js': diagViewModule,
-      './diag/offer.js': diagOfferModule,
-      ...STUBS,
-    },
   };
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
-  SCRIPT.runInContext(ctx);
+  const page = instantiatePage(ctx, {
+    'js/telemetry.js': { uploadCalibrationEvent: async entry => { uploads.push(structuredClone(entry)); return true; } },
+    'js/telemetry-v2.js': {
+      ...TELEMETRY_V2,
+      uploadEventV2: async event => {
+        if (TELEMETRY_V2.validateEventV2(event) !== null) return false;
+        uploadsV2.push(structuredClone(event));
+        return true;
+      },
+    },
+  });
+  const pageScope = new Proxy(Object.create(null), {
+    has: (_, name) => page.has(name),
+    get: (_, name) => (typeof name === 'string' ? page.get(name) : undefined),
+    set: (_, name, value) => { page.set(name, value); return true; },
+  });
+  const evaluate = code => EVAL.runInContext(ctx)(pageScope, code);
   Object.assign(h, {
-    ctx,
+    // Le funzioni della pagina per nome (h.ctx.setUnsaved(true)), poi il contesto.
+    ctx: new Proxy(sandbox, { get: (target, name) => (page.has(name) ? page.get(name) : target[name]) }),
     window: sandbox,
     windowListeners,
     $: id => doc.getElementById(id),
-    peek: () => PEEK.runInContext(ctx),
-    // Valuta un'espressione nello scope di app.js (anche const/let top-level).
-    eval: code => vm.runInContext(code, ctx),
+    peek: () => evaluate(PEEK),
+    // Valuta un'espressione nello scope della pagina (anche const/let private).
+    eval: evaluate,
     // Esegue il tempo virtuale finché `promise` non si risolve.
     run: promise => clock.run(Promise.resolve(promise), Infinity),
     advance: ms => clock.run(new Promise(r => clock.setTimeout(r, ms)), Infinity),
@@ -381,14 +365,14 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
     // secondo Start ("Try Guided anyway") procede.
     async startGuided() {
       await clock.run(Promise.all(doc.getElementById('btn-wizard-next').click()), Infinity);
-      if (PEEK.runInContext(ctx).wizard?.quickPending) {
+      if (evaluate(PEEK).wizard?.quickPending) {
         await clock.run(Promise.all(doc.getElementById('btn-wizard-next').click()), Infinity);
       }
     },
     // Solo la proposta di Quick: dopo, il prossimo Start va dritto a calibBegin.
     async toGuidedQuickZone() {
       await clock.run(Promise.all(doc.getElementById('btn-wizard-next').click()), Infinity);
-      if (!PEEK.runInContext(ctx).wizard?.quickPending) throw new Error('the Quick proposal did not appear');
+      if (!evaluate(PEEK).wizard?.quickPending) throw new Error('the Quick proposal did not appear');
     },
     visible: id => !doc.getElementById(id).classList.contains('hidden'),
     sessions: () => JSON.parse(store.get('sense-calib-sessions') ?? '[]'),

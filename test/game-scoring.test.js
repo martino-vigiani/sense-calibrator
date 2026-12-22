@@ -16,6 +16,7 @@ import { QUICK_NOISE_WORN } from '../js/calib/quick.js';
 import { simulateRun, durationSample, quantile } from '../ops/sim/precision-user.mjs';
 import { discrimination, CENTER_ZERO_PCT } from '../ops/sim/precision-discrimination.mjs';
 import { syntheticTemplates, latticeOff } from '../ops/sim/population.mjs';
+import { pageSource } from './helpers/page-modules.mjs';
 
 const byte = b => (b - 127.5) / 127.5;
 const sticksOf = (lx, ly, rx = 127, ry = 128) => ({ lx: byte(lx), ly: byte(ly), rx: byte(rx), ry: byte(ry) });
@@ -256,7 +257,7 @@ test('Retry after an interrupted Return redoes the direction once: no stick reco
 
 test('game.js samples from HID reports and uses the shared hands-off meter; no timers', async () => {
   const src = await readFile(new URL('../js/game.js', import.meta.url), 'utf8');
-  const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = pageSource();
   assert.match(src, /import \{[^}]*createHandsOffMeter[^}]*\} from '\.\/ui\/hands-off\.js'/);
   assert.doesNotMatch(src, /setInterval|setTimeout/);
   // nessuna prova si accumula nel ciclo di disegno

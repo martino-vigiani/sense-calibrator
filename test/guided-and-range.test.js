@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
 import { buildCalibrationUpload } from '../js/telemetry.js';
 import { VClock } from '../ops/sim/vclock.mjs';
+import { pageSource } from './helpers/page-modules.mjs';
 
 // WS7 sull'app reale (harness DOM-stub, DualSense virtuale, orologio virtuale):
 // il wizard guidato campiona solo con l'angolo raggiunto e gli stick fermi al
@@ -928,7 +929,7 @@ test('the device key is a salted hash, never the raw serial', async () => {
 });
 
 test('no copy presents a reconnect as a way to re-enable Write', async () => {
-  const src = await import('node:fs').then(fs => fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'));
+  const src = pageSource();
   const lockCopy = src.slice(src.indexOf('function rangeLockMessage'), src.indexOf('function blockedByRangeWriteLock'));
   const confirmCopy = src.slice(src.indexOf('The range calibration is incomplete.'), src.indexOf('Finish anyway?'));
   for (const text of [lockCopy, confirmCopy]) {
