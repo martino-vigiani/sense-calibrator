@@ -31,6 +31,12 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": "https://martino-vigiani.github.io/sense-calibrator/#website",
+        "url": "https://martino-vigiani.github.io/sense-calibrator/",
+        "name": "Sense Calibrator"
+      },
+      {
         "@type": "WebPage",
         "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/ps5-controller-stick-drift-test/#page",
         "url": "https://martino-vigiani.github.io/sense-calibrator/guides/ps5-controller-stick-drift-test/",
@@ -39,6 +45,9 @@
         "inLanguage": "en",
         "isPartOf": {
           "@id": "https://martino-vigiani.github.io/sense-calibrator/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/ps5-controller-stick-drift-test/#breadcrumb"
         }
       },
       {
@@ -196,7 +205,7 @@
       <p>The test cannot see your hand. A stick held still can produce a stable signal, so you must release it yourself. Movement or noise can have several causes and does not prove wear. The measurement logic is available in the <a href="https://github.com/martino-vigiani/sense-calibrator" target="_blank" rel="noopener">GitHub repository</a>.</p>
 
       <h2 id="read-the-result">How to read the result</h2>
-      <p><b>Centered</b> is below 1.2% offset. <b>Within 1 step</b> is the next band, up to 1.25%. <b>Mild drift</b> is below 3.5%, and <b>Marked drift</b> is below 15%; at 15% or more it is <b>Severe drift</b> and the tool recommends Guided. These are the tool's measurement and routing bands, not a hardware diagnosis. <b>Moving</b> and <b>Pinned</b> take precedence over an offset label.</p>
+      <p><b>Centered</b> is below 1.2% offset. <b>Within 1 step</b> is the next band, up to 1.25%. <b>Mild drift</b> is below 3.5%, and <b>Marked drift</b> is below 15%; at 15% or more it is <b>Severe drift</b> and the tool recommends Guided. These are the tool's measurement and routing bands, not a hardware diagnosis. <b>Moving</b> and <b>Pinned</b> take precedence over an offset label. <a href="../dualsense-stick-drift-percentage/">How much stick drift is normal</a> shows where these numbers come from.</p>
       <table>
         <thead>
           <tr>
@@ -264,6 +273,10 @@
         <span>When calibration helps and when to consider service.</span>
         <a href="../sense-calibrator-vs-dualshock-tools/">Sense Calibrator vs dualshock-tools</a>
         <span>Another browser tool, with wider controller support.</span>
+        <a href="../dualsense-stick-drift-percentage/">DualSense stick drift percentage: how much is normal?</a>
+        <span>What each reading means and why a resting stick does not read 0%.</span>
+        <a href="../stick-drift-after-calibration/">Stick drift came back after calibrating</a>
+        <span>Saving, release points and other things to check.</span>
       </aside>
 
     </div>

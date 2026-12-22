@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>How Much Stick Drift Is Normal on a DualSense? | Sense Calibrator</title>
+  <meta name="description" content="Why a resting DualSense stick does not read 0%, what each drift percentage means in the test, and which readings are worth calibrating.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="canonical" href="https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Sense Calibrator">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/">
+  <meta property="og:title" content="How Much Stick Drift Is Normal on a DualSense? | Sense Calibrator">
+  <meta property="og:description" content="Why a resting DualSense stick does not read 0%, what each drift percentage means in the test, and which readings are worth calibrating.">
+  <meta property="og:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Sense Calibrator browser utility for DualSense stick drift testing and calibration">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How Much Stick Drift Is Normal on a DualSense? | Sense Calibrator">
+  <meta name="twitter:description" content="Why a resting DualSense stick does not read 0%, what each drift percentage means in the test, and which readings are worth calibrating.">
+  <meta name="twitter:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
+  <meta name="twitter:image:alt" content="Sense Calibrator browser utility for DualSense stick drift testing and calibration">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='black' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='black'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../css/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://martino-vigiani.github.io/sense-calibrator/#website",
+        "url": "https://martino-vigiani.github.io/sense-calibrator/",
+        "name": "Sense Calibrator"
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/#page",
+        "url": "https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/",
+        "name": "How Much Stick Drift Is Normal on a DualSense? | Sense Calibrator",
+        "description": "Why a resting DualSense stick does not read 0%, what each drift percentage means in the test, and which readings are worth calibrating.",
+        "inLanguage": "en",
+        "isPartOf": {
+          "@id": "https://martino-vigiani.github.io/sense-calibrator/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/#breadcrumb"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Sense Calibrator",
+            "item": "https://martino-vigiani.github.io/sense-calibrator/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "DualSense stick drift percentage",
+            "item": "https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/#faq",
+        "isPartOf": {
+          "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/#page"
+        },
+        "inLanguage": "en",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Can a DualSense stick read exactly 0%?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not from a single report. Each axis is a whole number from 0 to 255 and the center used by the tool falls between 127 and 128, so the lowest offset a single reading can show is 0.6%."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is 5% stick drift bad on a PS5 controller?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "In Sense Calibrator 5% is labeled Marked drift, well above the resting floor. Whether you notice it depends on the game and its deadzone. If it repeats with little noise, try Quick calibration and compare before and after."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Sony say how much stick drift is acceptable?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "We found no percentage on Sony’s DualSense troubleshooting page. If a stick moves on its own in games and the controller is under warranty, contact PlayStation support whatever a web tool reads."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="wordmark" href="../../">SENSE<span>CALIBRATOR</span></a>
+  <div class="topbar-status">
+    <a class="gh-chip" href="https://github.com/martino-vigiani/sense-calibrator" target="_blank" rel="noopener" aria-label="View source on GitHub">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2-.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+      <span class="gh-label">GitHub</span>
+    </a>
+    <a class="btn btn-primary btn-sm" href="../../">Open the tool</a>
+  </div>
+</header>
+
+<main class="guide-main">
+  <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="../../">Sense Calibrator</a></li>
+      <li aria-current="page">DualSense stick drift percentage</li>
+    </ol>
+  </nav>
+
+  <article class="guide">
+    <header class="guide-hero">
+      <h1>DualSense stick drift percentage: how much is normal?</h1>
+      <p class="guide-lede">In Sense Calibrator, a resting DualSense stick at 0.6% or 1.2% is fine. Above 1.25% the tool calls it drift, and from 15% it calls the drift severe. These are the bands of this tool, worked out from the values the controller reports. They are not a Sony limit.</p>
+      <p class="guide-cta"><a class="btn btn-primary" href="../../">Measure my sticks</a> <span class="hint">Free &middot; desktop Chrome or Edge &middot; USB &middot; standard DualSense</span></p>
+    </header>
+
+    <nav class="guide-toc" aria-label="On this page">
+      <b>On this page</b>
+      <ul>
+        <li><a href="#zero">Why the reading is not 0%</a></li>
+        <li><a href="#table">What each percentage means</a></li>
+        <li><a href="#noise">Offset is only half of it</a></li>
+        <li><a href="#testers">Why testers disagree</a></li>
+        <li><a href="#act">When to act</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+
+    <div class="guide-body">
+      <h2 id="zero">Why a resting stick does not read 0%</h2>
+      <p>Over USB, a DualSense reports each stick axis as a whole number from 0 to 255. Sense Calibrator places center at 127.5, halfway through that range. No whole number is 127.5, so the closest an axis can get is 127 or 128, half a step away.</p>
+      <p>The offset on screen is the straight-line distance from center, with both axes combined, as a share of the distance from center to the edge. One step is 1/127.5 of that distance, about 0.78%. With both axes half a step off, the result is 0.555%, shown as 0.6%. A reading of 0.6% therefore means there is nothing left for calibration to remove.</p>
+      <p>The tool uses the median of many readings. If they split evenly between two neighboring values, the median can come out a little below 0.6%.</p>
+
+      <h2 id="table">What each drift percentage means</h2>
+      <p>Because the values move in whole steps, resting offsets cluster on a few numbers instead of taking any value.</p>
+      <table>
+        <caption class="sr-only">DualSense resting offset, steps from center and the label in Sense Calibrator</caption>
+        <thead>
+          <tr>
+            <th scope="col">Offset shown</th>
+            <th scope="col">Distance from the best possible reading</th>
+            <th scope="col">Label and what to do</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">0.6%</th>
+            <td>None</td>
+            <td><b>Centered.</b> Leave it alone.</td>
+          </tr>
+          <tr>
+            <th scope="row">1.2%</th>
+            <td>One step on one axis (1.24% before rounding)</td>
+            <td><b>Within 1 step.</b> Fine to keep or save.</td>
+          </tr>
+          <tr>
+            <th scope="row">1.7%</th>
+            <td>One step on each axis</td>
+            <td><b>Mild drift.</b> Check that it repeats.</td>
+          </tr>
+          <tr>
+            <th scope="row">2.0% and 2.8%</th>
+            <td>For example, two or three steps on one axis</td>
+            <td><b>Mild drift.</b> Calibrate if it repeats and you notice it.</td>
+          </tr>
+          <tr>
+            <th scope="row">3.5% to under 15%</th>
+            <td>For example, four steps or more on one axis</td>
+            <td><b>Marked drift.</b> Quick calibration first.</td>
+          </tr>
+          <tr>
+            <th scope="row">15% or more</th>
+            <td>Far from center</td>
+            <td><b>Severe drift.</b> Guided calibration, and check the stick for a physical problem.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>The same boundaries drive the labels, the recommended procedure and the result panel. You can read them in the <a href="https://github.com/martino-vigiani/sense-calibrator/blob/main/js/calib/lattice.js" target="_blank" rel="noopener">source code</a>.</p>
+
+      <h2 id="noise">Offset is only half of it</h2>
+      <p>The test also reports noise: the distance around the median within which 95% of the samples fall. A steady 3% with little noise is a stable offset, which is what center calibration is for. A reading that keeps moving is labeled <b>Moving</b> instead of getting a percentage you could trust, and an axis stuck at the edge is labeled <b>Pinned</b>. The <a href="../ps5-controller-stick-drift-test/">drift test guide</a> explains how the measurement is taken.</p>
+
+      <h2 id="testers">Why two drift testers give different numbers</h2>
+      <p>A percentage is only comparable with another one measured the same way. Testers can differ in a few places:</p>
+      <ul>
+        <li><b>Distance or single axis.</b> Some figures combine both axes, others report each axis on its own.</li>
+        <li><b>Raw or browser values.</b> A page can read the controller's own report, as this tool does, or the values the browser passes through its gamepad interface.</li>
+        <li><b>Rounding and time window.</b> One instant reading and a median over a few seconds are different measurements.</li>
+      </ul>
+      <p>The stick also matters. It may stop at a slightly different point each time you let go, so measure a few times, flicking the stick between runs. A game deadzone percentage may not be on the same scale either: do not copy a number from a tester straight into a game.</p>
+
+      <h2 id="act">When a number is worth acting on</h2>
+      <ol>
+        <li><b>It is above 1.25%</b> and comes back close to the same value after you move the stick and release it.</li>
+        <li><b>The signal is steady.</b> If it wanders, a new center will not steady it.</li>
+        <li><b>You want to remove it.</b> A small offset that never shows up in your games can be left as it is. An applied calibration can't be undone from the page.</li>
+      </ol>
+      <p>If all three hold, read the <a href="../calibrate-dualsense-controller/">DualSense calibration guide</a>. If the stick drifts again after a saved result, see <a href="../stick-drift-after-calibration/">what to check after calibrating</a>.</p>
+
+      <h2 id="faq">Stick drift percentage FAQ</h2>
+      <h3>Can a DualSense stick read exactly 0%?</h3>
+      <p>Not from a single report. Each axis is a whole number from 0 to 255 and the center used by the tool falls between 127 and 128, so the lowest offset a single reading can show is 0.6%.</p>
+      <h3>Is 5% stick drift bad on a PS5 controller?</h3>
+      <p>In Sense Calibrator 5% is labeled Marked drift, well above the resting floor. Whether you notice it depends on the game and its deadzone. If it repeats with little noise, try Quick calibration and compare before and after.</p>
+      <h3>Does Sony say how much stick drift is acceptable?</h3>
+      <p>We found no percentage on Sony’s DualSense troubleshooting page. If a stick moves on its own in games and the controller is under warranty, contact PlayStation support whatever a web tool reads.</p>
+
+      <p>Sony's <a href="https://www.playstation.com/en-us/support/hardware/troubleshoot-dualsense/" target="_blank" rel="noopener">DualSense troubleshooting page</a> covers the reset and the way to PlayStation Repairs.</p>
+      <p>Sense Calibrator is free, open source and unofficial, and it is not affiliated with Sony. The <a href="https://github.com/martino-vigiani/sense-calibrator" target="_blank" rel="noopener">source is on GitHub</a>.</p>
+      <p><a class="btn btn-primary" href="../../">Run the read-only drift test</a></p>
+
+      <aside class="guide-next">
+        <b>Related guides</b>
+        <a href="../ps5-controller-stick-drift-test/">PS5 controller stick drift test online</a>
+        <span>Resting offset, noise and the limits of a read-only test.</span>
+        <a href="../calibrate-dualsense-controller/">DualSense calibration online</a>
+        <span>Quick, Guided, Range and the separate save step.</span>
+        <a href="../stick-drift-after-calibration/">Stick drift came back after calibrating</a>
+        <span>Saving, release points and other things to check.</span>
+        <a href="../ps5-stick-drift-fix/">PS5 stick drift fix: calibration or repair?</a>
+        <span>When calibration helps and when to consider service.</span>
+        <a href="../sense-calibrator-vs-dualshock-tools/">Sense Calibrator vs dualshock-tools</a>
+        <span>Another browser tool, with wider controller support.</span>
+      </aside>
+    </div>
+  </article>
+</main>
+
+<footer class="footer">
+  <span>Built by <a href="https://subralabs.com" target="_blank" rel="noopener">SubraLabs</a> &middot; <a href="https://subralabs.com/lab/sense-calibrator.html" target="_blank" rel="noopener">read the technical write-up</a></span>
+  <span>Calibration protocol derived from <a href="https://github.com/dualshock-tools/dualshock-tools.github.io" target="_blank" rel="noopener">dualshock-tools</a> (MIT).</span>
+  <span>Unofficial tool &middot; use at your own risk.</span>
+</footer>
+
+</body>
+</html>
