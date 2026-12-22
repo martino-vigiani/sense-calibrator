@@ -7,7 +7,6 @@ import {
   analyzeDrift, DRIFT_MAX_RETRIES, DRIFT_MIN_STABLE, DRIFT_SETTLE_SAMPLES, DRIFT_TEST_MS, DRIFT_WINDOW,
   extractStableSamples, parseSticks, summarizeResult, verdictFor,
 } from './calib/measure.js';
-import { createOpGate } from './calib/ops.js';
 import { hasLeftXSignature, QUICK_CATASTROPHIC_PCT } from './calib/quick-policy.js';
 import { runQuick, stablePassXY } from './calib/quick.js';
 import {
@@ -21,39 +20,56 @@ import {
   restTolerance, WIZARD_DEFAULTS, wizardComparison,
 } from './calib/wizard-gate.js';
 import { diagOfferReason, driftBackReason } from './diag/offer.js';
-import {
-  createDiagRecorder, diagnosticsContents, diagnosticsJson, uploadDiagnostics, validateDiagnostics,
-} from './diag/recorder.js';
+import { diagnosticsContents, diagnosticsJson, uploadDiagnostics, validateDiagnostics } from './diag/recorder.js';
 import { diagChartLabel, diagChartSvg, landingRowsHtml, landingSummaryText, sendSummaryText } from './diag/view.js';
-import { DS5, HID_FILTERS, isOldFirmware, NV_UNKNOWN_MESSAGE, parseBuildDate, POISONED_MESSAGE } from './ds5.js';
+import { DS5, HID_FILTERS, isOldFirmware, NV_UNKNOWN_MESSAGE, POISONED_MESSAGE } from './ds5.js';
 import { initGame } from './game.js';
 import { initPlaytest } from './playtest.js';
 import { initSensitivityFinder } from './sensitivity.js';
 import { createCalTimeline } from './telemetry-timeline.js';
 import {
   buildFlashEvent, buildGuidedEvent, buildLandingEvent, buildQuickEvent, buildRangeEvent, buildRestEvent,
-  buildSaveEvent, flashResultFor, TELEMETRY_SCOPE, uploadEventV2, validateEventV2,
+  buildSaveEvent, flashResultFor,
 } from './telemetry-v2.js';
-import { uploadCalibrationEvent } from './telemetry.js';
-import { CONNECT_CHECKLIST, connectErrorCopy } from './ui/connect-help.js';
 import { contactFaultView } from './ui/contact-fault-view.js';
 import { createHandsOffMeter, HANDS_OFF_LABELS, renderHandsOff } from './ui/hands-off.js';
 import {
-  driftMessage, driftRestedInside, FIRMWARE_UPDATE_LINE, FIRMWARE_WARNING, firmwareRefusesCalibration, flashSummary,
-  guidedFarStartCopy, guidedOutcomeView, guidedQuickZoneCopy, LEFT_X_CAPPED_NOTE, LEFT_X_FOUND_NOTE, outcomeHtml,
-  outcomeLogLine, powerCycleReminderView, quickEntryRoute, quickOutcomeView, quickPreflightCheckRoute,
-  quickPreflightRoute, rangeOutcomeView, rangeRecheckView, rangeStartFailedView, revertAdvice, saveCtaFor, stickTier,
-  unsavedLostView, writeLockFor,
+  driftMessage, driftRestedInside, flashSummary, guidedFarStartCopy, guidedOutcomeView, guidedQuickZoneCopy,
+  LEFT_X_CAPPED_NOTE, LEFT_X_FOUND_NOTE, outcomeHtml, outcomeLogLine, powerCycleReminderView, quickEntryRoute,
+  quickOutcomeView, quickPreflightCheckRoute, quickPreflightRoute, rangeOutcomeView, rangeRecheckView,
+  rangeStartFailedView, revertAdvice, saveCtaFor, stickTier, unsavedLostView, writeLockFor,
 } from './ui/outcome.js';
 import { rangeProgress, rangeRequirementsHtml } from './ui/range-progress.js';
+import { clearBattery, feedBattery, updateBatteryHints } from './app/battery.js';
+import { renderDeviceInfo, renderFirmwareWarning, toggleSerial, withFirmwareLine } from './app/device-card.js';
+import { diag, diagCalib, diagChanged, diagNote, restartDiagSeq } from './app/diag-log.js';
 import { dialL, dialR, dialRangeL, dialRangeR, dialWizL, dialWizR, watchDials } from './app/dials.js';
 import { $, esc, log, setLive, sleep, toast } from './app/dom.js';
-import { CALIB_STORE_KEY, storageAvailable, storageRead, storageWrite } from './app/local-store.js';
+import {
+  copyLink, setConnChip, setConnecting, shareLink, showConnectError, showConnectHelp, showHeroError, showUnsupported,
+} from './app/hero.js';
+import { CALIB_STORE_KEY, storageRead } from './app/local-store.js';
+import {
+  activeModalEl, allModalsClosed, backgroundChanged, closeAllModals, closeModal, forgetReturnFocus, openModal,
+  trapTab,
+} from './app/modals.js';
 import { growBlock, motionMs, reduceMotion } from './app/motion.js';
+import {
+  calibrationAllowed, forgetNv, lastNvStatus, NV_PENDING_MESSAGE, NV_UNKNOWN_STATE_MESSAGE, NV_UNLOCKED_MESSAGE,
+  nvStatus, refreshNv, setNvChip,
+} from './app/nv.js';
+import {
+  attachController, currentDevice, describeController, detachController, deviceInfo, deviceKey, ds5, forgetController,
+  identifyController, localDeviceKey, ops,
+} from './app/session.js';
 import {
   centerSticks, lastStickReportAt, measureOffset, pageClock, publishSticks, setSticks, sticks, stickSource,
   waitForStable,
 } from './app/sticks.js';
+import {
+  emitV2, flushV2, noticeOpen, noticeSeen, recordEvent, recordSessionOnce, releaseQueues, revokeQueued, saveConsent,
+  saveNoticeSeen, saveScopeAccepted, scopeAccepted, sentEvents, setNoticeOpen, telemetryEnabled,
+} from './app/telemetry.js';
 
 const LOCAL_PREVIEW_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const EXPERIMENTAL_PREVIEW = LOCAL_PREVIEW_HOSTS.has(location.hostname)
@@ -70,12 +86,7 @@ if (EXPERIMENTAL_PREVIEW) {
 // Soglie e funzioni di misura del drift: js/calib/measure.js (pure, condivise
 // con il simulatore in ops/sim e con i test).
 
-let ds5 = null;
-let battery = null;
-let deviceInfo = null;
 let unsaved = false;
-// Una operazione HID alla volta (ex flag `busy`): vedi js/calib/ops.js.
-const ops = createOpGate();
 
 /* ============================== log & toast ============================== */
 
@@ -126,211 +137,6 @@ requestAnimationFrame(frame);
 
 /* ============================== connessione ============================== */
 
-function setConnChip(connected) {
-  $('conn-dot').classList.toggle('on', connected);
-  $('chip-conn').classList.toggle('chip-on', connected);
-  $('chip-conn-text').textContent = connected ? 'Connected · USB' : 'Not connected';
-}
-
-function showHeroError(html) {
-  const el = $('hero-error');
-  el.innerHTML = html;
-  el.classList.remove('hidden');
-}
-
-// Selettore vuoto o apertura fallita: la lista di controlli al posto del
-// silenzio (prima `devices.length === 0` usciva senza dire nulla).
-function showConnectHelp(status = '') {
-  $('connect-help-list').innerHTML = CONNECT_CHECKLIST.map(item => `<li>${esc(item)}</li>`).join('');
-  $('connect-help').classList.remove('hidden');
-  setLive($('connect-help-status'), status);
-}
-
-function showConnectError(error) {
-  const copy = connectErrorCopy(error);
-  showHeroError(`<b>${esc(copy.title)}</b> ${esc(copy.detail)}`);
-  showConnectHelp();
-}
-
-/* Browser senza WebHID (mobile e tablet in generale, Safari, Firefox).
-   Solo presentazione: sostituisce la CTA con un'istruzione chiara e lascia
-   leggibili hero, steps e FAQ. Nessun impatto sulla calibrazione. */
-function showUnsupported() {
-  const touchOnly = window.matchMedia('(pointer: coarse)').matches;
-  if (!touchOnly) {
-    $('unsupported-title').textContent = 'Open this page in Chrome or Edge';
-    $('unsupported-msg').innerHTML = 'This tool needs WebHID on a computer. Open this page in '
-      + '<b>desktop Chrome or Edge</b> and connect a standard DualSense with a USB data cable. '
-      + 'Safari and Firefox don’t support WebHID.';
-  }
-  // Sul telefono il foglio di condivisione nativo (mail, messaggi, AirDrop) è
-  // il modo più rapido per ritrovare il link sul computer. Solo se esiste.
-  if (touchOnly && typeof navigator.share === 'function') $('btn-share-link').hidden = false;
-  $('btn-connect').disabled = true;
-  document.querySelector('.hero-cta').classList.add('hidden');
-  // "NOT CONNECTED" qui è rumore: non si potrà mai connettere nulla.
-  // Liberato lo spazio, la topbar può tenere l'etichetta "GitHub" (vedi CSS).
-  $('chip-conn').classList.add('hidden');
-  document.body.classList.add('no-hid');
-  $('unsupported').classList.remove('hidden');
-}
-
-// "Invia al computer": condivisione nativa. Annullare il foglio non è un errore;
-// se la condivisione fallisce resta "Copia link" accanto.
-const btnShareLink = $('btn-share-link');
-if (btnShareLink) {
-  btnShareLink.addEventListener('click', async () => {
-    try {
-      await navigator.share({
-        title: 'Sense Calibrator',
-        text: 'Open on a computer in Chrome or Edge, with the DualSense plugged in by USB.',
-        url: location.href,
-      });
-    } catch (error) {
-      if (error?.name !== 'AbortError') toast('Sharing didn’t work here. Use Copy link instead.');
-    }
-  });
-}
-
-// "Copia link": su mobile l'azione utile è mandarsi la pagina sul desktop.
-const btnCopyLink = $('btn-copy-link');
-if (btnCopyLink) {
-  btnCopyLink.addEventListener('click', async () => {
-    const url = location.href;
-    let ok = false;
-    try {
-      await navigator.clipboard.writeText(url);
-      ok = true;
-    } catch {
-      // contesti non sicuri / permessi negati
-      const ta = document.createElement('textarea');
-      ta.value = url;
-      ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { ok = document.execCommand('copy'); } catch { ok = false; }
-      ta.remove();
-    }
-    const fallback = $('copy-link-url');
-    if (ok) {
-      const hadFallbackFocus = document.activeElement === fallback;
-      fallback.hidden = true;
-      if (hadFallbackFocus) btnCopyLink.focus();
-    } else {
-      fallback.value = url;
-      fallback.hidden = false;
-      fallback.focus();
-      fallback.select();
-    }
-    btnCopyLink.textContent = ok ? 'Link copied' : 'Select and copy the link below';
-    toast(ok ? 'Link copied — open it on a desktop with Chrome or Edge.' : 'Select and copy the link below');
-    setTimeout(() => { btnCopyLink.textContent = 'Copy link'; }, 2400);
-  });
-}
-
-const NV_CHIP_TITLE = 'State of the controller\'s non-volatile memory';
-const NV_LOCKED_MESSAGE = 'The controller’s memory is locked, as it normally is: calibrations stay temporary until you write them to memory.';
-const NV_UNLOCKED_MESSAGE = 'Memory unlocked: changes may be permanent. Restart the controller.';
-const NV_UNKNOWN_STATE_MESSAGE = 'The controller did not report its memory state. Calibration is allowed, but changes may not be temporary.';
-const NV_PENDING_MESSAGE = 'The controller has a save pending: restart it (Restart button) before calibrating.';
-
-// Stato della memoria letto alla connessione (e dopo ogni flash). Solo lettura:
-// alla connessione non si scrive nulla, nemmeno il lock automatico di upstream
-// (rimandato finché la verifica hardware H3 non lo giustifica).
-let nvStatus = null;
-// Ultimo stato mostrato nel chip (incluso 'poisoned'): lo usa il testo dell'esito
-// rapido, che consiglia lo spegnimento solo se è 'locked'.
-let lastNvStatus = null;
-
-function setNvChip(nv) {
-  lastNvStatus = nv?.status ?? null;
-  const el = $('chip-nvs');
-  el.classList.remove('hidden', 'chip-warn', 'chip-on');
-  el.title = NV_CHIP_TITLE;
-  if (!nv) { el.classList.add('hidden'); return; }
-  if (nv.status === 'locked') {
-    // "Locked" è lo stato normale: il nome vecchio ("NVS protected") non diceva
-    // a chi gioca se fosse un bene o un problema.
-    el.textContent = 'Memory locked (normal)';
-    el.title = NV_LOCKED_MESSAGE;
-    el.classList.add('chip-on');
-  }
-  else if (nv.status === 'unlocked') {
-    el.textContent = 'Memory unlocked';
-    el.title = NV_UNLOCKED_MESSAGE;
-    el.classList.add('chip-warn');
-  } else if (nv.status === 'pending_reboot') {
-    el.textContent = 'Restart required';
-    el.title = NV_PENDING_MESSAGE;
-    el.classList.add('chip-warn');
-  } else if (nv.status === 'poisoned') {
-    el.textContent = 'Not responding';
-    el.title = POISONED_MESSAGE;
-    el.classList.add('chip-warn');
-  } else {
-    el.textContent = 'Memory state unknown';
-    el.title = NV_UNKNOWN_STATE_MESSAGE;
-    el.classList.add('chip-warn');
-  }
-}
-
-// Firmware 2020–2021: avviso con conferma, una volta per connessione. Upstream
-// li blocca; i nostri dati non mostrano fallimenti, quindi non si blocca (C2-10).
-let oldFirmwareAck = false;
-
-// Gate comune prima di aprire Quick, Guided o Range. Blocca SOLO su stati
-// confermati: memoria sbloccata (ogni calibrazione "temporanea" potrebbe finire
-// dritta in NVS) o controller avvelenato da un timeout. `unknown`/`error`
-// mostrano l'avviso nel chip ma lasciano calibrare (C2-19).
-function calibrationAllowed() {
-  if (!ds5 || ops.busy) return false;
-  if (ds5.poisoned) { toast(POISONED_MESSAGE, 7000); return false; }
-  if (nvStatus === 'unlocked') { toast(NV_UNLOCKED_MESSAGE, 7000); return false; }
-  if (!oldFirmwareAck && isOldFirmware(deviceInfo?.buildDate)) {
-    const year = parseBuildDate(deviceInfo.buildDate).year;
-    const go = confirm(`This controller runs firmware built in ${year}. Calibration has not been verified on firmware this old; `
-      + 'updating it from a PS5 first is safer. Continue anyway?');
-    if (!go) return false;
-    oldFirmwareAck = true;
-  }
-  return true;
-}
-
-function setBatteryChip() {
-  const el = $('chip-battery');
-  if (!battery) { el.classList.add('hidden'); updateBatteryHints(); return; }
-  el.classList.remove('hidden');
-  el.textContent = battery.charging ? `Charging · ${battery.level}%` : `Battery ${battery.level}%`;
-  updateBatteryHints();
-}
-
-// Batteria bassa e non in carica: un controller che si spegne a metà
-// calibrazione la interrompe. Solo un avviso: non blocca nulla.
-const LOW_BATTERY_PCT = 20;
-function updateBatteryHints() {
-  const low = !!battery && !battery.charging && battery.level <= LOW_BATTERY_PCT;
-  const text = low
-    ? `Battery at ${battery.level}% and not charging. If the controller shuts down mid-calibration, the calibration is interrupted: charge it first, or use a USB port that charges it.`
-    : '';
-  for (const id of ['quick-battery', 'wizard-battery']) {
-    const el = $(id);
-    el.textContent = text;
-    el.classList.toggle('hidden', !low);
-  }
-}
-
-async function refreshNv(controller = ds5) {
-  if (!controller) return;
-  const nv = await controller.queryNvStatus();
-  // Il controller può essere cambiato durante l'attesa: il chip è del nuovo.
-  if (ds5 !== controller) return nv;
-  nvStatus = nv.status;
-  setNvChip(controller.poisoned ? { status: 'poisoned' } : nv);
-  diagNote('nv', { nv: nv.status });
-  return nv;
-}
-
 // Il DS5 ha smesso di rispondere (timeout): nessun altro comando su questa
 // connessione. Se il comando appeso era un commit la RAM (o la NVS) può essere
 // cambiata, quindi lo stato "non salvato" si alza per prudenza.
@@ -344,14 +150,6 @@ function onControllerPoisoned(controller, error) {
   // Durante il flash il messaggio giusto è quello sullo stato della memoria,
   // mostrato da doFlash.
   if (!flashing) toast(POISONED_MESSAGE, 8000, { alert: true });
-}
-
-const CONNECT_LABEL = 'Connect DualSense';
-function setConnecting(on) {
-  const btn = $('btn-connect');
-  if (!btn || !navigator.hid) return;
-  btn.disabled = on;
-  btn.textContent = on ? 'Connecting…' : CONNECT_LABEL;
 }
 
 const isDualSense = device => device?.vendorId === 0x054c && device?.productId === 0x0ce6;
@@ -409,8 +207,7 @@ async function adopt(device, { explicit = false, previousFocus = document.active
       return;
     }
 
-    ds5 = candidate;
-    oldFirmwareAck = false;
+    attachController(candidate);
     log(`Connected: ${device.productName}`);
     setConnChip(true);
 
@@ -421,13 +218,13 @@ async function adopt(device, { explicit = false, previousFocus = document.active
     // hero): allora questo adopt non tocca più nulla.
     const info = await candidate.getInfo();
     if (ds5 !== candidate) return;
-    deviceInfo = info;
+    describeController(info);
     renderDeviceInfo(info);
     diagNote('connect', { board: info.board, fw: info.fwversion });
     autoStartDiag();
     const key = await localDeviceKey(info.serial);
     if (ds5 !== candidate) return;
-    deviceKey = key;
+    identifyController(key);
     calTimeline.connected(key);
     const nv = await refreshNv();
     if (ds5 !== candidate) return;
@@ -477,48 +274,6 @@ async function adopt(device, { explicit = false, previousFocus = document.active
     setConnecting(false);
   }
 }
-
-// Il seriale identifica il controller: nascosto di default, perché chi
-// condivide uno screenshot del risultato non lo pubblichi senza volerlo.
-let serialShown = false;
-const maskSerial = serial => (serial.length > 4 ? `Serial •••• ${serial.slice(-4)}` : 'Serial ••••');
-function renderSerial() {
-  const serial = deviceInfo?.serial;
-  $('device-sub').textContent = serial ? (serialShown ? serial : maskSerial(serial)) : 'serial number not available';
-  const btn = $('btn-serial');
-  btn.classList.toggle('hidden', !serial);
-  btn.textContent = serialShown ? 'Hide serial' : 'Show serial';
-  btn.setAttribute('aria-pressed', String(serialShown));
-}
-
-function renderDeviceInfo(info) {
-  serialShown = false;
-  renderSerial();
-  const rows = [];
-  if (info.color) rows.push(['Color', info.color]);
-  if (info.board) rows.push(['Board', info.board]);
-  if (info.buildDate) rows.push(['Firmware', info.buildDate]);
-  if (info.fwversion) rows.push(['Version', '0x' + info.fwversion.toString(16)]);
-  $('device-info').innerHTML = rows
-    .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
-    .join('');
-  renderFirmwareWarning(info);
-}
-
-// Scheda + firmware su cui la calibrazione non è mai partita nei dati
-// (firmwareRefusesCalibration): avviso nella scheda del controller, nessun
-// blocco. Regione live: il testo si scrive solo quando cambia, e teardown lo
-// svuota, così una nuova connessione lo annuncia di nuovo.
-function renderFirmwareWarning(info) {
-  const device = { board: info?.board ?? null, fw: info?.fwversion ?? null };
-  const on = firmwareRefusesCalibration(device);
-  setLive($('fw-warning'), on ? FIRMWARE_WARNING : '');
-  $('fw-warning').classList.toggle('hidden', !on);
-  if (on) recordEvent('firmware-warning', device);
-}
-// La riga sull'aggiornamento in coda a un pannello di avvio fallito.
-const withFirmwareLine = (view, device, failedStart) => (failedStart && firmwareRefusesCalibration(device ?? {})
-  ? { ...view, lines: [...view.lines, FIRMWARE_UPDATE_LINE] } : view);
 
 function finalizeInterruptedWizard(w, { now = false } = {}) {
   if (!w?.beginSent || w.reported || !(w.sessionOpen || w.guard || w.committed)) return;
@@ -574,20 +329,13 @@ function teardown(message = null) {
   }
   const hadUnsaved = unsaved;
   const nvAtExit = lastNvStatus;
-  ds5 = null;
+  forgetController();
   flashing = false;
-  battery = null;
-  deviceInfo = null;
   renderFirmwareWarning(null);
-  nvStatus = null;
-  oldFirmwareAck = false;
   rangeSession = null;
   rangeOpening = null;
   rangeCheck = null;
   rangeIntro = null;
-  // Il blocco della scrittura NON decade allo scollegamento: vedi
-  // rangeWriteLocks. Resta la chiave del controller che l'ha prodotto.
-  deviceKey = null;
   if (adopting) adopting.aborted = true;
   clearTimeout(autoDriftTimer);
   autoDriftTimer = null;
@@ -601,8 +349,7 @@ function teardown(message = null) {
   quickPreflightBlocked = false;
   lastDriftResult = null;
   rangeRecheck = null;
-  lastBattery = 0;
-  modalReturnFocus.clear();
+  forgetReturnFocus();
   ops.reset();
   // L'esito e il blocco di Write sono del controller che se ne va.
   centerState = null;
@@ -610,9 +357,10 @@ function teardown(message = null) {
   lastCenterView = null;
   clearOutcome();
   setConnChip(false);
-  setNvChip(null);
-  setBatteryChip();
+  forgetNv();
+  clearBattery();
   setUnsaved(false);
+  closeTools();
   closeAllModals();
   $('view-device').classList.add('hidden');
   $('view-hero').classList.remove('hidden');
@@ -633,7 +381,7 @@ function unsavedOnExitMessage(nv) {
 async function disconnect() {
   if (ds5) {
     const d = ds5;
-    ds5 = null;
+    detachController();
     await d.close().catch(() => {});
   }
   teardown();
@@ -642,12 +390,9 @@ async function disconnect() {
 
 /* ============================== input report ============================== */
 
-let lastBattery = 0;
-
 function onInputReport(event) {
   const parsed = parseSticks(event.reportId, event.data);
   if (!parsed) return;
-  const d = event.data;
   const handledAt = performance.now();
   publishSticks(parsed, handledAt, event.timeStamp);
   if (diag.active) feedDiag();
@@ -668,11 +413,7 @@ function onInputReport(event) {
   feedRestNoise(now);
   feedLandings(now);
   feedContactFault(now);
-  if (now - lastBattery > 2000 && ds5) {
-    lastBattery = now;
-    battery = ds5.parseBattery(d);
-    setBatteryChip();
-  }
+  feedBattery(event.data, now);
 }
 
 /* ============================== mani lontane ============================== */
@@ -1026,6 +767,11 @@ function syncSaveReminder() {
   $('save-reminder').classList.toggle('hidden', !show);
 }
 
+// Il promemoria non resta sopra il backdrop di un modale.
+backgroundChanged.on(syncSaveReminder);
+// Un commit arrivato a modale aperto: il passo di salvataggio si mostra ora.
+allModalsClosed.on(revealSaveStep);
+
 function goToSaveStep() {
   const el = $('banner-unsaved');
   el.scrollIntoView?.({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
@@ -1340,7 +1086,7 @@ async function doFlash() {
   const lock = currentWriteLock();
   if (lock.mode === 'disabled' || (lock.mode === 'guarded' && !$('flash-ack').checked)) return;
   const controller = ds5;
-  const flashDevice = { board: deviceInfo?.board ?? null, fw: deviceInfo?.fwversion ?? null };
+  const flashDevice = currentDevice();
   const chapter = saveChapter;
   $('btn-flash-go').disabled = true;
   const op = ops.beginOp();
@@ -1754,181 +1500,14 @@ function cancelQuickCalibration() {
 }
 
 /* --------- telemetria locale + upload anonimo (opt-out) --------- */
-// localStorage sempre. L'upload è attivo di default: i dati sono anonimi per
-// costruzione (mai seriale, ID, IP o fingerprint) e servono ad addestrare
-// miglioramenti data-driven dell'algoritmo. '0' esplicito = opt-out persistito.
-const TELEMETRY_CONSENT_KEY = 'sense-telemetry-consent';
-const TELEMETRY_NOTICE_KEY = 'sense-telemetry-notice';
-
-const telemetryEnabled = () => {
-  const value = storageRead(TELEMETRY_CONSENT_KEY);
-  return storageAvailable && value !== '0';
-};
-const noticeSeen = () => storageRead(TELEMETRY_NOTICE_KEY) === '1';
-
-// Finché l'avviso di primo avvio non è stato letto, gli eventi restano in coda
-// invece di partire: così l'affermazione "nothing has been sent yet" nel banner
-// è vera, e scegliere l'opt-out scarta anche quanto raccolto nel frattempo.
-let pendingUploads = [];
-const PENDING_MAX = 50;
-
-// Identificativo della SOLA sessione corrente: casuale, generato a ogni
-// caricamento di pagina, mai scritto su disco. Serve a ricollegare gli eventi
-// di una stessa visita (drift → quick → test di precisione), che altrimenti
-// arrivano slegati e rendono impossibile ricostruire un prima/dopo. Non è un
-// identificativo di dispositivo né di utente: ricaricare la pagina ne produce
-// uno nuovo, quindi due sessioni non sono collegabili tra loro.
-const SESSION_ID = (crypto.randomUUID?.() ?? String(Math.random()).slice(2)).slice(0, 8);
-
-// Ogni azione significativa produce un evento locale tipizzato. Il server v1
-// riceve solo sessioni quick complete e compatibili con il suo schema stretto;
-// gli altri eventi restano nel browser.
-function recordEvent(kind, data = {}) {
-  recordCalibSession({
-    kind,
-    t: new Date().toISOString(),
-    board: deviceInfo?.board ?? null,
-    fw: deviceInfo?.fwversion ?? null,
-    ...data,
-  });
-}
-
-function recordCalibSession(entry) {
-  entry.sid = SESSION_ID;
-  try {
-    let arr = JSON.parse(storageRead(CALIB_STORE_KEY, '[]'));
-    // Un valore non-array (null, {}) faceva lanciare `push` a ogni evento:
-    // lo storico locale era perso per sempre, in silenzio.
-    if (!Array.isArray(arr)) arr = [];
-    arr.push(entry);
-    storageWrite(CALIB_STORE_KEY, JSON.stringify(arr.slice(-200)));
-  } catch { /* storage pieno o negato: la telemetria non è mai bloccante */ }
-
-  if (!telemetryEnabled()) return;
-  // Anche con l'avviso già letto in passato: finché quello aggiornato è a
-  // schermo (telemetria v2, descrizione nuova) niente parte, così "nothing
-  // from this visit has been sent yet" resta vero per chi aveva già detto sì.
-  if (!noticeSeen() || noticeOpen) {
-    // Copia, non riferimento: l'oggetto sessione viene ancora mutato dopo la
-    // registrazione (il catch vi scrive `aborted`/`err`), e accodare il vivo
-    // farebbe partire al flush una versione diversa da quella registrata.
-    if (pendingUploads.length < PENDING_MAX) pendingUploads.push({ ...entry });
-    return;
-  }
-  uploadEvent(entry);
-}
-
-// Una sessione di calibrazione va registrata una volta sola, sia che finisca
-// bene sia che esploda a metà. Prima veniva registrata solo sul percorso felice:
-// le calibrazioni fallite — la classe più informativa per capire quando
-// l'algoritmo non funziona — non producevano alcun evento.
-const recordedSessions = new WeakSet();
-function recordSessionOnce(session) {
-  if (recordedSessions.has(session)) return;
-  recordedSessions.add(session);
-  recordCalibSession(session);
-}
-
-// Fuoco-e-dimentica, mai bloccante: un endpoint giù non deve mai far fallire
-// una calibrazione. Un 4xx/5xx non viene più registrato come invio riuscito.
-function uploadEvent(entry) {
-  if (!telemetryEnabled() || noticeOpen) return;
-  uploadCalibrationEvent(entry)
-    .then(sent => { if (sent) log('Anonymous calibration telemetry sent.'); })
-    .catch(error => log(`Anonymous telemetry not sent: ${error.message}`));
-}
 
 /* --------- telemetria v2: eventi tipizzati (js/telemetry-v2.js) --------- */
-// Stesso consenso di v1, più un livello: `sense-telemetry-scope` è la versione
-// della descrizione che la persona ha visto e accettato ("Keep sharing" o una
-// casella di condivisione spuntata a mano). Gli eventi v2 partono solo con
-// scope ≥ TELEMETRY_SCOPE; prima restano in coda (limitata) mentre l'avviso è
-// a schermo, e "Don't share" li scarta. Chi aveva accettato solo v1 rivede
-// l'avviso una volta, con il testo nuovo: le categorie nuove (esiti di tutte
-// le calibrazioni, salvataggio, rumore a riposo) non sono quelle a cui aveva
-// detto sì.
-const TELEMETRY_SCOPE_KEY = 'sense-telemetry-scope';
-const scopeAccepted = () => Number(storageRead(TELEMETRY_SCOPE_KEY)) >= TELEMETRY_SCOPE;
-let noticeOpen = false;
-// Il sid v2 (8 cifre esadecimali, contratto) è suo, non SESSION_ID: quello
-// finisce nello storico locale (`sense-calib-sessions`), e un codice scritto su
-// disco collegherebbe gli eventi inviati a chi ha accesso al browser. Questo
-// vive solo in memoria, per un caricamento di pagina.
-const V2_SID = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
-const V2_PENDING_MAX = 24;
-const V2_MAX_PER_LOAD = 60;
-let v2Seq = 0;
-let v2Pending = [];
-let v2Chain = Promise.resolve();
-let consentEpoch = 0;
-// Registro in memoria degli eventi v2 di questa pagina, per il debug
-// (window.__senseTelemetryV2) e per i controlli headless: stato 'queued',
-// 'sent', 'failed', 'discarded'. Mai persistito.
-const v2Outbox = [];
 let lastCalibV2 = null; // { seq, diagSeq, committed, claimed, at, owner, epoch }
 // Una calibrazione registrata poco prima che `unsaved` si alzi (lo stallo, il
 // range completo) apre lei il periodo. Oltre questa finestra l'evento è di
 // un'altra storia, per esempio l'esito 'disconnected' di un ciclo orfano
 // arrivato dopo il teardown, e il periodo nuovo non lo eredita.
 const CALIB_SEED_MS = 5000;
-
-function sendV2(item, { now = false } = {}) {
-  const epoch = consentEpoch;
-  const go = () => {
-    // Una promise già in coda non possiede più il consenso dopo la revoca,
-    // anche se la persona lo riattiva prima che quella callback parta.
-    if (epoch !== consentEpoch || !telemetryEnabled() || !scopeAccepted() || noticeOpen) {
-      item.state = 'discarded';
-      return;
-    }
-    item.state = 'sending';
-    return uploadEventV2(item.event)
-      .then(sent => { item.state = sent ? 'sent' : 'invalid'; })
-      .catch(error => { item.state = 'failed'; log(`Anonymous telemetry v2 not sent: ${error.message}`); });
-  };
-  // In fila, uno alla volta: al "Keep sharing" la coda parte senza raffiche.
-  // `now` (uscita dalla pagina) salta la fila: dopo pagehide le continuazioni
-  // delle promise possono non girare più, e fetch keepalive deve partire ora.
-  if (now) go();
-  else v2Chain = v2Chain.then(go);
-}
-
-// Costruisce, valida e invia (o accoda) un evento v2. `build(ctx)` riceve sid,
-// seq e la scheda del controller; `device` sovrascrive board/fw quando
-// l'evento arriva dopo il teardown (esito 'disconnected'). Con la
-// condivisione spenta non costruisce nemmeno l'evento.
-// `diagBuild` sostituisce `build` per il report diagnostico quando l'evento
-// rimanda ad altri per numero (il `ref` di `save`): lì vale la numerazione del
-// report, non quella della telemetria.
-function emitV2(build, { device = null, now = false, diag = true, diagBuild = build } = {}) {
-  if (diag) diagCalib(diagBuild, device);
-  if (!telemetryEnabled() || v2Seq >= V2_MAX_PER_LOAD || v2Seq > 255) return null;
-  const ctx = {
-    sid: V2_SID,
-    seq: v2Seq,
-    board: device ? device.board : deviceInfo?.board ?? null,
-    fw: device ? device.fw : deviceInfo?.fwversion ?? null,
-  };
-  const event = build(ctx);
-  const error = validateEventV2(event);
-  if (error) { log(`Telemetry v2 event dropped: ${error}.`); return null; }
-  v2Seq += 1;
-  const item = { event, state: 'queued' };
-  v2Outbox.push(item);
-  if (scopeAccepted() && !noticeOpen) sendV2(item, { now });
-  else if (v2Pending.length < V2_PENDING_MAX) v2Pending.push(item);
-  else item.state = 'discarded';
-  return event;
-}
-
-function flushV2(keepSharing) {
-  const queued = v2Pending;
-  v2Pending = [];
-  for (const item of queued) {
-    if (keepSharing) sendV2(item);
-    else item.state = 'discarded';
-  }
-}
 
 // Evento di una calibrazione (quick, guided, range): lo lega al periodo "non
 // salvato" in corso, o a quello che si apre subito dopo (lo stallo registra la
@@ -2203,7 +1782,7 @@ async function quickCalibrate({ anyway = false } = {}) {
   let blockedMessage = null;
   let run = null;
   const startedAt = performance.now();
-  const quickDevice = { board: deviceInfo?.board ?? null, fw: deviceInfo?.fwversion ?? null };
+  const quickDevice = currentDevice();
   const quickStart = recovery ? 'recovery' : force ? 'forced' : 'normal';
   // Evento v2 della corsa, una volta sola come l'evento locale (stessa
   // WeakSet): `outcome` è quello di runQuick, o 'error' per un errore della
@@ -2296,7 +1875,7 @@ async function quickCalibrate({ anyway = false } = {}) {
         if (html !== null) setLive(msg, html, { html: true });
       },
       log,
-      meta: { board: deviceInfo?.board ?? null, fw: deviceInfo?.fwversion ?? null },
+      meta: currentDevice(),
     });
     const { session, outcome } = run;
     // Firma X sinistra su una passata verificata e stabile (stablePassXY: una
@@ -2779,7 +2358,7 @@ async function wizardNext() {
       w.op = ops.beginOp();
       diagNote('start', { op: 'guided' });
       w.startedAt = performance.now();
-      w.device = { board: deviceInfo?.board ?? null, fw: deviceInfo?.fwversion ?? null };
+      w.device = currentDevice();
       w.controller = ds5;
       w.key = deviceKey;
       clearOutcome();
@@ -3136,49 +2715,6 @@ let rangeOp = null; // token di ops: la sessione range occupa il controller fino
 const rangeStartRefusals = new Map();
 const RANGE_MSG_HTML = $('range-msg').innerHTML;
 
-// Scrittura in memoria disattivata dopo un range chiuso incompleto ("Finish
-// anyway"), già chiuso (code 3: il range in RAM è ignoto) o fallito dopo un
-// possibile commit (C0-15). L'unico modo di toglierlo è un range completo che
-// sostituisce quello in RAM. Non decade allo scollegamento: se il range in RAM
-// sopravviva a uno stacco USB senza spegnimento è H11, non verificato, e un
-// ricollegamento che riabilitasse Write porterebbe il range incompleto in NVS
-// (aggirando H8). Neppure lo spegnimento lo toglie: l'app non distingue uno
-// spegnimento da uno stacco, e che lo spegnimento annulli il range è H10.
-// Per questo la UI non presenta mai il ricollegamento come via d'uscita.
-// Il blocco segue il controller che l'ha prodotto tramite la sua chiave in
-// `rangeWriteLocks`, hash salato del seriale (vedi localDeviceKey), mai il
-// seriale in chiaro. Se uno dei due seriali non è leggibile il controller che
-// si collega è trattato come lo stesso (prudente). Un controller diverso (due
-// seriali noti e diversi) non lo eredita, ma il blocco NON decade: resta
-// sospeso, come il blocco di power-cycle, e torna quando si ricollega il
-// controller che l'ha prodotto. Prima veniva cancellato, e A → B → A
-// riabilitava Write sul range incompleto di A. Il flag in sessionStorage non
-// conserva la chiave salata: dopo reload il blocco vale prudenzialmente per
-// tutti finché un Range completo non conferma il risultato. `rangeWriteLocks`
-// è dichiarato accanto a `centerState`:
-// currentWriteLock lo legge.
-// Chiave locale del controller collegato (null se il seriale non è leggibile).
-let deviceKey = null;
-
-// Sale casuale per pagina: la chiave non è confrontabile tra pagine né
-// riconducibile al seriale, e non esce mai dal browser.
-const DEVICE_KEY_SALT = crypto.getRandomValues?.(new Uint8Array(16)) ?? null;
-
-async function localDeviceKey(rawSerial) {
-  const serial = String(rawSerial ?? '').replace(/\0/g, '').trim();
-  if (!serial || !DEVICE_KEY_SALT || !crypto.subtle) return null;
-  try {
-    const text = new TextEncoder().encode(serial);
-    const buf = new Uint8Array(DEVICE_KEY_SALT.length + text.length);
-    buf.set(DEVICE_KEY_SALT);
-    buf.set(text, DEVICE_KEY_SALT.length);
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
-    return Array.from(digest.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
-  } catch {
-    return null;
-  }
-}
-
 function rangeLockMessage(reason) {
   const off = lastNvStatus === 'locked'
     ? ' Turning the controller off (hold PS for 10 s) should discard the stored range, but Write stays disabled until a complete range calibration.'
@@ -3390,7 +2926,7 @@ async function startRange() {
     ? summarizeResult(lastDriftResult) : null;
   rangeRecheck = null;
   const opening = { controller, op, key, startTs: performance.now(),
-    device: { board: deviceInfo?.board ?? null, fw: deviceInfo?.fwversion ?? null },
+    device: currentDevice(),
     tracker: null, reported: false, centerBefore };
   rangeOpening = opening;
   // Blocco prudenziale scritto prima del comando: una chiusura della pagina
@@ -3418,7 +2954,7 @@ async function startRange() {
         closeModal('modal-range');
         log(`Range start failed: ${error.message}`);
         showOutcome(withFirmwareLine(rangeStartFailedView({ error, again: refusals > 1, clearedBy: powerCycleClearedBy.get(key) ?? null }),
-          { board: deviceInfo?.board ?? null, fw: deviceInfo?.fwversion ?? null }, true));
+          currentDevice(), true));
       }
       return;
     }
@@ -3715,154 +3251,6 @@ function finishRangeCheck() {
 
 /* ============================== modali ============================== */
 
-// L'entrata era animata e l'uscita no: il modale spariva di colpo. L'uscita
-// ora è simmetrica ma più corta (l'utente ha già deciso), e `display:none`
-// arriva solo a animazione finita. Uguale a --motion-fast in css/style.css.
-const MODAL_CLOSE_MS = 160;
-const closeTimers = new Map();
-const modalReturnFocus = new Map();
-
-// Un elemento conta come focalizzabile solo se è davvero visibile: il filtro
-// sulla sola classe `.hidden` dell'elemento lasciava passare i bottoni con un
-// antenato nascosto (#game-intro, #game-report-actions), e il primo/ultimo
-// elemento della trappola poteva essere invisibile.
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
-
-function isShown(el) {
-  if (typeof el.checkVisibility === 'function') return el.checkVisibility({ visibilityProperty: true });
-  // Senza checkVisibility (browser vecchi, DOM finto dei test): risale gli
-  // antenati cercando `.hidden` o l'attributo `hidden`.
-  for (let node = el; node && node.classList; node = node.parentNode) {
-    if (node.classList.contains('hidden') || node.hidden) return false;
-  }
-  return true;
-}
-
-function visibleFocusables(root) {
-  return [...root.querySelectorAll(FOCUSABLE)].filter(el => !el.disabled && isShown(el));
-}
-
-function activeModalEl() {
-  return [...document.querySelectorAll('.modal[aria-modal="true"]')]
-    .find(modal => !modal.classList.contains('hidden') && !modal.classList.contains('closing')) ?? null;
-}
-
-// Ripiego del fuoco: il pannello ha tabindex=-1. Serve quando nel modale non
-// c'è nulla di attivo (range all'apertura, con Done disabilitato) o quando il
-// bottone che aveva il fuoco viene disabilitato o nascosto (rapida e wizard in
-// corsa, Start del gioco): senza, il fuoco cadeva su BODY, fuori dal modale.
-function focusPanel(modal) {
-  const panel = modal.querySelector('.modal-panel');
-  (panel ?? modal).focus?.({ preventScroll: true });
-}
-
-function focusInitial(modal) {
-  // `data-autofocus` vince sul primo elemento: WS5 lo mette su Cancel quando
-  // il risultato è a rischio e su Close per una partenza già centrata, e
-  // quando è su più elementi vince il primo visibile nell'ordine del DOM
-  // (Cancel viene prima di "Calibrate now"). Così la rapida non apre più sul
-  // checkbox della telemetria, dove Spazio spegneva la condivisione.
-  const preferred = [...modal.querySelectorAll('[data-autofocus]')]
-    .find(el => !el.disabled && isShown(el));
-  const target = preferred ?? visibleFocusables(modal)[0];
-  if (target) target.focus({ preventScroll: true });
-  else focusPanel(modal);
-}
-
-// Riporta il fuoco nel modale se l'elemento attivo non è più raggiungibile:
-// disabilitato, nascosto, o fuori dal modale (BODY dopo un disable).
-function keepFocusInModal(modal) {
-  const active = document.activeElement;
-  const panel = modal.querySelector('.modal-panel');
-  if (active && active !== document.body && modal.contains?.(active)
-      && (active === panel || (!active.disabled && isShown(active)))) return;
-  focusPanel(modal);
-}
-
-let focusWatch = null;
-function watchModalFocus(modal) {
-  focusWatch?.disconnect();
-  focusWatch = null;
-  if (!modal || typeof MutationObserver !== 'function') return;
-  // Il disable del bottone attivo non genera eventi di fuoco affidabili:
-  // si osservano gli attributi che lo tolgono di mezzo.
-  focusWatch = new MutationObserver(() => {
-    if (activeModalEl() === modal) keepFocusInModal(modal);
-  });
-  focusWatch.observe(modal, { subtree: true, attributes: true, attributeFilter: ['disabled', 'class', 'hidden'] });
-}
-
-function updateBackgroundInert() {
-  const hasModal = [...document.querySelectorAll('.modal[aria-modal="true"]')]
-    .some(modal => !modal.classList.contains('hidden') && !modal.classList.contains('closing'));
-  // Anche header e avviso telemetria: sono fuori da main, e senza inert Tab e
-  // screen reader potevano raggiungerli sotto il backdrop del modale.
-  document.querySelector('header')?.toggleAttribute('inert', hasModal);
-  document.querySelector('main')?.toggleAttribute('inert', hasModal);
-  document.querySelector('footer')?.toggleAttribute('inert', hasModal);
-  $('telemetry-notice')?.toggleAttribute('inert', hasModal);
-  // Il promemoria non resta sopra il backdrop di un modale.
-  syncSaveReminder();
-}
-
-function openModal(id) {
-  const el = $(id);
-  // riapertura durante la chiusura: annulla il timer, o `hidden` arriverebbe dopo
-  clearTimeout(closeTimers.get(el));
-  closeTimers.delete(el);
-  el.classList.remove('closing', 'hidden');
-  // Riaprire un modale già aperto non deve sovrascrivere il punto di ritorno
-  // con un elemento del modale stesso.
-  if (!modalReturnFocus.has(el)) modalReturnFocus.set(el, document.activeElement);
-  updateBackgroundInert();
-  watchModalFocus(el);
-  // Un frame dopo: il layout del modale appena mostrato deve esistere, o
-  // checkVisibility vedrebbe ancora tutto nascosto.
-  requestAnimationFrame(() => {
-    if (activeModalEl() === el) focusInitial(el);
-  });
-}
-
-function closeModal(id) {
-  const el = $(id);
-  if (el.classList.contains('hidden') || closeTimers.has(el)) return;
-  el.classList.add('closing');
-  closeTimers.set(el, setTimeout(() => {
-    closeTimers.delete(el);
-    el.classList.remove('closing');
-    el.classList.add('hidden');
-    updateBackgroundInert();
-    const previous = modalReturnFocus.get(el);
-    modalReturnFocus.delete(el);
-    const another = activeModalEl();
-    watchModalFocus(another);
-    // Il bottone che l'ha aperto può essere sparito nel frattempo (Write
-    // riuscito: passo di salvataggio e invito nel pannello si nascondono).
-    // Allora il fuoco va alla scheda del test drift, non al body.
-    const gone = previous?.checkVisibility?.() === false && !$('view-device').classList.contains('hidden');
-    if (!another) (gone ? $('drift-card') : previous)?.focus?.({ preventScroll: true });
-    // Un commit arrivato a modale aperto: il passo di salvataggio si mostra ora.
-    if (!another) revealSaveStep();
-  }, reduceMotion.matches ? 0 : MODAL_CLOSE_MS));
-}
-
-// Chiusura secca: si usa nel teardown (controller scollegato), dove la vista
-// sottostante cambia sotto i piedi e animare l'uscita mostrerebbe il salto.
-function closeAllModals() {
-  game?.close(); // ferma il loop rAF del gioco, non solo la classe .hidden
-  sensitivityFinder?.close();
-  playtest?.close();
-  for (const m of document.querySelectorAll('.modal')) {
-    clearTimeout(closeTimers.get(m));
-    closeTimers.delete(m);
-    m.classList.remove('closing');
-    m.classList.add('hidden');
-    modalReturnFocus.delete(m);
-  }
-  watchModalFocus(null);
-  updateBackgroundInert();
-}
-
 /* ============================== accessibilità ============================== */
 
 // Stato annunciabile derivato dal DOM visivo, in un punto solo: chi aggiorna
@@ -3949,6 +3337,8 @@ function rebootConfirmedBy(controller) {
 /* ============================== eventi ============================== */
 
 $('btn-connect').addEventListener('click', connect);
+$('btn-share-link')?.addEventListener('click', shareLink);
+$('btn-copy-link')?.addEventListener('click', copyLink);
 // Disconnect chiede conferma come Restart: con una calibrazione non salvata o
 // in corso l'utente perde lavoro, e cosa fa lo scollegamento non è verificato.
 $('btn-disconnect').addEventListener('click', () => {
@@ -3966,7 +3356,7 @@ $('btn-disconnect').addEventListener('click', () => {
     + 'We haven’t confirmed whether disconnecting discards it. Disconnect anyway?')) return;
   return disconnect();
 });
-$('btn-serial').addEventListener('click', () => { serialShown = !serialShown; renderSerial(); });
+$('btn-serial').addEventListener('click', toggleSerial);
 $('calib-outcome').addEventListener('click', event => {
   const action = event.target?.closest?.('[data-outcome-action]')?.dataset.outcomeAction;
   if (action) runOutcomeAction(action);
@@ -4088,6 +3478,13 @@ function openPlaytest(bypassGate = false) {
   playtest.open(bypassGate);
 }
 
+// Al teardown: ferma i loop rAF degli strumenti, non solo la classe .hidden.
+function closeTools() {
+  game?.close();
+  sensitivityFinder?.close();
+  playtest?.close();
+}
+
 function updateToolSwitch(mode) {
   for (const button of document.querySelectorAll('[data-tool]')) {
     const active = button.dataset.tool === mode;
@@ -4153,14 +3550,13 @@ window.addEventListener('beforeunload', e => {
 const consentBoxes = ['telemetry-consent', 'telemetry-consent-footer'].map($).filter(Boolean);
 function setConsent(on) {
   if (!on) {
-    consentEpoch += 1;
-    for (const item of v2Outbox) if (item.state === 'queued') item.state = 'discarded';
+    revokeQueued();
     // I rilasci raccolti finora non partono più, nemmeno se la condivisione
     // torna accesa più tardi.
     calTimeline.clearLandings();
     landingDetector.reset();
   }
-  storageWrite(TELEMETRY_CONSENT_KEY, on ? '1' : '0');
+  saveConsent(on);
   for (const box of consentBoxes) box.checked = on;
 }
 for (const box of consentBoxes) {
@@ -4175,14 +3571,13 @@ for (const box of consentBoxes) {
     if (!box.checked) {
       if (noticeOpen) { resolveNotice(false); return; }
       setConsent(false);
-      pendingUploads = [];
-      flushV2(false);
+      releaseQueues(false);
       return;
     }
     setConsent(true);
     if (box.id === 'telemetry-consent-footer' && !noticeOpen) {
-      storageWrite(TELEMETRY_NOTICE_KEY, '1');
-      storageWrite(TELEMETRY_SCOPE_KEY, String(TELEMETRY_SCOPE));
+      saveNoticeSeen();
+      saveScopeAccepted();
       flushV2(true);
     }
   });
@@ -4206,20 +3601,16 @@ function syncNoticeSpace() {
 // scompare: è una scelta da fare, e finché non è fatta niente lascia il browser.
 function resolveNotice(keepSharing) {
   if (!noticeOpen) return;
-  noticeOpen = false;
-  storageWrite(TELEMETRY_NOTICE_KEY, '1');
+  setNoticeOpen(false);
+  saveNoticeSeen();
   // Lo scope si scrive solo con "Keep sharing": "Don't share" non accetta la
   // descrizione. Se poi la persona rispunta la casella del modale Quick, le
   // categorie v2 aspettano l'avviso al prossimo caricamento; il footer, che le
   // nomina tutte, lo scrive da sé.
-  if (keepSharing) storageWrite(TELEMETRY_SCOPE_KEY, String(TELEMETRY_SCOPE));
+  if (keepSharing) saveScopeAccepted();
   setConsent(keepSharing);
-  const queued = pendingUploads;
-  pendingUploads = [];
-  flushV2(keepSharing);
-  if (keepSharing) {
-    for (const entry of queued) uploadEvent(entry);
-  } else {
+  releaseQueues(keepSharing);
+  if (!keepSharing) {
     toast(noticeReturning
       ? 'Sharing is off. Nothing from this visit was sent, and nothing more will be. You can turn it back on in the footer.'
       : 'Nothing was sent. You can re-enable sharing anytime in the footer.', 5000);
@@ -4242,7 +3633,7 @@ function resolveNotice(keepSharing) {
 // inferiore a quello corrente) rivede l'avviso prima dei nuovi campi per asse.
 const noticeReturning = noticeSeen();
 if (navigator.hid && telemetryEnabled() && !scopeAccepted()) {
-  noticeOpen = true;
+  setNoticeOpen(true);
   $('notice-changed')?.classList.toggle('hidden', !noticeReturning);
   $('telemetry-notice').classList.remove('hidden');
   syncNoticeSpace();
@@ -4260,20 +3651,11 @@ if (navigator.hid && telemetryEnabled() && !scopeAccepted()) {
 
 /* ============================== registrazione diagnostica ============================== */
 
-// Per "poco dopo la calibrazione lo stick torna fuori centro": un registro di
-// al più 30 minuti (js/diag/recorder.js) con connessioni, operazioni, Write, i
-// rilasci di js/calib/landing.js e la posizione a riposo una volta al secondo.
-// Parte solo dal pannello aperto dal footer, vive in memoria in questa scheda e
-// non dipende dal consenso della telemetria, perché non manda nulla da solo:
-// l'invio è un'azione a parte, con una sua conferma, e il consenso non cambia.
-// Tempi relativi all'inizio, mai un orario; nessun seriale né chiave.
-const diag = createDiagRecorder();
 let diagStopTimer = null;
 let diagRenderQueued = false;
 let diagSentCode = null;
 let diagSendReport = null; // il report mostrato nella conferma, quello che parte
 let diagSending = false;
-let diagSeq = 0;
 // Parte da sola alla connessione (solo in memoria, nulla esce) e riparte ogni
 // 30 minuti, finché una proposta d'invio non la trattiene. Stop dal pannello la
 // spegne per questo caricamento.
@@ -4285,34 +3667,6 @@ let diagOffer = null;
 // fuori centro".
 let diagCentered = null;
 const DIAG_ISSUE_URL = 'https://github.com/martino-vigiani/sense-calibrator/issues/new?template=bug-report.yml';
-
-function diagNote(type, data) {
-  if (!diag.active) return;
-  if (diag.note(performance.now(), type, data)) scheduleDiagRender();
-}
-
-// Gli eventi v2 di una calibrazione, di un Write o di un periodo non salvato:
-// stessi builder della telemetria, costruiti anche con la condivisione spenta
-// (dal report escono solo su conferma), con un sid fisso e un contatore
-// proprio. Questo non li rende scollegabili: i valori (beforeAxes, afterAxes,
-// passAxes, durate, board, fw) sono gli stessi degli eventi inviati, quindi
-// con la condivisione accesa un report si può abbinare alla telemetria della
-// stessa visita. Lo dicono docs/PRIVACY.md e il modale di invio.
-function diagCalib(build, device) {
-  if (!diag.active) return null;
-  let event;
-  try {
-    event = build({
-      sid: '00000000',
-      seq: Math.min(255, diagSeq),
-      board: device ? device.board : deviceInfo?.board ?? null,
-      fw: device ? device.fw : deviceInfo?.fwversion ?? null,
-    });
-  } catch { return null; }
-  diagSeq += 1;
-  diagNote('calib', { event });
-  return event;
-}
 
 // Dagli input report, come ogni altra misura: tempo del report HID.
 function feedDiag() {
@@ -4331,6 +3685,8 @@ function scheduleDiagRender() {
     renderDiag();
   });
 }
+
+diagChanged.on(scheduleDiagRender);
 
 function diagStatusText() {
   if (diag.active && diagAuto) return 'Recording automatically since you connected. It stays on this computer and starts over every 30 minutes.';
@@ -4400,7 +3756,7 @@ function startDiag({ auto = false } = {}) {
   diag.start(performance.now());
   // Numerazione nuova: un rimando a un evento della registrazione precedente
   // non vale più.
-  diagSeq = 0;
+  restartDiagSeq();
   if (saveChapter) { saveChapter.diagRef = null; saveChapter.diagSessions = 0; }
   if (lastCalibV2) lastCalibV2.diagSeq = null;
   diagSentCode = null;
@@ -4594,22 +3950,8 @@ const ESC_DISMISS = {
   'modal-diag-send': 'btn-diag-send-cancel',
 };
 
+document.addEventListener('keydown', trapTab);
 document.addEventListener('keydown', e => {
-  const activeModal = activeModalEl();
-  if (e.key === 'Tab' && activeModal) {
-    // Trappola completa: con zero elementi, o con il fuoco sul pannello o
-    // fuori dal modale, Tab non esce mai verso header, avviso o BODY.
-    const focusable = visibleFocusables(activeModal);
-    const active = document.activeElement;
-    const index = focusable.indexOf(active);
-    if (!focusable.length) { e.preventDefault(); focusPanel(activeModal); return; }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (index === -1) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
-    else if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
-    return;
-  }
   if (e.key !== 'Escape' || ops.busy) return;
   for (const [modalId, btnId] of Object.entries(ESC_DISMISS)) {
     const modal = $(modalId);
@@ -4692,7 +4034,7 @@ window.__senseCalibSessions = () => JSON.parse(storageRead(CALIB_STORE_KEY, '[]'
 window.__senseDiagnostics = () => (diag.started ? diag.report(performance.now()) : null);
 // Eventi v2 di questa pagina con il loro stato (queued, sending, sent, failed,
 // discarded). Solo memoria: ricaricare la pagina li perde.
-window.__senseTelemetryV2 = () => v2Outbox.map(item => ({ state: item.state, event: JSON.parse(JSON.stringify(item.event)) }));
+window.__senseTelemetryV2 = sentEvents;
 window.__senseDials = { dialL, dialR, dialWizL, dialWizR, dialRangeL, dialRangeR };
 // Apre il gioco bypassando il gate isAvailable: utile per testare senza controller
 // in coppia con __senseSimulate.
