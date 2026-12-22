@@ -17,3 +17,15 @@ jobs:
           node-version: 24
       - run: npm test
       - run: npm run test:server
+
+  telemetry-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node tools/genera-payload.mjs
+        working-directory: server/calib-telemetry-rs
+      - run: cargo test --release --locked
+        working-directory: server/calib-telemetry-rs

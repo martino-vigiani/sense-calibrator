@@ -1,32 +1,42 @@
 #!/usr/bin/env bash
-# deploy-telemetry-server.sh — pubblica server/calib-telemetry sul VPS.
+# deploy-telemetry-server.sh — pubblica calib-telemetry (Rust) sul VPS.
 # Uso: ./scripts/deploy-telemetry-server.sh [--dry-run]
 #
 # Il server gira sul VPS sotto pm2 (`calib-telemetry`, porta 3040, nginx
-# /api/calib/). I dati stanno in /var/lib/calib-telemetry, fuori dalla
-# cartella del codice: --delete non li tocca. .env e i log non vengono mai
-# inviati né cancellati.
+# /api/calib/) come binario statico in ~/calib-telemetry-rs/. I dati stanno
+# in /var/lib/calib-telemetry e non vengono toccati. Sul VPS non servono
+# Node né node_modules: si compila tutto qui.
+#
+# Passi: test (cargo test + banco Node contro Rust), binario musl con
+# cargo zigbuild, copia con rename atomico, pm2 reload, health pubblico.
+# Server nuovo: dopo il primo deploy, sul VPS
+#   pm2 start ~/calib-telemetry-rs/ecosystem-rs.config.cjs && pm2 save
 set -euo pipefail
 
 HOST="martino@85.190.127.14"
-REMOTE="/home/martino/calib-telemetry/"
-SRC="$(cd "$(dirname "$0")/../server/calib-telemetry" && pwd)/"
-DRY=""
-[[ "${1:-}" == "--dry-run" ]] && DRY="--dry-run"
+REMOTE="calib-telemetry-rs"
+TARGET=x86_64-unknown-linux-musl
+CRATE="$(cd "$(dirname "$0")/../server/calib-telemetry-rs" && pwd)"
+BIN="$CRATE/target/$TARGET/release/calib-telemetry-rs"
+
+if [[ "${1:-}" == "--dry-run" ]]; then
+  echo "dry run: test → cargo zigbuild → rsync $BIN e ecosystem-rs.config.cjs in $HOST:~/$REMOTE/ → pm2 reload calib-telemetry → health"
+  exit 0
+fi
 
 echo "==> test locali"
-(cd "$SRC" && npm ci --no-audit --no-fund && npm test) || { echo "✗ test falliti: niente deploy" >&2; exit 1; }
+(cd "$CRATE" && bash scripts/test.sh --no-slow) || { echo "✗ test falliti: niente deploy" >&2; exit 1; }
 
-echo "==> rsync $SRC → $HOST:$REMOTE ${DRY:+(dry run)}"
-rsync -az --delete $DRY --itemize-changes \
-  --exclude node_modules --exclude .env --exclude '*.log' --exclude '*.test.js' \
-  --exclude .DS_Store --exclude .deploy \
-  --filter='protect .env' --filter='protect *.log' \
-  "$SRC" "$HOST:$REMOTE"
-[[ -n "$DRY" ]] && { echo "dry run: nient'altro eseguito"; exit 0; }
+echo "==> binario per il VPS ($TARGET)"
+(cd "$CRATE" && cargo zigbuild --release --target "$TARGET")
 
-echo "==> npm ci + pm2 reload"
-ssh "$HOST" "cd $REMOTE && npm ci --omit=dev --no-audit --no-fund && pm2 reload calib-telemetry --update-env"
+echo "==> copia in $HOST:~/$REMOTE/"
+# Nome temporaneo e rename atomico: il processo in esecuzione tiene il vecchio inode.
+rsync -az "$BIN" "$HOST:$REMOTE/calib-telemetry-rs.new"
+rsync -az "$CRATE/scripts/ecosystem-rs.config.cjs" "$HOST:$REMOTE/"
+
+echo "==> pm2 reload"
+ssh "$HOST" "cd $REMOTE && chmod 755 calib-telemetry-rs.new && mv calib-telemetry-rs.new calib-telemetry-rs && pm2 reload calib-telemetry --update-env"
 
 echo "==> health"
 # PM2 può rispondere prima che la porta torni pronta. Si ritenta solo la
@@ -41,7 +51,7 @@ for attempt in 1 2 3 4 5; do
   [[ "$attempt" -eq 5 ]] || sleep 2
 done
 if [[ "$CALIB_HEALTH_OK" -ne 1 ]]; then
-  echo "✗ health non riuscito dopo 5 tentativi: file caricati, servizio da verificare" >&2
+  echo "✗ health non riuscito dopo 5 tentativi: binario caricato, servizio da verificare" >&2
   exit 1
 fi
 echo "✓ deploy completato"

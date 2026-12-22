@@ -1,0 +1,33 @@
+[package]
+name = "calib-telemetry-rs"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+description = "calib-telemetry in Rust: drop-in per server/calib-telemetry/server.js"
+
+[[bin]]
+name = "calib-telemetry-rs"
+path = "src/main.rs"
+
+# Poche crate, solo le feature usate. Il resto (JSON in stile JS, validatore
+# JSON Schema, SHA-1, base64, CRC32, IP alla proxy-addr) e' scritto qui.
+[dependencies]
+# Runtime a un solo thread: I/O, timer, segnali.
+tokio = { version = "1.53.3", default-features = false, features = ["rt", "net", "time", "signal", "macros", "sync"] }
+# HTTP/1.1 (solo protocollo: routing, body e risposte sono nostri).
+hyper = { version = "1.12.0", default-features = false, features = ["server", "http1"] }
+http-body-util = "0.1"
+bytes = "1"
+# Content-Encoding gzip/deflate dei body, come body-parser.
+miniz_oxide = "0.9.1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# unwind: un panic resta confinato alla richiesta (come un'eccezione
+# catturata da Express), il processo resta vivo.
+panic = "unwind"
+strip = true
+debug = false
