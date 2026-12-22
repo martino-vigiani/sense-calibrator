@@ -36,6 +36,7 @@ input reports use while a calibration session is open).
 | `range-sweep.mjs` | WS7: range coverage of one synthetic turn (8-bit quantized, stored range 0.8–1.4× off, 60/250 Hz), old rule against `js/calib/range-coverage.js`. No telemetry |
 | `precision-user.mjs` | WS8: a model controller (8-bit lattice, noise, spring return, square-ish gate) and a model user who reacts to the precision test's view (lets go, flicks toward the lit mark, rolls the sticks, presses Retry/Skip) driving the real `createPrecisionTest` at ~250 Hz. Scenarios: brush, slow push, endless hold, report gap, hidden tab, no flicks. It also runs the dead-wait instrument (a stall over 2 s without a `why`). Reaction times are assumptions: durations are model-verified |
 | `precision-discrimination.mjs` | WS8: Center score medians per drift tier and the 1-LSB sensitivity, on the real "before" values (`SENSE_TELEMETRY`); prints aggregates only |
+| `bench/` | Whole visits on the real `js/app.js`: a richer controller, virtual people, safety checks after every step, fidelity against telemetry v2. See [Bench](#bench-whole-visits-on-the-real-page) |
 | `legacy/load-app.mjs` | The pre-refactor harness: extracts the monolithic `quickCalibrate` from `git show 40a08ed:js/app.js` |
 
 ## Data
@@ -373,3 +374,101 @@ synthetic population.
 
 The model under-produces plateaus and over-produces worse-than-start results.
 Recalibrate it before trusting any gain that depends on either.
+
+## Bench: whole visits on the real page
+
+Everything above tests `runQuick` alone. `bench/` loads the real `js/app.js`
+through `test/helpers/app-harness.mjs` and drives it only from outside: buttons
+a person could reach (not disabled, hidden or behind a modal), visible text, HID
+reports and the cable. It never reads the page's internal state, so it survives
+a refactor of `app.js`.
+
+```sh
+npm run bench                              # ~1 minute, 2 processes, fixed seeds: before a release
+npm run bench -- --seconds 600 --seed 1000 # longer, other seeds
+npm run bench -- --replay 97               # one fuzz seed, step by step (--visit N for a visit)
+npm run bench:compare -- --base main --n 200   # same people and controllers, before and after a change
+npm run bench:fidelity -- --n 600          # simulated against real, fit window (needs the telemetry)
+npm run bench:fidelity -- --holdout --out DIR  # also the holdout window
+node ops/sim/run.mjs --population synthetic --scenario bench --n 1000   # algorithm only, bench controllers
+```
+
+`test/bench.test.js` is the fast subset in `npm test` (a few seconds).
+
+| File | What it does |
+|---|---|
+| `params.mjs` | Every constant, with its origin: `[agg]` rounded from aggregates, `[tun]` chosen by running the bench against aggregates, `[ass]` assumption |
+| `device.mjs` | The controller, mounted on `FakeDualSense` |
+| `world.mjs`, `reach.mjs`, `actions.mjs` | A page, a controller, a cable, hands; what can be pressed; Quick, Guided, Range and Write done through the page |
+| `visit.mjs` | A plausible person from arrival to leaving |
+| `fuzz.mjs` | Arbitrary sequences: half start from a trap (open session then Write, incomplete range then another controller, a thumb held at the corner with the looser check), half are random. Failing seeds are shrunk |
+| `invariants.mjs` | The safety rules of `CLAUDE.md`, checked from the controller's side |
+| `metrics.mjs`, `fidelity.mjs` | The same statistics on real and simulated v2 events, with intervals |
+| `compare.mjs` | Two versions of the code, paired by seed |
+| `clock.mjs`, `pool.mjs` | Fast deterministic clock and hashing; at most 2 processes |
+
+### What the controller model adds
+
+- Board mix, and BDM-050 firmware 0x010F0000 that refuses every start.
+- A persistent capture error **whose direction depends on the board**. The known
+  -X error on the left stick belongs to BDM-040 and BDM-050. BDM-010, 020 and
+  030 lean to +X instead, by less. BDM-060 shows none. `left-x-capture` stays as
+  the severe BDM-040 case.
+- A good pass ends on byte 128 about 19 times out of 20, not half on 127.
+- Every release moves the rest point: heavy-tailed scatter around the stick's
+  own mean, a small lean toward the side it returns from, sometimes creep.
+- An unstable contact, near-silent noise with a few worn sticks, late and
+  batched reports with the same timestamp, page stalls.
+- Range sessions that open and refuse, Restart as a real power-off, unplugging
+  at any moment, reloads, two controllers on one page.
+
+People leave thumbs on the sticks (some at every attempt), press Continue while
+still holding the corner, ignore prompts, run out of patience, pick the wrong
+route, skip the restart, unplug.
+
+### Safety checks
+
+12 samples per Quick commit and 4 per Guided; no command without the click that
+allows it; no sample with a stick at the corner or far from the session's other
+samples; Write never reachable with an open session, a bad range or a result at
+15% or more; the unsaved mark whenever RAM changed; "saved" only when memory
+equals RAM; one valid v2 event per session; one pass after the left-X signature;
+the serial never stored or sent; the page still usable after a real power-off.
+
+The checks were themselves checked by removing protections from a copy of the
+app. The fuzz found the missing range lock, corner position check, unsaved mark,
+Write disabling and left-X cap. Removing only the power-cycle lock is **not**
+found: the refused `calibBegin` without repair and the center lock still stop
+every unsafe outcome, so nothing unsafe happens for the bench to see.
+
+### Fidelity: how to read it
+
+Visits are split by their first day: fit 13 Oct - 30 Nov 2026, holdout 1 - 19
+Dec. The holdout is for looking, never for tuning; whoever tunes on it must
+move the dates. It is not perfectly virgin: earlier aggregate analyses that
+suggested what to model included December. Verdicts: `ok` = the whole interval
+of the difference is inside the tolerance; `WRONG` = beyond it and zero is
+excluded; `unclear` = the data cannot tell. **`unclear` is not a pass.**
+
+Known wrong on 22 Dec 2026 (900 simulated visits), so do not decide a release
+on these: Guided is too easy (too few timeouts and looser checks, too many
+finishes from 15% or more, too few failures at the first step); sticks settle
+too close to the center after a calibration; complete Ranges are too short;
+Write ends disabled too rarely and guarded too often; almost no catastrophic Quick in
+plain visits (use `left-x-capture`); BDM-060 people look too much like everyone
+else in the fit window.
+
+What the data cannot settle, whatever the fit:
+
+- there are no raw HID traces: what the sticks did between two events is a model;
+- `sid` is a page load, not a controller or a person. Repeat visits cannot be
+  recognised, so the intervals are too narrow and per-controller persistence is
+  only seen inside one visit;
+- a stick moved by a hand, by creep or by a slipping contact looks the same;
+- release direction is not recorded. The lean toward the return side comes only
+  from Guided, which always ends on the same corner;
+- why people stop, and whether they follow "Run Quick instead" (no data yet for
+  build 20261219: `--era current` uses an assumption, fidelity uses the old flow);
+- which frame reports use during an open session (H0), and H10-H12.
+
+All bench results are model-verified, never hardware verification.
