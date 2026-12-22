@@ -2,7 +2,7 @@
 // blocco che invita a salvarla e il suo promemoria. Disegna anche il blocco di
 // Write, ogni volta che write-lock.js dice che è cambiato.
 
-import { saveCtaFor } from '../ui/outcome.js';
+import { revertAdvice, saveCtaFor } from '../ui/outcome.js';
 import { openSaveChapter, saveStepSeen } from './calib-events.js';
 import { diagNote } from './diag-log.js';
 import { $, setLive } from './dom.js';
@@ -164,4 +164,10 @@ export function updateWriteLock() {
     note.classList.remove('hidden');
   }
   return lock;
+}
+
+export function unsavedOnExitMessage(nv) {
+  const off = revertAdvice(nv);
+  return 'The calibration was never written to memory. '
+    + (off ?? 'We haven’t confirmed whether disconnecting discards it: run the drift test when you reconnect.');
 }
