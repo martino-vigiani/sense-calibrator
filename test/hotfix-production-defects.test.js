@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { runQuick } from '../js/calib/quick.js';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
 import { VClock } from '../ops/sim/vclock.mjs';
+import { pageSource } from './helpers/page-modules.mjs';
 
-const source = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+const source = pageSource();
 
 // L'algoritmo gira nel vero runQuick con dipendenze finte; il comportamento
 // della pagina (banner unsaved, flash) nell'app reale dentro l'harness DOM-stub.

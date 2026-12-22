@@ -299,7 +299,7 @@ async function assertReloadedPageBlocked(clock, dev, session) {
   await h2.advance(5000);
   assert.ok(h2.peek().ds5, 'reconnected after the reload');
   assert.ok(h2.eval('powerCycleApplies()'), 'the reloaded page is blocked');
-  assert.equal(h2.eval('repairAllowed'), false, 'and never repairs');
+  assert.equal(h2.eval('powerCycle.repairAllowed'), false, 'and never repairs');
   assert.match(h2.$('calib-outcome').innerHTML, /reloaded/);
   assert.equal(h2.$('btn-flash').disabled, true);
   const before = calibCounts(dev);
@@ -380,8 +380,8 @@ test('a Quick that closes every session leaves no flag behind and repair stays a
   assert.ok(dev.counts.end >= 1);
   assert.ok(dev.committedSamples.every(n => n === 12));
   assert.equal(session.has(FLAG), false);
-  assert.equal(h.eval('repairAllowed'), true);
-  assert.equal(h.eval('powerCycleLocks.size'), 0);
+  assert.equal(h.eval('powerCycle.repairAllowed'), true);
+  assert.equal(h.eval('powerCycle.locks.size'), 0);
 });
 
 test('a Guided run that completes leaves no flag behind', async () => {
@@ -399,7 +399,7 @@ test('a Guided run that completes leaves no flag behind', async () => {
   await h.advance(5000);
   assert.equal(dev.counts.end, 1, 'the wizard committed');
   assert.equal(session.has(FLAG), false);
-  assert.equal(h.eval('repairAllowed'), true);
+  assert.equal(h.eval('powerCycle.repairAllowed'), true);
 });
 
 // Il calibBegin arriva al firmware (sessione aperta) ma la risposta 0x83 non
@@ -554,7 +554,7 @@ test('A → B → A, both leaving a session open: the lock of B does not replace
   await swapTo(h, B);
   assert.equal(h.$('btn-flash').disabled, false, 'B does not inherit the lock of A');
   await stallConnected(h, B);
-  assert.equal(h.eval('powerCycleLocks.size'), 2);
+  assert.equal(h.eval('powerCycle.locks.size'), 2);
   await swapTo(h, A);
   assert.match(h.$('calib-outcome').innerHTML, /Restart the controller before calibrating/);
   await assertBlocked(h, A, 'A');
@@ -594,7 +594,7 @@ test('a reload with the single-slot flag blocks every controller until each one 
   await assertBlocked(h, B, 'B');
   await swapTo(h, A);
   assert.equal(h.$('btn-flash').disabled, false, 'A stays unblocked for this page');
-  assert.equal(h.eval('repairAllowed'), false, 'and still never repairs');
+  assert.equal(h.eval('powerCycle.repairAllowed'), false, 'and still never repairs');
 });
 
 test('an unknown value in the flag blocks, it never unblocks', async () => {
@@ -607,7 +607,7 @@ test('an unknown value in the flag blocks, it never unblocks', async () => {
 
 test('a keyless lock (unreadable serial) applies to every controller, and a restart elsewhere does not clear it', async () => {
   const { h, clock, dev: X } = await stallFirstPass(); // seriale illeggibile
-  assert.equal(h.eval('[...powerCycleLocks.keys()].join()'), '', 'keyless lock');
+  assert.equal(h.eval('[...powerCycle.locks.keys()].join()'), '', 'keyless lock');
   const B = withSerial(realisticFirmware(makeDevice(clock, { seed: 41, drift: DRIFTING })), 'F1111111AAAA');
   await swapTo(h, B);
   assert.equal(h.$('btn-flash').disabled, true, 'B may be X: blocked');

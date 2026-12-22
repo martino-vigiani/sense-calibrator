@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { POWER_OFF_ADVICE } from '../js/ui/outcome.js';
+import { isPageModule, moduleGraph } from './helpers/page-modules.mjs';
 
 const read = p => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const UNHEDGED = [
@@ -19,7 +20,8 @@ const UNHEDGED = [
 
 test('the power-off advice (H10, unverified) is hedged everywhere it is published', () => {
   assert.match(POWER_OFF_ADVICE, /should discard/);
-  for (const file of ['index.html', 'README.md', 'guides/calibrate-dualsense-controller/index.html', 'js/app.js', 'js/ui/outcome.js']) {
+  const page = [...moduleGraph().keys()].filter(isPageModule);
+  for (const file of ['index.html', 'README.md', 'guides/calibrate-dualsense-controller/index.html', ...page, 'js/ui/outcome.js']) {
     const text = read(file);
     for (const re of UNHEDGED) assert.doesNotMatch(text, re, `${file}: ${re}`);
   }

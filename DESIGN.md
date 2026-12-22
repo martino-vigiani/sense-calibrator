@@ -13,7 +13,7 @@ is blue.** Like ballpoint readings on a calibration sheet.
 | `--bg` | `#e8eaeb` | The sheet: page, sections, modal panels |
 | `--surface` | `#ffffff` | Dial faces, result panel, notes, fields. White means "read this" |
 | `--ink`, `--ink-2`, `--ink-3` | `#14171a`, `#3f454a`, `#585e63` | Text, secondary text, labels (all ≥4.5:1 on both grounds) |
-| `--edge` | `#6f7579` | Component edges, guides, ticks (≥3:1). `MID` in `js/app.js` is the same value |
+| `--edge` | `#6f7579` | Component edges, guides, ticks (≥3:1). `MID` in `js/app/stick-dial.js` is the same value |
 | `--line`, `--line-2` | `#d3d7d9`, `#bcc1c4` | Rules inside white, rules on the sheet |
 | `--read` | `#0046b8` | Measured values only |
 | `--stop`, `--caution` | `#b3261e`, `#8a4b00` | A result not to save, a result to check |
@@ -21,7 +21,7 @@ is blue.** Like ballpoint readings on a calibration sheet.
 | `--motion-*`, `--ease-*` | see the file | Motion. Rules in `CLAUDE.md`, Accessibility |
 
 The canvases can't read CSS variables: `INK`, `GRID`, `FACE`, `READ` and `MID`
-in `js/app.js` and `js/game.js` repeat these values.
+in `js/app/stick-dial.js` and `js/game.js` repeat these values.
 
 ## Type
 

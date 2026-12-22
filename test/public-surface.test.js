@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { ENTRY, moduleGraph, pageSource } from './helpers/page-modules.mjs';
 
 const indexPath = new URL('../index.html', import.meta.url);
 const cssPath = new URL('../css/style.css', import.meta.url);
@@ -19,9 +20,18 @@ test('the public search surface stays focused on stick drift calibration', async
   assert.doesNotMatch(heroAndFaq, /sensitivity|gameplay|play test/i);
 });
 
+// Senza preload il browser scopre i moduli un livello di import alla volta.
+test('index.html preloads exactly the static module graph of the page', async () => {
+  const html = await readFile(indexPath, 'utf8');
+  const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(m => m[1]);
+  assert.equal(preloads[0], ENTRY);
+  assert.equal(new Set(preloads).size, preloads.length, 'no module is preloaded twice');
+  assert.deepEqual([...preloads].sort(), [...moduleGraph().keys()].sort());
+});
+
 test('experimental tools are hidden unless preview mode removes the gate', async () => {
   const html = await readFile(indexPath, 'utf8');
-  const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = pageSource();
 
   assert.match(html, /data-tool="sensitivity" data-experimental hidden/);
   assert.match(html, /data-tool="playtest" data-experimental hidden/);
@@ -61,7 +71,7 @@ function zIndexOf(css, selector) {
 
 test('the telemetry notice sits below modals and goes inert while one is open', async () => {
   const css = await readFile(cssPath, 'utf8');
-  const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = pageSource();
 
   assert.equal(zIndexOf(css, '.notice'), 45);
   assert.ok(zIndexOf(css, '.notice') < zIndexOf(css, '.modal'), 'notice must not cover modal buttons');
@@ -133,7 +143,7 @@ test('the hero stays short: one heading, one lede, one hint, no steps strip', as
 
 test('status text is announced through live regions, errors through a separate alert region', async () => {
   const html = await readFile(indexPath, 'utf8');
-  const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = pageSource();
   for (const id of ['quick-msg', 'wizard-msg', 'game-instr', 'range-hint'])
     assert.match(tagOf(html, id), /role="status"/, `#${id} should be a status region`);
   const alerts = tagOf(html, 'alerts');
@@ -151,7 +161,7 @@ test('status text is announced through live regions, errors through a separate a
 
 test('verdict details are visible text, not a title tooltip', async () => {
   const html = await readFile(indexPath, 'utf8');
-  const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = pageSource();
   for (const side of ['l', 'r']) {
     assert.match(html, new RegExp(`id="verdict-${side}" class="verdict hidden"></div>\\s*<p id="verdict-${side}-detail" class="verdict-detail mono">`));
   }
@@ -181,7 +191,7 @@ test('the precision test dialog has a stable name and focuses the result', async
 test('progress bars expose progressbar semantics without animated updates', async () => {
   const html = await readFile(indexPath, 'utf8');
   const css = await readFile(cssPath, 'utf8');
-  const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = pageSource();
   for (const bar of [/<div class="progress"[^>]*><i id="quick-bar">/, /<div class="progress"[^>]*><i id="range-bar">/, /<div id="game-progress"[^>]*>/]) {
     const tag = html.match(bar)?.[0];
     assert.ok(tag, `missing ${bar}`);
@@ -201,7 +211,7 @@ test('progress bars expose progressbar semantics without animated updates', asyn
 test('modals keep the focus: panel fallback, visible-only trap, autofocus on the action', async () => {
   const html = await readFile(indexPath, 'utf8');
   const css = await readFile(cssPath, 'utf8');
-  const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = pageSource();
   const panels = html.match(/<div class="modal-panel[^"]*"[^>]*>/g);
   assert.equal(panels.length, 8);
   for (const panel of panels) assert.match(panel, /tabindex="-1"/);
@@ -224,7 +234,7 @@ test('modals keep the focus: panel fallback, visible-only trap, autofocus on the
 
 test('non-text contrast reaches 3:1 on component edges, dots and dial guides', async () => {
   const css = await readFile(cssPath, 'utf8');
-  const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = pageSource();
   const white = '#ffffff';
   const bg = cssToken(css, 'bg');
   const edge = cssToken(css, 'edge');
@@ -258,7 +268,7 @@ test('the focus ring turns white on dark surfaces', async () => {
 
 test('the dials offer a ×10 center zoom as a pressed-state toggle', async () => {
   const html = await readFile(indexPath, 'utf8');
-  const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  const app = pageSource();
   for (const side of ['l', 'r']) {
     const tag = tagOf(html, `btn-zoom-${side}`);
     assert.match(tag, /type="button"/);
@@ -267,7 +277,7 @@ test('the dials offer a ×10 center zoom as a pressed-state toggle', async () =>
   }
   assert.match(app, /const DIAL_ZOOM = 10;/);
   // L'anello tratteggiato dello zoom è il confine del verdetto, dalla tabella unica.
-  assert.match(app, /import \{[^}]*\bCENTERED_MAX\b[^}]*\} from '\.\/calib\/lattice\.js';/);
+  assert.match(app, /import \{[^}]*\bCENTERED_MAX\b[^}]*\} from '\.\.\/calib\/lattice\.js';/);
   assert.match(app, /\(CENTERED_MAX \/ 100\) \* k/);
 });
 

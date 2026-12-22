@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
 import { buildCalibrationUpload } from '../js/telemetry.js';
 import { VClock } from '../ops/sim/vclock.mjs';
+import { pageSource } from './helpers/page-modules.mjs';
 
 // WS7 sull'app reale (harness DOM-stub, DualSense virtuale, orologio virtuale):
 // il wizard guidato campiona solo con l'angolo raggiunto e gli stick fermi al
@@ -171,7 +172,7 @@ test('N5: two misses at one Guided corner offer a safe stop without calibEnd', a
   assert.equal(h.eval('powerCycleApplies()'), true);
   assert.equal(h.$('btn-flash').disabled, true);
   assert.match(h.$('calib-outcome').innerHTML, /hold PS for 10 s/);
-  assert.equal(h.eval('tabPowerCycleFlag()'), true);
+  assert.equal(h.eval('powerCycle.flagged()'), true);
 });
 
 // Telemetria v2 (27 set–12 ott): 81 Guided su 320 `disconnected`, 33 al passo
@@ -213,7 +214,7 @@ test('a stick stuck near the edge at step 0: the page says why, never offers the
   assert.equal(h.peek().busy, false);
   assert.equal(h.peek().unsaved, false, 'nothing was committed');
   assert.equal(h.eval('powerCycleApplies()'), true);
-  assert.equal(h.eval('tabPowerCycleFlag()'), true);
+  assert.equal(h.eval('powerCycle.flagged()'), true);
   assert.equal(h.$('btn-flash').disabled, true);
   const panel = h.$('calib-outcome').innerHTML;
   assert.match(panel, /Guided calibration stopped/);
@@ -253,7 +254,7 @@ test('F1: a far start sends nothing, takes no power-cycle lock and focuses Close
   assert.equal(h.peek().busy, false);
   assert.equal(h.peek().wizard.phase, 'intro');
   assert.equal(h.eval('powerCycleApplies()'), false);
-  assert.equal(h.eval('tabPowerCycleFlag()'), false, 'no in-flight session flag');
+  assert.equal(h.eval('powerCycle.flagged()'), false, 'no in-flight session flag');
   const msg = h.$('wizard-msg').innerHTML;
   assert.match(msg, /The left stick rests 7\d\.\d% from center: nothing was sent/);
   assert.match(msg, /rarely finishes/);
@@ -306,7 +307,7 @@ test('Q1: Guided inside Quick’s range sends nothing and offers Quick first', a
   assert.equal(A.commandLog.length, sent, 'nothing sent at all');
   assert.equal(h.peek().busy, false);
   assert.equal(h.peek().wizard.phase, 'intro');
-  assert.equal(h.eval('tabPowerCycleFlag()'), false, 'no in-flight session flag');
+  assert.equal(h.eval('powerCycle.flagged()'), false, 'no in-flight session flag');
   const msg = h.$('wizard-msg').innerHTML;
   assert.match(msg, /Quick calibration usually does better from here: nothing was sent/);
   assert.match(msg, /inside Quick’s 15% limit/);
@@ -920,7 +921,7 @@ test('a range lock left by a controller with an unreadable serial applies to eve
 
 test('the device key is a salted hash, never the raw serial', async () => {
   const { h } = await lockThenReplug({ serialA: 'E8475C3A1B2F', serialB: 'E8475C3A1B2F' });
-  const key = h.eval('[...rangeWriteLocks.keys()][0]');
+  const key = h.eval('[...rangeLocks.locks.keys()][0]');
   assert.match(key, /^[0-9a-f]{32}$/);
   assert.equal(h.eval('deviceKey'), key, 'same controller, same key');
   assert.ok(!key.toLowerCase().includes('e8475c3a1b2f'));
@@ -928,7 +929,7 @@ test('the device key is a salted hash, never the raw serial', async () => {
 });
 
 test('no copy presents a reconnect as a way to re-enable Write', async () => {
-  const src = await import('node:fs').then(fs => fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'));
+  const src = pageSource();
   const lockCopy = src.slice(src.indexOf('function rangeLockMessage'), src.indexOf('function blockedByRangeWriteLock'));
   const confirmCopy = src.slice(src.indexOf('The range calibration is incomplete.'), src.indexOf('Finish anyway?'));
   for (const text of [lockCopy, confirmCopy]) {
