@@ -1,55 +1,60 @@
 'use strict';
 
-import { DS5, HID_FILTERS, NV_UNKNOWN_MESSAGE, POISONED_MESSAGE, isOldFirmware, parseBuildDate } from './ds5.js';
-import { initGame } from './game.js';
-import { initSensitivityFinder } from './sensitivity.js';
-import { initPlaytest } from './playtest.js';
-import { uploadCalibrationEvent } from './telemetry.js';
-import {
-  TELEMETRY_SCOPE, buildFlashEvent, buildGuidedEvent, buildLandingEvent, buildQuickEvent, buildRangeEvent, buildRestEvent,
-  buildSaveEvent, flashResultFor, uploadEventV2, validateEventV2,
-} from './telemetry-v2.js';
-import { createCalTimeline } from './telemetry-timeline.js';
-import { createRestNoiseCollector } from './calib/rest-noise.js';
-import { createLandingDetector } from './calib/landing.js';
 import { createContactFaultDetector } from './calib/contact-fault.js';
-import { contactFaultView } from './ui/contact-fault-view.js';
+import { createLandingDetector } from './calib/landing.js';
+import { CENTERED_MAX, formatOffset, GUIDED_ONLY_MIN, WITHIN_ONE_STEP_MAX } from './calib/lattice.js';
 import {
-  DRIFT_MAX_RETRIES, DRIFT_MIN_STABLE, DRIFT_SETTLE_SAMPLES, DRIFT_TEST_MS, DRIFT_WINDOW,
-  analyzeDrift, extractStableSamples, parseSticks, summarizeResult, verdictFor,
+  analyzeDrift, DRIFT_MAX_RETRIES, DRIFT_MIN_STABLE, DRIFT_SETTLE_SAMPLES, DRIFT_TEST_MS, DRIFT_WINDOW,
+  extractStableSamples, parseSticks, summarizeResult, verdictFor,
 } from './calib/measure.js';
-import { MAX_REPORT_GAP_MS, STICK_LSB, measureOffset as measureOffsetFrom, waitForStable as waitForStableFrom } from './calib/sampling.js';
-import { runQuick, stablePassXY } from './calib/quick.js';
-import { QUICK_CATASTROPHIC_PCT, hasLeftXSignature } from './calib/quick-policy.js';
 import { createOpGate } from './calib/ops.js';
-import { CENTERED_MAX, GUIDED_ONLY_MIN, LSB_PCT, WITHIN_ONE_STEP_MAX, formatOffset } from './calib/lattice.js';
+import { hasLeftXSignature, QUICK_CATASTROPHIC_PCT } from './calib/quick-policy.js';
+import { runQuick, stablePassXY } from './calib/quick.js';
 import {
-  driftMessage, flashSummary, guidedFarStartCopy, guidedOutcomeView, guidedQuickZoneCopy, outcomeHtml, outcomeLogLine, powerCycleReminderView, quickOutcomeView,
-  driftRestedInside, quickEntryRoute, quickPreflightCheckRoute, quickPreflightRoute, rangeOutcomeView, rangeRecheckView, rangeStartFailedView,
-  revertAdvice, saveCtaFor, stickTier, unsavedLostView, writeLockFor, LEFT_X_CAPPED_NOTE, LEFT_X_FOUND_NOTE,
-  FIRMWARE_UPDATE_LINE, FIRMWARE_WARNING, firmwareRefusesCalibration,
-} from './ui/outcome.js';
-import { HANDS_OFF_LABELS, createHandsOffMeter, renderHandsOff } from './ui/hands-off.js';
-import { CONNECT_CHECKLIST, connectErrorCopy } from './ui/connect-help.js';
-import { rangeProgress, rangeRequirementsHtml } from './ui/range-progress.js';
-import {
-  WIZARD_DEFAULTS, captureRestReferenceDetailed, checkBefore, cornerProjection, createCornerTracker, farStart, gateWizardSample, restTolerance,
-  wizardComparison,
-} from './calib/wizard-gate.js';
-import { CIRCULARITY_NORMAL, RANGE_DEFAULTS, circularityRms, createRangeTracker, rangeStatus } from './calib/range-coverage.js';
+  CIRCULARITY_NORMAL, circularityRms, createRangeTracker, RANGE_DEFAULTS, rangeStatus,
+} from './calib/range-coverage.js';
 import { rangeCompletion } from './calib/range-diagnostics.js';
+import { createRestNoiseCollector } from './calib/rest-noise.js';
+import { MAX_REPORT_GAP_MS, STICK_LSB } from './calib/sampling.js';
+import {
+  captureRestReferenceDetailed, checkBefore, cornerProjection, createCornerTracker, farStart, gateWizardSample,
+  restTolerance, WIZARD_DEFAULTS, wizardComparison,
+} from './calib/wizard-gate.js';
+import { diagOfferReason, driftBackReason } from './diag/offer.js';
 import {
   createDiagRecorder, diagnosticsContents, diagnosticsJson, uploadDiagnostics, validateDiagnostics,
 } from './diag/recorder.js';
+import { diagChartLabel, diagChartSvg, landingRowsHtml, landingSummaryText, sendSummaryText } from './diag/view.js';
+import { DS5, HID_FILTERS, isOldFirmware, NV_UNKNOWN_MESSAGE, parseBuildDate, POISONED_MESSAGE } from './ds5.js';
+import { initGame } from './game.js';
+import { initPlaytest } from './playtest.js';
+import { initSensitivityFinder } from './sensitivity.js';
+import { createCalTimeline } from './telemetry-timeline.js';
 import {
-  diagChartLabel, diagChartSvg, landingRowsHtml, landingSummaryText, sendSummaryText,
-} from './diag/view.js';
-import { diagOfferReason, driftBackReason } from './diag/offer.js';
+  buildFlashEvent, buildGuidedEvent, buildLandingEvent, buildQuickEvent, buildRangeEvent, buildRestEvent,
+  buildSaveEvent, flashResultFor, TELEMETRY_SCOPE, uploadEventV2, validateEventV2,
+} from './telemetry-v2.js';
+import { uploadCalibrationEvent } from './telemetry.js';
+import { CONNECT_CHECKLIST, connectErrorCopy } from './ui/connect-help.js';
+import { contactFaultView } from './ui/contact-fault-view.js';
+import { createHandsOffMeter, HANDS_OFF_LABELS, renderHandsOff } from './ui/hands-off.js';
+import {
+  driftMessage, driftRestedInside, FIRMWARE_UPDATE_LINE, FIRMWARE_WARNING, firmwareRefusesCalibration, flashSummary,
+  guidedFarStartCopy, guidedOutcomeView, guidedQuickZoneCopy, LEFT_X_CAPPED_NOTE, LEFT_X_FOUND_NOTE, outcomeHtml,
+  outcomeLogLine, powerCycleReminderView, quickEntryRoute, quickOutcomeView, quickPreflightCheckRoute,
+  quickPreflightRoute, rangeOutcomeView, rangeRecheckView, rangeStartFailedView, revertAdvice, saveCtaFor, stickTier,
+  unsavedLostView, writeLockFor,
+} from './ui/outcome.js';
+import { rangeProgress, rangeRequirementsHtml } from './ui/range-progress.js';
+import { dialL, dialR, dialRangeL, dialRangeR, dialWizL, dialWizR, watchDials } from './app/dials.js';
+import { $, esc, log, setLive, sleep, toast } from './app/dom.js';
+import { CALIB_STORE_KEY, storageAvailable, storageRead, storageWrite } from './app/local-store.js';
+import { growBlock, motionMs, reduceMotion } from './app/motion.js';
+import {
+  centerSticks, lastStickReportAt, measureOffset, pageClock, publishSticks, setSticks, sticks, stickSource,
+  waitForStable,
+} from './app/sticks.js';
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LOCAL_PREVIEW_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const EXPERIMENTAL_PREVIEW = LOCAL_PREVIEW_HOSTS.has(location.hostname)
   && new URLSearchParams(location.search).has('preview');
@@ -65,11 +70,7 @@ if (EXPERIMENTAL_PREVIEW) {
 // Soglie e funzioni di misura del drift: js/calib/measure.js (pure, condivise
 // con il simulatore in ops/sim e con i test).
 
-// Calibrazione range: soglie e copertura in js/calib/range-coverage.js.
-const RANGE_BINS = RANGE_DEFAULTS.bins;
-
 let ds5 = null;
-let sticks = { lx: 0, ly: 0, rx: 0, ry: 0 };
 let battery = null;
 let deviceInfo = null;
 let unsaved = false;
@@ -78,299 +79,7 @@ const ops = createOpGate();
 
 /* ============================== log & toast ============================== */
 
-const logEl = $('log');
-function log(msg) {
-  // Locale del browser: l'interfaccia è in inglese, e 'it-IT' era un residuo.
-  const ts = new Date().toLocaleTimeString(undefined, { hour12: false });
-  logEl.textContent += `${ts}  ${msg}\n`;
-  logEl.scrollTop = logEl.scrollHeight;
-}
-
-// `alert: true` per gli errori: il toast visibile resta nella stessa pila, ma
-// il testo va anche nella regione role="alert" (#alerts), annunciata subito;
-// il toast è allora aria-hidden, così lo screen reader non lo legge due volte.
-function toast(msg, ms = 3200, { alert = false } = {}) {
-  const el = document.createElement('div');
-  el.className = 'toast';
-  el.textContent = msg;
-  if (alert) {
-    el.setAttribute('aria-hidden', 'true');
-    $('alerts').textContent = msg;
-  }
-  $('toasts').appendChild(el);
-  setTimeout(() => {
-    if (alert && $('alerts').textContent === msg) $('alerts').textContent = '';
-    el.classList.add('out');
-    setTimeout(() => el.remove(), 350);
-  }, ms);
-}
-
-// Le regioni live (role="status") vanno riscritte solo quando il testo cambia:
-// riassegnare lo stesso testo produce comunque una mutazione, e uno screen
-// reader può rileggerla. Il range lo farebbe ogni 120 ms e la quick a ogni
-// evento di progresso. Il confronto è con il DOM, non con una cache: se altro
-// codice scrive l'elemento, il valore di riferimento resta quello vero. Per
-// l'HTML si serializza il nuovo valore con lo stesso parser del browser, così
-// entità e spazi non producono falsi "cambiato".
-function setLive(el, value, { html = false } = {}) {
-  if (!el) return;
-  if (!html) {
-    if (el.textContent !== value) el.textContent = value;
-    return;
-  }
-  const probe = document.createElement('template');
-  probe.innerHTML = value;
-  const normalized = probe.innerHTML ?? value;
-  if (el.innerHTML !== normalized) el.innerHTML = value;
-}
-
 /* ============================== dial canvas ============================== */
-
-const INK = '#0a0a0a';
-const GRID = '#e4e4e0';
-// Anello di riferimento e punti del reticolo: 3.25:1 su bianco (WCAG 1.4.11),
-// lo stesso valore di --edge in style.css. Il vecchio #c9c9c5 era 1.66:1, ed è
-// proprio l'anello con cui l'utente confronta il punto.
-const MID = '#8f8f8a';
-// Zoom ×10 sul centro: a scala piena 1 LSB (0.784%) è meno di un pixel, e il
-// passo tra "centrato" (0.555%) e "1 passo" (1.240%) non si vede. A ×10 il
-// bordo del quadrante vale il 10% e il reticolo del byte diventa visibile.
-const DIAL_ZOOM = 10;
-const LSB = LSB_PCT / 100; // un passo del byte, in unità normalizzate
-
-class StickDial {
-  constructor(canvas, { traceMode = false, dotRadius = 5 } = {}) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.traceMode = traceMode;
-    this.dotRadius = dotRadius;
-    this.target = null; // {x, y} normalizzato: anello bersaglio per il wizard
-    this.trail = [];
-    // In traceMode i massimi per settore arrivano dal tracker del range
-    // (range-coverage.js), alimentato dagli input report: il quadrante li
-    // disegna soltanto.
-    this.bins = new Array(RANGE_BINS).fill(0);
-    this.x = 0;
-    this.y = 0;
-    this.size = canvas.width; // dimensione logica dal markup, letta una volta sola
-    this.dpr = 0;
-    this.applyDpr();
-  }
-
-  // Rialloca il backing store al devicePixelRatio corrente. Va richiamata
-  // quando il DPR cambia (finestra spostata su un monitor con densità diversa,
-  // zoom del browser): senza, il canvas resta scalato per il vecchio DPR e i
-  // quadranti restano sfocati fino a un reload.
-  applyDpr() {
-    const dpr = window.devicePixelRatio || 1;
-    if (dpr === this.dpr) return false;
-    this.dpr = dpr;
-    // assegnare width/height azzera lo stato del contesto, trasformazione inclusa
-    this.canvas.width = this.size * dpr;
-    this.canvas.height = this.size * dpr;
-    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.ctx.scale(dpr, dpr);
-    return true;
-  }
-
-  push(x, y) {
-    this.x = x;
-    this.y = y;
-    if (!this.traceMode) {
-      this.trail.push({ x, y });
-      if (this.trail.length > 36) this.trail.shift();
-    }
-  }
-
-  draw() {
-    const { ctx, size } = this;
-    const c = size / 2;
-    const R = size / 2 - 14;
-    ctx.clearRect(0, 0, size, size);
-    if (this.zoom > 1) { this.drawZoomed(c, R); return; }
-
-    // griglia
-    ctx.strokeStyle = GRID;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.stroke();
-    ctx.beginPath(); ctx.arc(c, c, R / 2, 0, 2 * Math.PI); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(c - R, c); ctx.lineTo(c + R, c);
-    ctx.moveTo(c, c - R); ctx.lineTo(c, c + R);
-    ctx.stroke();
-
-    // anello deadzone 5% di riferimento
-    ctx.strokeStyle = MID;
-    ctx.setLineDash([3, 4]);
-    ctx.beginPath(); ctx.arc(c, c, R * 0.05 + 3, 0, 2 * Math.PI); ctx.stroke();
-    ctx.setLineDash([]);
-
-    if (this.traceMode) {
-      // poligono dei massimi raggiunti
-      ctx.beginPath();
-      for (let i = 0; i < RANGE_BINS; i++) {
-        const ang = (i + 0.5) / RANGE_BINS * 2 * Math.PI - Math.PI;
-        const r = Math.min(this.bins[i], 1.05) * R;
-        const px = c + Math.cos(ang) * r;
-        const py = c + Math.sin(ang) * r;
-        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(10,10,10,0.08)';
-      ctx.fill();
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      // I settori corti del Range restano distinguibili anche senza colore:
-      // archi tratteggiati sul bordo, alla stessa soglia del tracker. Nel
-      // controllo dopo rangeEnd non c'è una checklist di calibrazione.
-      if (this.shortBins?.length) {
-        ctx.strokeStyle = '#8a4b00';
-        ctx.lineWidth = 3;
-        ctx.setLineDash([3, 3]);
-        for (const bin of this.shortBins) {
-          const from = bin / RANGE_BINS * 2 * Math.PI - Math.PI;
-          ctx.beginPath();
-          ctx.arc(c, c, R, from + 0.01, from + 2 * Math.PI / RANGE_BINS - 0.01);
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }
-    } else {
-      // scia
-      for (let i = 1; i < this.trail.length; i++) {
-        const a = this.trail[i - 1];
-        const b = this.trail[i];
-        ctx.strokeStyle = `rgba(10,10,10,${(i / this.trail.length) * 0.35})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(c + a.x * R, c + a.y * R);
-        ctx.lineTo(c + b.x * R, c + b.y * R);
-        ctx.stroke();
-      }
-    }
-
-    // anello bersaglio (wizard)
-    if (this.target) {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.arc(c + this.target.x * R, c + this.target.y * R, this.dotRadius + 6, 0, 2 * Math.PI);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    // punto corrente
-    ctx.fillStyle = INK;
-    ctx.beginPath();
-    ctx.arc(c + this.x * R, c + this.y * R, this.dotRadius, 0, 2 * Math.PI);
-    ctx.fill();
-  }
-
-  // Vista ×10 (solo quadranti principali): bordo = 10% di offset, anello
-  // tratteggiato = CENTERED_MAX (il confine del verdetto "Centered"), punti =
-  // i valori che il byte può davvero assumere vicino al centro. Il punto a
-  // riposo cade su uno dei quattro punti interni (0.555%) o su un gradino
-  // fuori dall'anello (1.240%): è la quantizzazione che il numero nasconde.
-  drawZoomed(c, R) {
-    const { ctx } = this;
-    const k = DIAL_ZOOM * R; // px per unità normalizzata
-    ctx.strokeStyle = GRID;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.stroke();
-    ctx.beginPath(); ctx.arc(c, c, R / 2, 0, 2 * Math.PI); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(c - R, c); ctx.lineTo(c + R, c);
-    ctx.moveTo(c, c - R); ctx.lineTo(c, c + R);
-    ctx.stroke();
-
-    ctx.fillStyle = MID;
-    for (let i = -4; i < 4; i++) {
-      for (let j = -4; j < 4; j++) {
-        ctx.beginPath();
-        ctx.arc(c + (i + 0.5) * LSB * k, c + (j + 0.5) * LSB * k, 1.3, 0, 2 * Math.PI);
-        ctx.fill();
-      }
-    }
-    ctx.strokeStyle = MID;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.arc(c, c, (CENTERED_MAX / 100) * k, 0, 2 * Math.PI); ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Fuori scala il punto resta sul bordo, nella sua direzione: si vede da
-    // che parte è, non dove. La scia è ritagliata al cerchio.
-    const clampToRim = (x, y) => {
-      const r = Math.hypot(x, y) * DIAL_ZOOM;
-      const f = r > 1 ? 1 / r : 1;
-      return [c + x * k * f, c + y * k * f];
-    };
-    ctx.save();
-    ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.clip();
-    for (let i = 1; i < this.trail.length; i++) {
-      const a = this.trail[i - 1];
-      const b = this.trail[i];
-      ctx.strokeStyle = `rgba(10,10,10,${(i / this.trail.length) * 0.35})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(c + a.x * k, c + a.y * k);
-      ctx.lineTo(c + b.x * k, c + b.y * k);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    const [px, py] = clampToRim(this.x, this.y);
-    ctx.fillStyle = INK;
-    ctx.beginPath();
-    ctx.arc(px, py, this.dotRadius, 0, 2 * Math.PI);
-    ctx.fill();
-
-    ctx.fillStyle = INK;
-    ctx.font = '600 10px ui-monospace, Menlo, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText('×10 · edge 10%', c + R, 10);
-    ctx.textAlign = 'start';
-  }
-}
-
-const dialL = new StickDial($('dial-l'));
-const dialR = new StickDial($('dial-r'));
-const dialRangeL = new StickDial($('dial-range-l'), { traceMode: true });
-const dialRangeR = new StickDial($('dial-range-r'), { traceMode: true });
-const dialWizL = new StickDial($('dial-wiz-l'), { dotRadius: 4 });
-const dialWizR = new StickDial($('dial-wiz-r'), { dotRadius: 4 });
-const allDials = [dialL, dialR, dialRangeL, dialRangeR, dialWizL, dialWizR];
-
-// Zoom ×10, per quadrante: è solo disegno, non tocca misure né verdetti.
-for (const [side, dial, name] of [['l', dialL, 'Left'], ['r', dialR, 'Right']]) {
-  const btn = $(`btn-zoom-${side}`);
-  const canvas = $(`dial-${side}`);
-  btn.addEventListener('click', () => {
-    const on = btn.getAttribute('aria-pressed') !== 'true';
-    dial.zoom = on ? DIAL_ZOOM : 1;
-    btn.setAttribute('aria-pressed', String(on));
-    canvas.setAttribute('aria-label', on
-      ? `${name} stick position, center zoomed ×10: edge 10%, dashed ring ${CENTERED_MAX}%`
-      : `${name} stick position`);
-  });
-}
-
-// Il DPR non ha un evento dedicato: si osserva con una media query costruita
-// sul valore corrente, che scatta appena quel valore smette di essere vero.
-// Va riarmata a ogni cambio, perché la query è legata al DPR di allora.
-let dprQuery = null;
-function watchDpr() {
-  dprQuery?.removeEventListener('change', onDprChange);
-  dprQuery = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
-  dprQuery.addEventListener('change', onDprChange);
-}
-function onDprChange() {
-  // applyDpr azzera il canvas: i quadranti attivi si ridisegnano al frame
-  // successivo, gli altri quando il loro modale torna visibile.
-  for (const d of allDials) d.applyDpr();
-  watchDpr();
-}
-watchDpr();
 
 /* ============================== render loop ============================== */
 
@@ -412,6 +121,7 @@ function frame(ts) {
   }
   requestAnimationFrame(frame);
 }
+watchDials();
 requestAnimationFrame(frame);
 
 /* ============================== connessione ============================== */
@@ -886,7 +596,7 @@ function teardown(message = null) {
   // Stato per dispositivo: niente deve sopravvivere al controller che l'ha
   // prodotto (i quadranti disegnavano l'ultima posizione, il verdetto drift
   // del vecchio controller veniva confrontato col nuovo).
-  sticks = { lx: 0, ly: 0, rx: 0, ry: 0 };
+  centerSticks();
   wizard = null;
   quickPreflightBlocked = false;
   lastDriftResult = null;
@@ -934,48 +644,12 @@ async function disconnect() {
 
 let lastBattery = 0;
 
-// Chi attende campioni stick (waitForStable) viene notificato dagli input
-// report HID: continuano ad arrivare anche quando i timer della pagina sono
-// throttlati (finestra in background durante la calibrazione).
-const stickListeners = new Set();
-let lastStickReportAt = null;
-function notifyStickSample() {
-  for (const fn of stickListeners) fn();
-}
-
-// Sorgente e orologio per js/calib: gli stessi input report e timer di sempre,
-// passati come dipendenze così che il simulatore possa sostituirli.
-const stickSource = {
-  subscribe(fn) {
-    stickListeners.add(fn);
-    return () => { stickListeners.delete(fn); };
-  },
-  get sticks() { return sticks; },
-  get reportTime() { return lastStickReportAt; },
-  now: () => performance.now(),
-};
-// Arrow function, non i riferimenti nudi: `window.setTimeout` chiamato come
-// metodo di un altro oggetto lancia "Illegal invocation".
-const pageClock = {
-  sleep,
-  setTimeout: (fn, ms) => setTimeout(fn, ms),
-  clearTimeout: id => clearTimeout(id),
-};
-const waitForStable = options => waitForStableFrom(stickSource, pageClock, options);
-const measureOffset = (ms, options) => measureOffsetFrom(stickSource, pageClock, ms, options);
-
 function onInputReport(event) {
   const parsed = parseSticks(event.reportId, event.data);
   if (!parsed) return;
   const d = event.data;
   const handledAt = performance.now();
-  // Il timestamp dell'evento risale al report, non al momento in cui il main
-  // thread riesce a gestirlo. Rifiutiamo formati epoch o valori impossibili.
-  const eventAt = event.timeStamp;
-  lastStickReportAt = Number.isFinite(eventAt) && eventAt > 0
-    && eventAt <= handledAt + 50 && eventAt >= handledAt - 60_000 ? eventAt : handledAt;
-  sticks = parsed;
-  notifyStickSample();
+  publishSticks(parsed, handledAt, event.timeStamp);
   if (diag.active) feedDiag();
   playtest?.feedSample(sticks, performance.now());
 
@@ -1577,58 +1251,6 @@ function clearOutcome() {
 
 /* --------- movimento dei blocchi nel flusso --------- */
 
-// Durate e curve stanno in css/style.css (:root, --motion-*/--ease-*): qui
-// si leggono, così la scala resta una sola.
-function motionToken(name, fallback) {
-  if (typeof getComputedStyle !== 'function') return fallback;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-}
-function motionMs(name, fallback) {
-  const value = motionToken(name, '');
-  const n = parseFloat(value);
-  if (!Number.isFinite(n)) return fallback;
-  return /ms$/.test(value) ? n : n * 1000;
-}
-
-// Con un modale aperto o in chiusura la pagina sotto è coperta: quello che
-// cambia lì è già al suo posto quando lo scrim svanisce, e animarlo sarebbe
-// un secondo movimento sotto il primo.
-function pageCovered() {
-  return [...document.querySelectorAll('.modal')].some(m => !m.classList.contains('hidden'));
-}
-
-// Il pannello dell'esito apre il suo spazio invece di spingere giù la pagina
-// di colpo, e un nuovo esito al posto di uno vecchio cambia altezza senza
-// salti, con il contenuto nuovo in dissolvenza. WAAPI e non @starting-style:
-// chi chiama misura la geometria finale per lo scroll prima che parta.
-// Reduced motion: solo la dissolvenza.
-function growBlock(el, fromHeight) {
-  if (typeof el.animate !== 'function' || typeof getComputedStyle !== 'function' || pageCovered()) return;
-  const fade = { duration: motionMs('--motion-base', 240), easing: motionToken('--ease-out', 'ease-out') };
-  const content = [...el.children];
-  // Dentro una vista ancora nascosta (esito mostrato durante la connessione)
-  // non c'è niente da aprire: entra con la vista.
-  if (!el.offsetHeight) return;
-  if (reduceMotion.matches) {
-    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motionMs('--motion-fast', 160), easing: 'ease' });
-    return;
-  }
-  const to = el.offsetHeight;
-  const layout = { duration: motionMs('--motion-layout', 280), easing: motionToken('--ease-layout', 'ease-out') };
-  if (fromHeight <= 0) {
-    const cs = getComputedStyle(el);
-    el.animate([
-      { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginBottom: '0px', opacity: 0 },
-      { height: `${to}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginBottom: cs.marginBottom, opacity: 1 },
-    ], layout);
-  } else if (fromHeight !== to) {
-    el.animate([{ height: `${fromHeight}px` }, { height: `${to}px` }], layout);
-  }
-  const shift = motionToken('--motion-shift', '8px');
-  for (const child of content)
-    child.animate([{ opacity: 0, transform: `translateY(calc(${shift} / 2))` }, { opacity: 1, transform: 'none' }], fade);
-}
-
 function runOutcomeAction(action) {
   if (action === 'guided') $('btn-wizard').click();
   else if (action === 'range') $('btn-range').click();
@@ -2135,60 +1757,9 @@ function cancelQuickCalibration() {
 // localStorage sempre. L'upload è attivo di default: i dati sono anonimi per
 // costruzione (mai seriale, ID, IP o fingerprint) e servono ad addestrare
 // miglioramenti data-driven dell'algoritmo. '0' esplicito = opt-out persistito.
-const CALIB_STORE_KEY      = 'sense-calib-sessions';
 const TELEMETRY_CONSENT_KEY = 'sense-telemetry-consent';
 const TELEMETRY_NOTICE_KEY = 'sense-telemetry-notice';
 
-// Solo un SecurityError (storage negato dal browser) spegne lo storage per la
-// pagina. Prima lo spegneva qualunque eccezione, anche la quota piena: da lì
-// `telemetryEnabled()` tornava false e chi aveva scelto di condividere smetteva
-// in silenzio, con la casella del consenso ancora spuntata.
-let storageAvailable = true;
-const STORE_TRIM_ON_QUOTA = 50;
-const isSecurityError = error => error?.name === 'SecurityError';
-const isQuotaError = error => error?.name === 'QuotaExceededError'
-  || error?.name === 'NS_ERROR_DOM_QUOTA_REACHED' || error?.code === 22 || error?.code === 1014;
-
-function storageRead(key, fallback = null) {
-  if (!storageAvailable) return fallback;
-  try { return localStorage.getItem(key) ?? fallback; }
-  catch (error) {
-    if (isSecurityError(error)) storageAvailable = false;
-    return fallback;
-  }
-}
-
-// Ultime STORE_TRIM_ON_QUOTA sessioni locali, o un array vuoto se il valore
-// salvato non è un array leggibile.
-function trimmedSessions(json) {
-  try {
-    const arr = JSON.parse(json ?? '[]');
-    return JSON.stringify(Array.isArray(arr) ? arr.slice(-STORE_TRIM_ON_QUOTA) : []);
-  } catch { return '[]'; }
-}
-
-function storageWrite(key, value) {
-  if (!storageAvailable) return false;
-  try { localStorage.setItem(key, value); return true; }
-  catch (error) {
-    if (isSecurityError(error)) { storageAvailable = false; return false; }
-    if (!isQuotaError(error)) return false;
-  }
-  // Quota piena: si sacrifica lo storico locale delle sessioni (la voce più
-  // grande), mai il consenso, e si riprova una volta.
-  try {
-    if (key === CALIB_STORE_KEY) {
-      localStorage.setItem(key, trimmedSessions(value));
-    } else {
-      localStorage.setItem(CALIB_STORE_KEY, trimmedSessions(localStorage.getItem(CALIB_STORE_KEY)));
-      localStorage.setItem(key, value);
-    }
-    return true;
-  } catch (error) {
-    if (isSecurityError(error)) storageAvailable = false;
-    return false;
-  }
-}
 const telemetryEnabled = () => {
   const value = storageRead(TELEMETRY_CONSENT_KEY);
   return storageAvailable && value !== '0';
@@ -4148,7 +3719,6 @@ function finishRangeCheck() {
 // ora è simmetrica ma più corta (l'utente ha già deciso), e `display:none`
 // arriva solo a animazione finita. Uguale a --motion-fast in css/style.css.
 const MODAL_CLOSE_MS = 160;
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const closeTimers = new Map();
 const modalReturnFocus = new Map();
 
@@ -5113,7 +4683,7 @@ function autoConnectFailed(error) {
 boot();
 
 // Hook di sviluppo: simula la posizione degli stick senza controller.
-window.__senseSimulate = (lx, ly, rx, ry) => { sticks = { lx, ly, rx, ry }; notifyStickSample(); };
+window.__senseSimulate = (lx, ly, rx, ry) => { setSticks({ lx, ly, rx, ry }); };
 window.__senseExtractStable = extractStableSamples;
 window.__senseWaitForStable = waitForStable;
 // Storico locale delle calibrazioni (telemetria per futura calibrazione ML).

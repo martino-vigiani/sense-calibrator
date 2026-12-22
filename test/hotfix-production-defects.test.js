@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { runQuick } from '../js/calib/quick.js';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
 import { VClock } from '../ops/sim/vclock.mjs';
