@@ -6,7 +6,7 @@
 set -euo pipefail
 
 REMOTE_USER="martino"
-REMOTE_HOST="91.99.217.255"
+REMOTE_HOST="85.190.127.14"
 REMOTE_DIR="/var/lib/calib-telemetry"
 LOCAL_DIR="$(dirname "$0")/../data/telemetry"
 
