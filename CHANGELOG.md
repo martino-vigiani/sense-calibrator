@@ -2,6 +2,52 @@
 
 Notable changes to Sense Calibrator. Dates are ISO 8601.
 
+## 2026-12-19
+
+App build 20261219.
+
+### Guided only for large offsets
+
+From telemetry v2 (build 20261019, 19 October to 19 December 2026): from a start between 1.25% and 15%, Quick ended within one step in 83% of 1,581 attempts and Guided in 29% of 463, and 127 of those Guided runs left a calibration session open. This is observed data, not an experiment.
+
+- Guided started on a stick between one step and 15% off center now sends nothing and offers **Run Quick instead** first, with **Try Guided anyway** as the other choice.
+- Below 15%, no result view suggests Guided any more. The drift advice, the Guided card and the calibration guide say it is for 15% or more.
+- After **Try anyway** from a far start, a dead **Close** button no longer stays visible while the session is open.
+
+### Diagnostic recording starts by itself
+
+- Recording now starts when a controller connects, stays in the tab and starts over every 30 minutes. Nothing is sent. **Stop recording** turns it off for the visit.
+- After a result worth a look, the page asks once per visit whether to send it. **Review and send** opens the same confirmation as the panel.
+- **Don't share** and **No thanks** are now quiet links, and the telemetry notice no longer preselects an answer.
+
+### Home page and guides
+
+- The home page has one plain heading, two before/after dials and the published rates (79% fully centered, 87% within one step, from 3,263 shared results).
+- Hero, FAQ and action copy use plainer words. The comparison guide leads with what Sense Calibrator does and no longer quotes GitHub star counts.
+- Fewer looping animations, shorter entrances, and FAQ answers that open smoothly. Reduced-motion users see them open instantly.
+
+## 2026-10-19
+
+App build 20261019.
+
+- **One Quick pass for a controller whose left stick keeps landing left of center.** After a verified pass shows this pattern, later Quick runs on that controller, in the same page, do a single pass and say why. It is kept in memory only. A rule to stop inside the run was tried in the simulator and left off: replaying real data, it prevented no severe result.
+- **Firmware hint for BDM-050 on 0x010F0000.** In telemetry v2 (29 September to 16 October), none of 21 calibration starts on this board and firmware were accepted. The page now says so on connect and after a failed start, and explains how to update. It blocks nothing and sends no command.
+- **Calibrate now no longer stays disabled** after an interrupted Quick run.
+
+## 2026-10-18
+
+- Added a research procedure and probe for the BDM-040 left-stick capture error (`docs/hw-probe-bdm040.md`, `ops/hw-probe/`), plus a matching simulator scenario. It runs only on localhost with a spare controller, is not part of the public page and has not been run on hardware.
+
+## 2026-10-16
+
+No app build bump: this release's telemetry can't be told apart from build 20261013.
+
+- **The drift test can report an unstable stick contact**: an axis that jumps between two readings on its own while the other stays still. It shows what it measured, a deadzone value and the options. Calibration can't fix this. The pattern came from a real DualSense, and the panel was checked on that controller.
+- **Quick no longer fails to start when two reports share a timestamp.** A fresh drift test past 15% or at the edge puts Guided (or Range) first, as do two blocked starts in a row.
+- **Guided asks before starting from 50% or more off center.** From there it rarely finishes and can leave a session open.
+- A Range start refused after a manual power-off now says the controller probably did not turn off fully. No rest data is collected while the page is waiting for a restart.
+- New page title and heading, a rewritten drift fix guide, FAQ on the comparison guide, a 404 page and a lighter social card.
+
 ## 2026-10-13
 
 ### Range recheck
@@ -87,6 +133,13 @@ From telemetry v2, 27 September to 12 October: 215 Range calibrations, of which 
 - **The hint names a stick that hasn't moved.** Some ranges were abandoned or finished with one stick still at zero coverage.
 - **The Write lock text for a range with an unknown result** no longer says "had already closed" when the range failed, was interrupted or never started. The six `range-already-closed` save reasons in the data all came from such ranges; none came from a real code 3. The v2 code is unchanged.
 - **The v2 diagnostics report splits Range `error` events into `start`, `interrupted` and `close`, using fields that already exist.** It also counts incomplete ranges where only rotation was missing. On the real data this gives 9 failed starts, 19 sessions left open by closing the page or unplugging, and 0 failed closes.
+
+## 2026-10-05
+
+- **New guide: PS5 stick drift fix, calibration or repair**, linked from the home page.
+- Result and precision test wording no longer names wear as the cause of a noisy signal. It asks you to retest and says the test can't tell why. The precision test's second score is now called **Stability** instead of Hardware.
+- Connecting is clearer: an empty device chooser shows what to check, copying the link on a phone has a fallback, and keyboard focus moves to the drift test.
+- Development folders are excluded from the published site.
 
 ## 2026-10-01
 

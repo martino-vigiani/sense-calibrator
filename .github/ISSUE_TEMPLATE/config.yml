@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Open the tool
+    url: https://martino-vigiani.github.io/sense-calibrator/
+    about: Test a DualSense in desktop Chrome or Edge, over USB.
+  - name: Stick still drifting?
+    url: https://martino-vigiani.github.io/sense-calibrator/guides/ps5-stick-drift-fix/
+    about: When calibration can help, and when the stick needs a repair.

@@ -1,0 +1,26 @@
+name: Suggestion
+description: Propose a change to the tool, the guides or the code
+title: "Suggestion: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Say who runs into it and when.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What do you propose?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What have you observed?
+      description: Measurements, a protocol reference or a controller you can test with. Remove serial numbers and other device identifiers.
+    validations:
+      required: false
