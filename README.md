@@ -73,7 +73,8 @@ A Quick calibration runs up to four passes of 12 samples each. A pass that canno
 | --- | --- |
 | [`js/ds5.js`](js/ds5.js) | DualSense HID protocol, no DOM |
 | [`js/calib/`](js/calib) | Measurement and calibration logic, no DOM and no direct HID access |
-| [`js/ui/`](js/ui), [`js/app.js`](js/app.js) | Result rules and page wiring |
+| [`js/ui/`](js/ui) | Result rules and messages, no DOM |
+| [`js/app/`](js/app), [`js/app.js`](js/app.js) | The page, one module per flow, and its wiring. See [the architecture](docs/ARCHITECTURE.md) |
 | [`js/diag/`](js/diag) | Diagnostic recording |
 | [`ops/sim/`](ops/sim) | Headless simulator with a virtual DualSense |
 | [`server/calib-telemetry/`](server/calib-telemetry) | The telemetry service |

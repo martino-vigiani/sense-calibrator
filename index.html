@@ -329,7 +329,7 @@
           <tr><th scope="row"><i class="mark mark-ok" aria-hidden="true"></i>Centered</th><td>below 1.2%</td><td>Nothing left to fix: 0.6% is the closest to center the controller can report.</td></tr>
           <tr><th scope="row"><i class="mark mark-ok" aria-hidden="true"></i>Within 1 step</th><td>up to 1.25%</td><td>Fine to use as it is.</td></tr>
           <tr><th scope="row"><i class="mark mark-mild" aria-hidden="true"></i>Mild drift</th><td>below 3.5%</td><td>Quick calibration.</td></tr>
-          <tr><th scope="row"><i class="mark mark-bad" aria-hidden="true"></i>Marked drift</th><td>below 15%</td><td>Quick calibration. If it doesn’t get there, run it again.</td></tr>
+          <tr><th scope="row"><i class="mark mark-bad" aria-hidden="true"></i>Marked drift</th><td>below 15%</td><td>Quick calibration. If it doesn’t get there, try once more; repeating it further rarely helps.</td></tr>
           <tr><th scope="row"><i class="mark mark-bad" aria-hidden="true"></i>Severe drift</th><td>15% or more</td><td>Guided calibration: Quick only starts within 15%.</td></tr>
         </tbody>
       </table>
@@ -487,7 +487,7 @@
         <div class="readout">
           <span>LX <b id="ro-lx">+0.000</b></span>
           <span>LY <b id="ro-ly">+0.000</b></span>
-          <span>offset <b id="ro-lo">0.0%</b></span>
+          <span>offset now <b id="ro-lo">0.0%</b></span>
         </div>
         <div id="verdict-l" class="verdict hidden"></div>
         <p id="verdict-l-detail" class="verdict-detail mono"></p>
@@ -501,7 +501,7 @@
         <div class="readout">
           <span>RX <b id="ro-rx">+0.000</b></span>
           <span>RY <b id="ro-ry">+0.000</b></span>
-          <span>offset <b id="ro-ro">0.0%</b></span>
+          <span>offset now <b id="ro-ro">0.0%</b></span>
         </div>
         <div id="verdict-r" class="verdict hidden"></div>
         <p id="verdict-r-detail" class="verdict-detail mono"></p>

@@ -134,15 +134,15 @@ is not a diagnosis of wear: telemetry never says what state the hardware was in.
 
 Nothing to change in `quick.js`, `ds5.js`, the guards, the Write locks or the telemetry contract.
 
-1. In `js/app.js`, next to `landingDetector`: a **separate** detector and
+1. In `js/app/observers.js`, next to `landingDetector`: a **separate** detector and
    `createRestPointAdvisor({ enabled: REST_POINT_SHADOW })`. The existing detector depends on the
    sharing choice; this one is local and must not.
-2. In `onInputReport`, feed the detector with the report time only when a controller is connected
+2. Where the input reports are routed (`js/app/input-router.js`), feed the detector with the report time only when a controller is connected
    and nothing is running (`ops.busy`, flash, wizard, range), as `feedLandings` does, and `push`
    every landing. While something runs, `reset()` the detector.
 3. Call the advisor's `reset()` in `setUnsaved(true)` (every commit changes the frame), `adopt`,
    `teardown` and after a Restart.
-4. In `quickCalibrate`, before `beginOp`, read `status('left')` and `status('right')`.
+4. In `quickCalibrate` (`js/app/quick-flow.js`), before `beginOp`, read `status('left')` and `status('right')`.
    - Shadow: store them in the local event only. No text, no behavior.
    - Visible step: when a stick says `collect`, one line in the Quick modal: "Flick the left stick
      and let it go". The Calibrate button stays enabled. `ready` and `abstain` say nothing.

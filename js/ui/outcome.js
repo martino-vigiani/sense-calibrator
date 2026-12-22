@@ -228,7 +228,7 @@ const TIER_WORDS = {
   },
   marked: {
     headline: 'Marked drift',
-    advice: `Start with Quick calibration (${FIX_RATE_WORDS} sessions end fully centered). If it doesn’t get there, run it again: Guided is for sticks that rest ${GUIDED_ONLY_MIN}% or more off-center.`,
+    advice: `Start with Quick calibration (${FIX_RATE_WORDS} sessions end fully centered). If it doesn’t get there, try once more; repeating it further rarely helps. Guided is for sticks that rest ${GUIDED_ONLY_MIN}% or more off-center.`,
   },
   'guided-only': {
     headline: 'Severe offset',
@@ -796,8 +796,8 @@ export function firmwareRefusesCalibration({ board = null, fw = null } = {}) {
 }
 const FIRMWARE_UPDATE_HOW = 'on a PS5: Settings → Accessories → Controllers → Wireless Controller Device Software; on Windows: Sony’s “Firmware updater for DualSense wireless controller”';
 // Avviso alla connessione (#fw-warning) e riga nei pannelli di un avvio fallito.
-export const FIRMWARE_WARNING = `In our data so far, calibration has not worked on this board with this firmware. Update the controller firmware first (${FIRMWARE_UPDATE_HOW}), then reconnect. You can still try calibrating.`;
-export const FIRMWARE_UPDATE_LINE = `In our data so far, calibration hasn’t started on this board with this firmware: update the controller firmware (${FIRMWARE_UPDATE_HOW}), then reconnect.`;
+export const FIRMWARE_WARNING = `In our data so far, calibration has almost never worked on this board with this firmware. Update the controller firmware first (${FIRMWARE_UPDATE_HOW}), then reconnect. You can still try calibrating.`;
+export const FIRMWARE_UPDATE_LINE = `In our data so far, calibration has almost never started on this board with this firmware: update the controller firmware (${FIRMWARE_UPDATE_HOW}), then reconnect.`;
 
 // rangeBegin inviato ma non accettato (codice di rifiuto, risposta incoerente
 // o persa dopo l'invio). Telemetria v2 27/9–12/10: 9 range 'error' su 28 erano
