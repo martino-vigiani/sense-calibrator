@@ -232,7 +232,7 @@ test('non-text contrast reaches 3:1 on component edges, dots and dial guides', a
   assert.ok(contrast(edge, bg) >= 3, `--edge on --bg: ${contrast(edge, bg).toFixed(2)}`);
   // Il canvas non legge le variabili CSS: MID deve essere lo stesso valore.
   const mid = app.match(/const MID = '(#[0-9a-f]{6})'/i)?.[1];
-  assert.equal(mid.toLowerCase(), '#8f8f8a');
+  assert.equal(mid.toLowerCase(), '#6f7579');
   assert.equal(mid.toLowerCase(), edge.toLowerCase());
   assert.match(ruleBody(css, '.btn-secondary'), /border-color:\s*var\(--edge\)/);
   assert.match(ruleBody(css, '.wizard-dots i'), /box-shadow:\s*inset 0 0 0 1\.5px var\(--edge\)/);
@@ -291,8 +291,52 @@ test('the home proof figure shows the published rate and a lattice-true example'
   // Dimensioni e colori anche negli attributi: con un CSS vecchio in cache
   // (Pages lo tiene ~10 min) la figura resta piccola e leggibile.
   assert.equal((figure.match(/<svg [^>]*width="152" height="152"/g) ?? []).length, 2);
-  // Le SVG sono decorative: la lettura è il testo visibile accanto.
-  assert.equal((figure.match(/<svg [^>]*aria-hidden="true"/g) ?? []).length, 2);
+  // Le SVG (due quadranti e la fila di 100 tacche) sono decorative: la lettura
+  // è il testo visibile accanto.
+  assert.equal((figure.match(/<svg /g) ?? []).length, 3);
+  assert.equal((figure.match(/<svg [^>]*aria-hidden="true"/g) ?? []).length, 3);
   // Nessuna promessa: dice che uno stick consumato può tornare a derivare.
   assert.match(figure, /worn stick can drift back/);
+});
+
+test('the hundred ticks under the home dials follow FIX_RATE', async () => {
+  const html = await readFile(indexPath, 'utf8');
+  const { FIX_RATE } = await import('../js/ui/outcome.js');
+  // Una tacca ogni 10 unità; ogni tratto comincia a 3 + 10 × tacche precedenti.
+  const count = (cls) => {
+    const [, from, to] = html.match(new RegExp(`class="${cls}" d="M(\\d+) \\d+H(\\d+)"`));
+    return { start: (from - 3) / 10, ticks: (to - from) / 10 };
+  };
+  const centered = Math.round(FIX_RATE.centered * 100);
+  const within = Math.round(FIX_RATE.withinOneStep * 100);
+  assert.match(html, /class="proof-scale"[^>]*stroke-dasharray="4 6"/);
+  assert.deepEqual(count('scale-centered'), { start: 0, ticks: centered });
+  assert.deepEqual(count('scale-step'), { start: centered, ticks: within - centered });
+  assert.deepEqual(count('scale-rest'), { start: within, ticks: 100 - within });
+});
+
+test('the reading scale on the home page matches GRID_TABLE', async () => {
+  const html = await readFile(indexPath, 'utf8');
+  const css = await readFile(cssPath, 'utf8');
+  const { GRID_TABLE, LSB_PCT } = await import('../js/calib/lattice.js');
+  const section = html.match(/<section class="scale"[\s\S]*?<\/section>/)[0];
+  const rows = [...section.matchAll(/<\/i>([^<]+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td>/g)];
+  const last = GRID_TABLE.length - 1;
+  assert.deepEqual(rows.map((r) => r[1]), GRID_TABLE.map((t) => t.badge));
+  assert.deepEqual(rows.map((r) => r[2]), GRID_TABLE.map((t, i) => (i === last
+    ? `${GRID_TABLE[i - 1].max}% or more`
+    : `${t.inclusive ? 'up to' : 'below'} ${t.max}%`)));
+  // L'azione scritta è quella che il test drift consiglia per quella fascia.
+  const action = { quick: /^Quick/, 'quick-then-guided': /^Quick/, guided: /^Guided/ };
+  rows.forEach((r, i) => {
+    const key = GRID_TABLE[i].recommendation;
+    if (key) assert.match(r[3], action[key]);
+    else assert.doesNotMatch(r[3], /Quick|Guided/);
+  });
+  // Righello lineare 0–20%: 5% di larghezza per punto.
+  for (const max of [GRID_TABLE[1].max, GRID_TABLE[2].max, GRID_TABLE[3].max]) {
+    assert.ok(section.includes(`<b style="left:${max * 5}%">${max}%</b>`), `tick label ${max}%`);
+    assert.ok(section.includes(`style="left:${max * 5}%;width:`), `zone from ${max}%`);
+  }
+  assert.ok(css.includes(`1px ${(LSB_PCT * 5).toFixed(3)}%)`), 'one tick per lattice step');
 });
