@@ -144,7 +144,8 @@ const LSB = LSB_PCT / 100; // un passo del byte, in unità normalizzate
 
 // Faccia del quadrante: disco bianco, cerchio e croce a metà corsa, bordo a
 // inchiostro e 36 tacche fuori dal bordo, una per settore del range (10°).
-function drawFace(ctx, c, R) {
+// Nel range il bordo resta chiaro: lì sopra si leggono i settori mancanti.
+function drawFace(ctx, c, R, rim = INK) {
   ctx.fillStyle = FACE;
   ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.fill();
   ctx.strokeStyle = GRID;
@@ -163,7 +164,7 @@ function drawFace(ctx, c, R) {
     ctx.lineTo(c + cos * (R + 3 + len), c + sin * (R + 3 + len));
   }
   ctx.stroke();
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = rim;
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.stroke();
   ctx.lineWidth = 1;
@@ -220,7 +221,7 @@ class StickDial {
     ctx.clearRect(0, 0, size, size);
     if (this.zoom > 1) { this.drawZoomed(c, R); return; }
 
-    drawFace(ctx, c, R);
+    drawFace(ctx, c, R, this.traceMode ? GRID : INK);
 
     // anello deadzone 5% di riferimento
     ctx.strokeStyle = MID;
