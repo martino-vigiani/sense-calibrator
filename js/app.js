@@ -22,42 +22,48 @@ import {
 import { diagOfferReason, driftBackReason } from './diag/offer.js';
 import { diagnosticsContents, diagnosticsJson, uploadDiagnostics, validateDiagnostics } from './diag/recorder.js';
 import { diagChartLabel, diagChartSvg, landingRowsHtml, landingSummaryText, sendSummaryText } from './diag/view.js';
-import { DS5, HID_FILTERS, isOldFirmware, NV_UNKNOWN_MESSAGE, POISONED_MESSAGE } from './ds5.js';
+import { DS5, HID_FILTERS, isOldFirmware, POISONED_MESSAGE } from './ds5.js';
 import { initGame } from './game.js';
 import { initPlaytest } from './playtest.js';
 import { initSensitivityFinder } from './sensitivity.js';
-import { createCalTimeline } from './telemetry-timeline.js';
 import {
-  buildFlashEvent, buildGuidedEvent, buildLandingEvent, buildQuickEvent, buildRangeEvent, buildRestEvent,
-  buildSaveEvent, flashResultFor,
+  buildGuidedEvent, buildLandingEvent, buildQuickEvent, buildRangeEvent, buildRestEvent,
 } from './telemetry-v2.js';
 import { contactFaultView } from './ui/contact-fault-view.js';
 import { createHandsOffMeter, HANDS_OFF_LABELS, renderHandsOff } from './ui/hands-off.js';
 import {
-  driftMessage, driftRestedInside, flashSummary, guidedFarStartCopy, guidedOutcomeView, guidedQuickZoneCopy,
-  LEFT_X_CAPPED_NOTE, LEFT_X_FOUND_NOTE, outcomeHtml, outcomeLogLine, powerCycleReminderView, quickEntryRoute,
-  quickOutcomeView, quickPreflightCheckRoute, quickPreflightRoute, rangeOutcomeView, rangeRecheckView,
-  rangeStartFailedView, revertAdvice, saveCtaFor, stickTier, unsavedLostView, writeLockFor,
+  driftMessage, driftRestedInside, guidedFarStartCopy, guidedOutcomeView, guidedQuickZoneCopy, LEFT_X_CAPPED_NOTE,
+  LEFT_X_FOUND_NOTE, outcomeLogLine, quickEntryRoute, quickOutcomeView, quickPreflightCheckRoute, quickPreflightRoute,
+  rangeOutcomeView, rangeRecheckView, rangeStartFailedView, revertAdvice, stickTier,
 } from './ui/outcome.js';
 import { rangeProgress, rangeRequirementsHtml } from './ui/range-progress.js';
 import { clearBattery, feedBattery, updateBatteryHints } from './app/battery.js';
+import { calTimeline, closeSaveChapter, emitCalibV2, forgetDiagRefs, savedThisLoad } from './app/calib-events.js';
 import { renderDeviceInfo, renderFirmwareWarning, toggleSerial, withFirmwareLine } from './app/device-card.js';
-import { diag, diagCalib, diagChanged, diagNote, restartDiagSeq } from './app/diag-log.js';
+import { diag, diagChanged, diagNote, restartDiagSeq } from './app/diag-log.js';
 import { dialL, dialR, dialRangeL, dialRangeR, dialWizL, dialWizR, watchDials } from './app/dials.js';
 import { $, esc, log, setLive, sleep, toast } from './app/dom.js';
+import { cancelFlash, doFlash, flashing, forgetFlash, openFlashModal, syncFlashAck } from './app/flash.js';
 import {
   copyLink, setConnChip, setConnecting, shareLink, showConnectError, showConnectHelp, showHeroError, showUnsupported,
 } from './app/hero.js';
 import { CALIB_STORE_KEY, storageRead } from './app/local-store.js';
-import {
-  activeModalEl, allModalsClosed, backgroundChanged, closeAllModals, closeModal, forgetReturnFocus, openModal,
-  trapTab,
-} from './app/modals.js';
-import { growBlock, motionMs, reduceMotion } from './app/motion.js';
+import { activeModalEl, closeAllModals, closeModal, forgetReturnFocus, openModal, trapTab } from './app/modals.js';
+import { reduceMotion } from './app/motion.js';
 import {
   calibrationAllowed, forgetNv, lastNvStatus, NV_PENDING_MESSAGE, NV_UNKNOWN_STATE_MESSAGE, NV_UNLOCKED_MESSAGE,
   nvStatus, refreshNv, setNvChip,
 } from './app/nv.js';
+import { clearOutcome, outcomeShown, showOutcome } from './app/outcome-panel.js';
+import {
+  blockedForPowerCycle, clearPowerCycle, markPowerCycle, powerCycle, powerCycleApplies, writeLockChanged,
+} from './app/power-cycle.js';
+import {
+  confirmPoweredOff, noteLostSave, reapplyCenterWriteLock, reapplyLostSave, reapplyPowerCycle, reapplyRangeWriteLock,
+} from './app/previous-state.js';
+import {
+  commitSeq, goToSaveStep, markTabUnsaved, setUnsaved, tabUnsavedFlag, unsaved, watchSaveStep,
+} from './app/save-step.js';
 import {
   attachController, currentDevice, describeController, detachController, deviceInfo, deviceKey, ds5, forgetController,
   identifyController, localDeviceKey, ops,
@@ -66,10 +72,15 @@ import {
   centerSticks, lastStickReportAt, measureOffset, pageClock, publishSticks, setSticks, sticks, stickSource,
   waitForStable,
 } from './app/sticks.js';
+import { nameBusyTitle, syncBusyTitle } from './app/tab-title.js';
 import {
   emitV2, flushV2, noticeOpen, noticeSeen, recordEvent, recordSessionOnce, releaseQueues, revokeQueued, saveConsent,
   saveNoticeSeen, saveScopeAccepted, scopeAccepted, sentEvents, setNoticeOpen, telemetryEnabled,
 } from './app/telemetry.js';
+import {
+  adoptCenter, centerState, currentWriteLock, dropRangeRecheck, expectRangeRecheck, forgetOutcomes, rangeLocks,
+  rangeRecheck, rememberCenterResult, restoreRangeWriteLock, setRangeWriteLock,
+} from './app/write-lock.js';
 
 const LOCAL_PREVIEW_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const EXPERIMENTAL_PREVIEW = LOCAL_PREVIEW_HOSTS.has(location.hostname)
@@ -85,8 +96,6 @@ if (EXPERIMENTAL_PREVIEW) {
 
 // Soglie e funzioni di misura del drift: js/calib/measure.js (pure, condivise
 // con il simulatore in ops/sim e con i test).
-
-let unsaved = false;
 
 /* ============================== log & toast ============================== */
 
@@ -137,15 +146,11 @@ requestAnimationFrame(frame);
 
 /* ============================== connessione ============================== */
 
-// Il DS5 ha smesso di rispondere (timeout): nessun altro comando su questa
-// connessione. Se il comando appeso era un commit la RAM (o la NVS) può essere
-// cambiata, quindi lo stato "non salvato" si alza per prudenza.
-let flashing = false;
 function onControllerPoisoned(controller, error) {
   if (ds5 !== controller) return;
   if (error.committed) setUnsaved(true);
   setNvChip({ status: 'poisoned' });
-  updateWriteLock();
+  writeLockChanged.emit();
   log(`Controller not responding: ${error.message}.`);
   // Durante il flash il messaggio giusto è quello sullo stato della memoria,
   // mostrato da doFlash.
@@ -287,9 +292,8 @@ function finalizeInterruptedWizard(w, { now = false } = {}) {
     const view = guidedOutcomeView({ before: w.before ?? null, after: null, committed: true });
     rememberCenterResult(view, w.key);
     if (ds5 === w.controller) {
-      centerState = view.center;
-      lastCenterView = view;
-      updateWriteLock();
+      adoptCenter(view);
+      writeLockChanged.emit();
     }
   }
   emitCalibV2(ctx => buildGuidedEvent(ctx, {
@@ -317,7 +321,7 @@ function teardown(message = null) {
   if (rangeClosing) reportAbandonedRange(rangeClosing);
   // Una calibrazione salvabile mai scritta: al ricollegamento dello stesso
   // controller il pannello lo dice (unsavedLostView). Letto prima di azzerare.
-  if (unsaved && currentWriteLock().mode === 'allowed') lostSave = { key: deviceKey };
+  if (unsaved && currentWriteLock().mode === 'allowed') noteLostSave(deviceKey);
   closeSaveChapter('disconnected');
   restNoise.reset();
   landingDetector.reset();
@@ -330,7 +334,7 @@ function teardown(message = null) {
   const hadUnsaved = unsaved;
   const nvAtExit = lastNvStatus;
   forgetController();
-  flashing = false;
+  forgetFlash();
   renderFirmwareWarning(null);
   rangeSession = null;
   rangeOpening = null;
@@ -348,13 +352,10 @@ function teardown(message = null) {
   wizard = null;
   quickPreflightBlocked = false;
   lastDriftResult = null;
-  rangeRecheck = null;
   forgetReturnFocus();
   ops.reset();
   // L'esito e il blocco di Write sono del controller che se ne va.
-  centerState = null;
-  rangeState = null;
-  lastCenterView = null;
+  forgetOutcomes();
   clearOutcome();
   setConnChip(false);
   forgetNv();
@@ -604,7 +605,6 @@ let lastDriftResult = null;
 // lastDriftResult: il "prima" del ricontrollo post-range vale solo se nessuna
 // calibrazione è arrivata dopo il test.
 let lastDriftCommit = -1;
-let commitSeq = 0;
 // Controller su cui è stato misurato lastDriftResult (teardown lo azzera già;
 // qui lo si dice esplicitamente per freshDriftResult).
 let lastDriftController = null;
@@ -616,16 +616,9 @@ function freshDriftResult(controller = ds5) {
     ? lastDriftResult : null;
 }
 
-// Ricontrollo del centro dopo un range completo (H12, non verificato su
-// hardware; telemetria v2: centro fuori 12 volte su 13 dopo un range
-// completo). Lo risolve il primo test drift stabile sullo stesso controller
-// senza commit in mezzo; nessun comando HID, solo la misura che il test fa già.
-// Un risultato instabile o mancante lo lascia in attesa (Write resta guarded).
-let rangeRecheck = null;
-
 function resolveRangeRecheck(result) {
   const pending = rangeRecheck;
-  rangeRecheck = null;
+  dropRangeRecheck();
   if (pending.controller !== ds5 || pending.commit !== commitSeq) return;
   const after = summarizeResult(result);
   const view = rangeRecheckView({ before: pending.before, after });
@@ -689,311 +682,9 @@ function finishDriftTest(result) {
 
 /* ============================== unsaved / flash ============================== */
 
-function setUnsaved(v) {
-  if (v) commitSeq += 1;
-  // Con il controller ancora collegato: allo scollegamento la pagina dimentica
-  // lo stato, ma il controller non ha salvato nulla.
-  if (v !== unsaved && ds5) diagNote('unsaved', { on: v });
-  if (v && !unsaved) openSaveChapter();
-  unsaved = v;
-  $('banner-unsaved').classList.toggle('hidden', !v);
-  // Il segno per la scheda si alza con la RAM cambiata e si abbassa solo con
-  // un salvataggio riuscito: uno scollegamento non prova che sia stata persa.
-  if (v) markTabUnsaved(true);
-  updateWriteLock();
-  if (v) {
-    // Ogni nuovo commit riporta l'attenzione sul passo di salvataggio, ma al
-    // frame dopo: showOutcome, chiamato subito dopo, deve aver già scritto
-    // l'esito sopra, e con un modale aperto si aspetta la sua chiusura.
-    saveRevealPending = true;
-    requestAnimationFrame(revealSaveStep);
-  } else {
-    saveRevealPending = false;
-    saveAnnounced = false;
-    setLive($('save-step-live'), '');
-  }
-  syncSaveReminder();
-}
-
 /* --------- ultimo passo: Write, dove l'utente sta guardando --------- */
 
-// Dal test con un DualSense vero: dopo la rapida l'unico invito a salvare era
-// un banner in fondo alla pagina, sotto tutte le azioni, e veniva mancato. Ora
-// il blocco sta subito sotto l'esito e, quando compare, scorre in vista, fa un
-// solo impulso e si annuncia una volta; un promemoria fisso resta finché non
-// si salva. Nessuna di queste cose apre il modale di Write da sola.
-let saveRevealPending = false;
-let saveAnnounced = false;
-let saveStepInView = false;
-
-function revealSaveStep() {
-  // Con un modale aperto (wizard su "Done", passo di verifica del range) il
-  // blocco è dietro il backdrop: ci pensa closeModal alla chiusura.
-  if (!saveRevealPending || !unsaved || activeModalEl()) return;
-  saveRevealPending = false;
-  const el = $('banner-unsaved');
-  const lock = currentWriteLock();
-  // Con Write spento non si scorre né si richiama l'occhio: il pannello
-  // dell'esito spiega cosa fare (e le sue uscite, Guided e recovery, restano
-  // in vista), e il blocco sotto dice perché non si può salvare.
-  if (lock.mode !== 'disabled') {
-    // Esito e passo insieme, se ci stanno: il passo da solo in cima nasconde
-    // sotto la topbar il risultato che dà senso al salvataggio.
-    const behavior = reduceMotion.matches ? 'auto' : 'smooth';
-    const outcome = $('calib-outcome');
-    const both = !outcome.classList.contains('hidden') && el.getBoundingClientRect && typeof getComputedStyle === 'function'
-      ? el.getBoundingClientRect().bottom - outcome.getBoundingClientRect().top
-      : Infinity;
-    const reserved = typeof getComputedStyle === 'function'
-      ? parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0 : 0;
-    if (both <= window.innerHeight - OUTCOME_TOP_MARGIN - reserved - 16) outcome.scrollIntoView?.({ block: 'start', behavior });
-    else el.scrollIntoView?.({ block: 'nearest', behavior });
-    if (!reduceMotion.matches) {
-      el.classList.remove('save-step-cue');
-      void el.offsetWidth; // riavvia l'animazione se era già stata applicata
-      el.classList.add('save-step-cue');
-    }
-  }
-  if (!saveAnnounced) {
-    saveAnnounced = true;
-    setLive($('save-step-live'), lock.mode === 'disabled'
-      ? 'Calibration not saved. Write is off for this result.'
-      : 'Last step: write the calibration to the controller memory. Until you save, it should be lost when the controller turns off.');
-  }
-}
-
-function syncSaveReminder() {
-  const show = unsaved && !saveStepInView && !activeModalEl();
-  $('save-reminder').classList.toggle('hidden', !show);
-}
-
-// Il promemoria non resta sopra il backdrop di un modale.
-backgroundChanged.on(syncSaveReminder);
-// Un commit arrivato a modale aperto: il passo di salvataggio si mostra ora.
-allModalsClosed.on(revealSaveStep);
-
-function goToSaveStep() {
-  const el = $('banner-unsaved');
-  el.scrollIntoView?.({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
-  const btn = $('btn-flash');
-  (btn.disabled ? el : btn).focus?.({ preventScroll: true });
-}
-
-// Il promemoria compare solo quando il blocco è fuori vista. Senza
-// IntersectionObserver (DOM finto dei test) resta visibile finché si è in
-// `unsaved`: meglio un promemoria di troppo che nessuno.
-if (typeof IntersectionObserver === 'function') {
-  new IntersectionObserver(entries => {
-    saveStepInView = entries[entries.length - 1].isIntersecting;
-    if (saveStepInView && saveChapter) saveChapter.seen = true;
-    syncSaveReminder();
-  }, { rootMargin: '-64px 0px 0px 0px' }).observe($('banner-unsaved'));
-}
-
 /* --------- esito persistente e blocco di Write (js/ui/outcome.js) --------- */
-
-// Cosa monta ora la RAM del controller, per il blocco di Write: l'ultimo esito
-// del centro (Quick o Guided) e l'ultimo del range. Sono indipendenti: un
-// Quick riuscito non ripara un range incompleto, e viceversa.
-let centerState = null;
-let rangeState = null;
-const TAB_CENTER_LOCK_KEY = 'sense-center-write-lock-in-tab';
-const centerWriteLocks = new Map();
-try {
-  const previous = tabStore()?.getItem(TAB_CENTER_LOCK_KEY);
-  if (previous)
-    centerWriteLocks.set(null, { center: null, view: null, reload: true,
-      mode: previous === 'guarded' ? 'guarded' : 'disabled', exempt: new Set() });
-} catch { /* storage negato: la pagina corrente conserva comunque i blocchi */ }
-function syncCenterLockFlag() {
-  try {
-    if (centerWriteLocks.size) {
-      const disabled = [...centerWriteLocks.values()].some(lock => lock.reload
-        ? lock.mode !== 'guarded' : writeLockFor({ center: lock.center }).mode === 'disabled');
-      tabStore()?.setItem(TAB_CENTER_LOCK_KEY, disabled ? '1' : 'guarded');
-    }
-    else tabStore()?.removeItem(TAB_CENTER_LOCK_KEY);
-  } catch { /* nessun identificativo viene salvato */ }
-}
-function centerLockFor(key) {
-  let found = null;
-  for (const [lockKey, lock] of centerWriteLocks) {
-    if (lockKey === key) return lock;
-    if (lockKey !== null && key !== null) continue;
-    if (key !== null && lock.exempt.has(key)) continue;
-    found ??= lock;
-  }
-  return found;
-}
-function rememberCenterResult(view, key = deviceKey) {
-  // Un nuovo risultato completo sostituisce il vecchio solo per lo stesso
-  // controller. Su reload non possiamo riconoscere la chiave salata perduta.
-  const mode = writeLockFor({ center: view.center }).mode;
-  // Una calibrazione completa e verificata sostituisce il risultato ignoto
-  // ereditato dal reload; i blocchi espliciti di altri controller restano.
-  if (view.center.committed && Number.isFinite(view.center.worst)
-    && !['error', 'unverified', 'stalled', 'moved'].includes(view.outcome)) {
-    if (centerWriteLocks.get(null)?.reload) centerWriteLocks.delete(null);
-  }
-  if (mode !== 'allowed' && view.center.outcome !== 'stalled')
-    centerWriteLocks.set(key, { center: view.center, view, reload: false, exempt: new Set() });
-  else if (mode === 'allowed') {
-    centerWriteLocks.delete(key);
-    if (key !== null) centerWriteLocks.get(null)?.exempt.add(key);
-    else centerWriteLocks.delete(null);
-  }
-  syncCenterLockFlag();
-}
-function reapplyCenterWriteLock() {
-  const lock = centerLockFor(deviceKey);
-  if (!lock) return;
-  if (lock.center && lock.view) {
-    centerState = lock.center;
-    lastCenterView = lock.view;
-    showOutcome({ ...lock.view, kind: 'previous-result', center: null,
-      title: `Previous result: ${lock.view.title}`,
-      lines: ['This result was measured before the controller disconnected. Run the drift test to check its current state.', ...lock.view.lines] });
-  } else {
-    showOutcome({ kind: 'reminder', tone: 'warn', title: 'Previous result needs checking',
-      lines: [lock.mode === 'guarded'
-        ? 'Write needs confirmation because a previous result needs checking. Run the drift test before saving.'
-        : 'Write is off until a new calibration is measured and checked.'],
-      sticks: [], actions: [], repair: false });
-  }
-}
-// Blocchi del range (WS7, vedi setRangeWriteLock): chiave del controller →
-// { reason, exempt }. Più di uno: il blocco di A resta sospeso mentre è
-// collegato B, e un blocco di B non sostituisce quello di A.
-const TAB_RANGE_LOCK_KEY = 'sense-range-write-lock-in-tab';
-const rangeWriteLocks = new Map();
-try {
-  if (tabStore()?.getItem(TAB_RANGE_LOCK_KEY))
-    rangeWriteLocks.set(null, { reason: 'reload', exempt: new Set() });
-} catch { /* storage negato: i blocchi della pagina corrente restano in memoria */ }
-function syncRangeLockFlag() {
-  try {
-    if (rangeWriteLocks.size) tabStore()?.setItem(TAB_RANGE_LOCK_KEY, '1');
-    else tabStore()?.removeItem(TAB_RANGE_LOCK_KEY);
-  } catch { /* storage negato: nessun dato identificativo da salvare */ }
-}
-let lastCenterView = null;
-
-function currentWriteLock() {
-  // Il blocco del range (WS7) sopravvive allo scollegamento e segue il
-  // controller; `rangeState` invece è l'esito mostrato e decade col teardown.
-  // Si sommano: basta uno dei due per tenere Write spento.
-  const rangeWriteLock = rangeLockFor(deviceKey);
-  const range = rangeWriteLock
-    ? {
-      incomplete: !!rangeState?.incomplete || rangeWriteLock === 'incomplete',
-      alreadyClosed: !!rangeState?.alreadyClosed || rangeWriteLock !== 'incomplete',
-    }
-    : rangeState;
-  return writeLockFor({
-    center: centerState ?? centerLockFor(deviceKey)?.center ?? null,
-    centerReload: centerLockFor(deviceKey)?.reload ? centerLockFor(deviceKey).mode : false,
-    range,
-    poisoned: !!ds5?.poisoned,
-    needsPowerCycle: powerCycleApplies(),
-  });
-}
-
-function updateWriteLock() {
-  const lock = currentWriteLock();
-  $('btn-flash').disabled = lock.mode === 'disabled';
-  // Il blocco di salvataggio segue il blocco di Write: spento, cambia aspetto
-  // (chiaro, bordo tratteggiato) e titolo, così la sua evidenza non fa mai
-  // sembrare cliccabile un Write bloccato; il motivo resta in #banner-lock.
-  $('banner-unsaved').dataset.lock = lock.mode;
-  // Invito a salvare nel pannello dell'esito: solo esito buono, non salvato,
-  // Write libero. Attributo, non un nuovo innerHTML: il pannello è una live
-  // region e riscriverlo lo farebbe annunciare di nuovo.
-  $('calib-outcome').dataset.save = saveCtaFor({ view: shownOutcomeView, unsaved, lockMode: lock.mode }) ? 'on' : 'off';
-  $('save-step-kicker').textContent = lock.mode === 'disabled' ? 'Not ready to save' : 'Last step';
-  $('save-step-title').textContent = lock.mode === 'disabled' ? 'Saving is off for this result' : 'Save it to the controller';
-  // Prima → dopo in forma corta (solo la percentuale): il dettaglio dei passi
-  // del reticolo è già nel pannello dell'esito subito sopra.
-  const pct = text => String(text).split(' · ')[0];
-  const numbers = (lastCenterView?.sticks ?? []).filter(r => r.after)
-    .map(r => `${r.side} ${r.before ? `${pct(r.before)} → ` : ''}${pct(r.after)}`);
-  $('save-step-numbers').textContent = numbers.join('   ·   ');
-  $('save-step-numbers').classList.toggle('hidden', numbers.length === 0);
-  $('save-reminder-text').textContent = lock.mode === 'disabled'
-    ? 'Not saved · Write is off'
-    : lock.mode === 'guarded' ? 'Not saved yet · check the result first' : 'Calibration not saved yet';
-  $('btn-save-reminder').textContent = lock.mode === 'disabled' ? 'See why' : 'Write to memory';
-  const note = $('banner-lock');
-  const shown = lock.reasons.filter(r => r.mode === lock.mode);
-  if (lock.mode === 'allowed' || !shown.length) {
-    note.textContent = '';
-    note.classList.add('hidden');
-  } else {
-    note.textContent = (lock.mode === 'disabled' ? 'Write is off: ' : 'Check before saving: ') + shown.map(r => r.text).join(' ');
-    note.classList.remove('hidden');
-  }
-  return lock;
-}
-
-// Pannello #calib-outcome: sostituisce i toast di 6-7 s, che il 26% degli esiti
-// affidava a un messaggio che spariva. Resta fino alla calibrazione successiva.
-// Uguale a scroll-margin-top di .outcome-card (la topbar fissa).
-const OUTCOME_TOP_MARGIN = 80;
-let shownOutcomeView = null; // la vista ora nel pannello, per l'invito a salvare
-function showOutcome(view) {
-  if (view.center) {
-    centerState = view.center; lastCenterView = view;
-    if (view.kind === 'quick' || view.kind === 'guided' || view.recheck) rememberCenterResult(view);
-    // Un nuovo esito del centro (Quick, Guided) l'ha misurato dopo il range:
-    // il ricontrollo in attesa non serve più.
-    if (!view.recheck) {
-      rangeRecheck = null;
-      if (rangeState?.centerUnchecked) rangeState = { ...rangeState, centerUnchecked: false };
-    }
-  }
-  if (view.range) rangeState = view.range;
-  shownOutcomeView = view;
-  noteDiagOutcome(view);
-  const el = $('calib-outcome');
-  // Altezza di partenza per growBlock: 0 da nascosto, quella a schermo (anche
-  // a metà di un'entrata o di un'uscita) se c'era già.
-  const fromHeight = el.offsetHeight || 0;
-  for (const anim of el.getAnimations?.() ?? []) anim.cancel();
-  el.dataset.tone = view.tone;
-  el.innerHTML = outcomeHtml(view);
-  el.classList.remove('hidden');
-  el.scrollIntoView?.({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
-  // Un pannello più alto dello spazio libero (su telefono, con l'avviso
-  // telemetria aperto) veniva allineato dall'alto e lasciava le azioni, cioè
-  // le uscite (Guided, recovery), sotto l'avviso. Allora si porta in vista la
-  // riga delle azioni: il titolo resta a uno scroll di distanza.
-  const actions = el.querySelector?.('.outcome-actions');
-  if (actions && typeof getComputedStyle === 'function') {
-    const reserved = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
-    const room = window.innerHeight - OUTCOME_TOP_MARGIN - reserved;
-    if (el.getBoundingClientRect().height > room)
-      actions.scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
-  }
-  // Solo ora, a scroll già deciso sulla geometria finale: scrollIntoView
-  // fissa la destinazione alla chiamata, e l'altezza animata parte dopo.
-  growBlock(el, fromHeight);
-  updateWriteLock();
-}
-
-function clearOutcome() {
-  shownOutcomeView = null;
-  const el = $('calib-outcome');
-  el.dataset.save = 'off';
-  // L'uscita (lo spazio che si richiude) è in CSS, .outcome-card.hidden; il
-  // contenuto resta finché dura, poi il blocco è display:none e vuoto.
-  for (const anim of el.getAnimations?.() ?? []) anim.cancel();
-  if (!el.classList.contains('hidden')) el.classList.add('hidden');
-  if (typeof el.animate === 'function' && !reduceMotion.matches) {
-    clearTimeout(clearOutcome.timer);
-    clearOutcome.timer = setTimeout(() => { if (el.classList.contains('hidden')) el.innerHTML = ''; }, motionMs('--motion-base', 240));
-  } else {
-    el.innerHTML = '';
-  }
-}
 
 /* --------- movimento dei blocchi nel flusso --------- */
 
@@ -1008,152 +699,7 @@ function runOutcomeAction(action) {
   else if (action === 'write') openFlashModal('block');
 }
 
-// Modale di Write: le cifre dell'ultimo esito e, se l'esito è peggiore
-// dell'inizio o perso, avviso, Cancel col fuoco e una seconda conferma.
-function openFlashModal(source = 'block') {
-  $('btn-flash-go').disabled = false; // disattivato da doFlash al click precedente
-  const lock = updateWriteLock();
-  if (lock.mode === 'disabled') { toast(lock.reasons[0].text, 7000); return; }
-  if (saveChapter) {
-    if (source === 'reminder') saveChapter.reminderOpens += 1;
-    else saveChapter.opens += 1;
-  }
-  const summary = flashSummary(lastCenterView, lock);
-  const numbers = $('flash-numbers');
-  numbers.innerHTML = summary.numbers.map(line => `<li>${esc(line)}</li>`).join('');
-  numbers.classList.toggle('hidden', summary.numbers.length === 0);
-  const ack = $('flash-ack');
-  ack.checked = false;
-  $('flash-warning').classList.toggle('hidden', !summary.guarded);
-  $('flash-warning-text').textContent = summary.guarded ? `${summary.warnings.join(' ')} Saving makes it permanent.` : '';
-  $('btn-flash-go').disabled = summary.guarded;
-  $('btn-flash-go').textContent = summary.guarded ? 'Write anyway' : 'Write permanently';
-  // Il fuoco va su Cancel quando il risultato è a rischio (meccanismo di WS6).
-  $('btn-flash-cancel').toggleAttribute('data-autofocus', summary.guarded);
-  openModal('modal-flash');
-}
-
-// Segno "calibrazione non salvata in questa scheda" in sessionStorage. Non è
-// legato a un controller (non se ne conserva nessun identificativo): dopo un
-// ricaricamento dice solo che una calibrazione PUÒ essere ancora attiva.
-const TAB_UNSAVED_KEY = 'sense-unsaved-in-tab';
-function tabStore() {
-  try { return window.sessionStorage ?? null; } catch { return null; }
-}
-function markTabUnsaved(on) {
-  const store = tabStore();
-  try {
-    if (on) store?.setItem(TAB_UNSAVED_KEY, '1');
-    else store?.removeItem(TAB_UNSAVED_KEY);
-  } catch { /* storage negato: il banner è solo un promemoria */ }
-}
-function tabUnsavedFlag() {
-  try { return tabStore()?.getItem(TAB_UNSAVED_KEY) === '1'; } catch { return false; }
-}
-
 /* --------- scheda in background durante una calibrazione --------- */
-
-const BASE_TITLE = document.title;
-let awayDuringOp = false;
-function syncBusyTitle() {
-  if (document.hidden) {
-    if (ops.busy) {
-      awayDuringOp = true;
-      document.title = rangeSession ? 'Range calibration running…' : 'Calibrating… don’t touch';
-    } else if (awayDuringOp) {
-      document.title = 'Calibration finished · Sense Calibrator';
-    }
-    return;
-  }
-  if (!awayDuringOp) return;
-  awayDuringOp = false;
-  document.title = BASE_TITLE;
-  toast(ops.busy
-    ? 'Still calibrating: keep your hands off the sticks.'
-    : 'The calibration finished while you were away: the result is on the page.', 6000);
-}
-
-async function doFlash() {
-  // Guardia e disattivazione sincrone, prima di qualunque await: un doppio
-  // click arriva mentre il primo flash è ancora in volo e, senza questo,
-  // lancerebbe un secondo ciclo unlock → lock sulla NVS. Il bottone torna
-  // attivo solo alla prossima apertura del modale, non nel finally: durante
-  // l'animazione di chiusura sarebbe di nuovo cliccabile.
-  if (!ds5 || ops.busy || blockedForPowerCycle() || blockedByRangeWriteLock()) return;
-  // Blocco di Write (WS5), anche qui e non solo sul bottone: un risultato
-  // catastrofico, un asse incollato o un range incompleto non si scrivono mai;
-  // uno peggiore dell'inizio solo con la seconda conferma spuntata.
-  const lock = currentWriteLock();
-  if (lock.mode === 'disabled' || (lock.mode === 'guarded' && !$('flash-ack').checked)) return;
-  const controller = ds5;
-  const flashDevice = currentDevice();
-  const chapter = saveChapter;
-  $('btn-flash-go').disabled = true;
-  const op = ops.beginOp();
-  diagNote('start', { op: 'flash' });
-  closeModal('modal-flash');
-  flashing = true;
-  if (saveChapter) saveChapter.attempts += 1;
-  const attempt = saveChapter?.attempts ?? 1;
-  const noteFlash = (error, nv) => {
-    const result = flashResultFor(error, nv);
-    if (ds5 === controller && ops.isCurrent(op) && saveChapter === chapter && chapter) chapter.lastFlash = result;
-    calTimeline.op('flash');
-    emitV2(ctx => buildFlashEvent(ctx, { result, nv, attempt, lock: lock.mode }), { device: flashDevice });
-  };
-  try {
-    await controller.flash();
-    const nv = await refreshNv(controller);
-    const current = ds5 === controller && ops.isCurrent(op);
-    // Parola di stato grezza della NVS dopo il flash (verifica hardware H1).
-    // Il DualSense reale ha risposto 0x03030201 (locked) dopo un flash.
-    // Solo locked/pending_reboot confermano il salvataggio; un timeout della
-    // verifica non può trasformarsi in successo per esclusione di unlocked.
-    const raw = typeof nv?.raw === 'number' ? `0x${nv.raw.toString(16).padStart(8, '0')}` : 'n/a';
-    console.info('[flash] NVS status after flash:', nv?.status ?? null, raw);
-    log(`NVS status after flash: ${nv?.status ?? 'n/a'} (raw ${raw}).`);
-    if (nv?.status !== 'locked' && nv?.status !== 'pending_reboot') {
-      recordEvent('flash', { ok: false, nv: nv?.status ?? null, ...flashDevice });
-      noteFlash(null, nv);
-      if (!current) return;
-      toast(nv?.status === 'unlocked' ? `Save not confirmed: ${NV_UNLOCKED_MESSAGE}`
-        : 'Save not confirmed: memory status could not be verified. Keep this calibration unsaved and check the controller before trying again.', 8000, { alert: true });
-      log(`Flash not confirmed: NVS ${nv?.status ?? 'unknown'}.`);
-      return;
-    }
-    recordEvent('flash', { ok: true, nv: nv?.status ?? null, ...flashDevice });
-    noteFlash(null, nv);
-    if (!current) return;
-    savedThisLoad = true;
-    closeSaveChapter('saved');
-    setUnsaved(false);
-    markTabUnsaved(false);
-    centerWriteLocks.delete(deviceKey);
-    if (centerWriteLocks.get(null)?.reload) centerWriteLocks.delete(null);
-    syncCenterLockFlag();
-    centerState = null;
-    if (nv?.status === 'pending_reboot') {
-      toast('Saved. The controller needs a restart: use the "Restart" button.', 5000);
-    } else {
-      toast('Calibration saved to the controller’s memory.');
-    }
-    log('Flash complete.');
-  } catch (error) {
-    // Anche qui si rilegge lo stato: un unlock riuscito seguito da un lock
-    // fallito lascia la NVS aperta, e il chip deve dirlo (e bloccare Quick).
-    const nv = await refreshNv(controller);
-    recordEvent('flash', { ok: false, nv: nv?.status ?? null, err: String(error.message || error).slice(0, 120), ...flashDevice });
-    noteFlash(error, nv);
-    if (ds5 !== controller || !ops.isCurrent(op)) return;
-    if (error.nvUnknown) toast(NV_UNKNOWN_MESSAGE, 8000, { alert: true });
-    else toast(`Error while saving: ${error.message}`, 5000, { alert: true });
-    log(`Flash error: ${error.message}`);
-  } finally {
-    if (ds5 === controller && ops.isCurrent(op)) flashing = false;
-    ops.endOp(op);
-    if (ds5 === controller) syncBusyTitle();
-  }
-}
 
 /* ============================== calibrazione rapida ============================== */
 
@@ -1185,206 +731,6 @@ let quickRecoveryNext = false;
 // abbandonare la passata senza calibEnd. Fuori dallo stallo è ignorato.
 let quickStallCancelable = false;
 let quickCancelRequested = false;
-// Controller con una sessione di calibrazione lasciata aperta (stallo di
-// Quick, errore o scollegamento fra calibBegin e calibEnd in Quick o nel
-// wizard): nessun comando di calibrazione o scrittura finché non viene
-// riavviato. Il blocco segue il CONTROLLER, non l'oggetto DS5: Disconnect +
-// Connect, un reload o un replug non lo spengono, la sessione resta aperta nel
-// firmware e il prossimo calibBegin, rifiutato, verrebbe "riparato" con un
-// calibEnd che committa il parziale (anche 0 campioni) senza consenso.
-// Si toglie SOLO con un Restart inviato o con la conferma esplicita di uno
-// spegnimento: la pagina non distingue uno spegnimento da uno stacco.
-//
-// Un blocco per controller, come rangeWriteLocks: chiave salata del seriale →
-// { controller, reload, exempt }. Prima era uno slot solo, e un blocco messo
-// su B sostituiva quello di A: A → B → A (entrambi con una sessione aperta)
-// ritrovava Write abilitato su A. Un controller diverso (due seriali noti e
-// diversi) non eredita il blocco di un altro, ma quel blocco NON decade: resta
-// sospeso e torna quando si ricollega il suo controller. Un seriale
-// illeggibile conta come lo stesso controller: un blocco senza chiave vale per
-// tutti, salvo i controller che hanno poi dimostrato il proprio riavvio
-// (`exempt`), e un controller senza seriale leggibile non toglie i blocchi con
-// chiave (potrebbe non essere il loro controller).
-//
-// Il segno in sessionStorage non porta nessun identificativo (la chiave è
-// salata per pagina e non si salva): dice solo che almeno un controller di
-// questa scheda aveva una sessione aperta. Dopo un reload diventa un blocco
-// senza chiave, che vale per QUALUNQUE controller finché ciascuno non mostra il
-// proprio riavvio; un solo riavvio non libera gli altri, perché il segno non
-// dice quanti e quali controller erano bloccati. Il formato è lo stesso di
-// prima ('1', una pagina precedente lo legge e lo scrive uguale) e qualunque
-// valore non vuoto conta come blocco: un valore sconosciuto (formato futuro,
-// dato corrotto) blocca, non sblocca.
-const TAB_POWER_CYCLE_KEY = 'sense-power-cycle-in-tab';
-function tabPowerCycleFlag() {
-  try { return !!tabStore()?.getItem(TAB_POWER_CYCLE_KEY); } catch { return false; }
-}
-const powerCycleLocks = new Map();
-if (tabPowerCycleFlag()) powerCycleLocks.set(null, { controller: null, reload: true, exempt: new Set() });
-// Seconda linea di difesa: da quando questa scheda ha lasciato (o ereditato
-// da un reload) una sessione aperta, calibBegin non ripara più una sessione
-// rifiutata: fallisce e rimette il blocco. Così una conferma di spegnimento
-// sbagliata, o un Restart che non ha riavviato nulla, non committa il parziale.
-let repairAllowed = !powerCycleLocks.size;
-
-// Il segno segue la mappa: resta finché c'è almeno un blocco (anche solo
-// sospeso per il controller collegato).
-function syncPowerCycleFlag() {
-  try {
-    if (powerCycleLocks.size) tabStore()?.setItem(TAB_POWER_CYCLE_KEY, '1');
-    else tabStore()?.removeItem(TAB_POWER_CYCLE_KEY);
-  } catch { /* storage negato: resta il blocco in memoria */ }
-}
-
-// `key`: chiave letta quando il ciclo è partito (il controller può essersi
-// staccato nel frattempo, e teardown azzera deviceKey). Sostituisce solo il
-// blocco di quel controller; un nuovo blocco senza chiave riparte senza
-// esenzioni (il controller illeggibile potrebbe essere uno di quelli esentati).
-// Come è stato tolto l'ultimo blocco di power-cycle, per controller (chiave
-// salata, null se illeggibile), solo in memoria: un Range rifiutato subito
-// dopo un "I already turned it off" dice che probabilmente non era spento
-// del tutto (telemetria v2: i tre avvii rifiutati della build 20261013
-// arrivavano dopo un blocco tolto). Il blocco resta quello di sempre.
-const powerCycleClearedBy = new Map();
-function markPowerCycle(controller, key) {
-  // Un blocco nuovo: come era stato tolto il precedente non conta più.
-  powerCycleClearedBy.delete(key);
-  powerCycleLocks.set(key ?? null, { controller, reload: false, exempt: new Set() });
-  diagNote('power-cycle', { lock: 'marked' });
-  repairAllowed = false;
-  // Il blocco sostituisce il segno provvisorio della sessione in volo: il suo
-  // rilascio non deve più togliere nulla.
-  sessionGuard = null;
-  syncPowerCycleFlag();
-  updateWriteLock();
-}
-
-// Il blocco che vale per `controller` (con chiave `key`), o null. Vale il
-// blocco messo su quello stesso oggetto DS5, quello con la stessa chiave, e
-// quelli le cui chiavi non si possono confrontare (una delle due manca:
-// prudente), salvo l'esenzione di un blocco senza chiave per un controller che
-// ha mostrato il proprio riavvio.
-function powerCycleLockFor(controller, key) {
-  let found = null;
-  for (const [lockKey, lock] of powerCycleLocks) {
-    if ((controller && lock.controller === controller) || (lockKey !== null && lockKey === key)) return lock;
-    if (lockKey !== null && key !== null) continue;
-    if (key !== null && lock.exempt.has(key)) continue;
-    found ??= lock;
-  }
-  return found;
-}
-
-// Riavvio mostrato (Restart confermato dallo scollegamento, o spegnimento
-// confermato) per il controller `controller`/`key`: toglie SOLO il suo blocco.
-// Con la chiave: il blocco con quella chiave decade, e il blocco senza chiave
-// smette di valere per lui (resta per gli altri). Senza chiave: decade il
-// blocco senza chiave; i blocchi con chiave restano, perché questo potrebbe
-// non essere il loro controller.
-function clearPowerCycle(reason, controller = ds5, key = deviceKey, how = null) {
-  if (!powerCycleLockFor(controller, key)) return;
-  if (how) powerCycleClearedBy.set(key, how);
-  if (key !== null) {
-    powerCycleLocks.delete(key);
-    powerCycleLocks.get(null)?.exempt.add(key);
-  } else {
-    powerCycleLocks.delete(null);
-  }
-  // Blocchi messi su questo stesso oggetto DS5 sono suoi, qualunque chiave.
-  for (const [lockKey, lock] of powerCycleLocks) {
-    if (controller && lock.controller === controller) powerCycleLocks.delete(lockKey);
-  }
-  diagNote('power-cycle', { lock: 'cleared' });
-  syncPowerCycleFlag();
-  if (powerCycleLockFor(controller, key)) {
-    log('Another controller used in this tab still has a calibration pass left open, and this one can’t be told apart from it (its serial number can’t be read): calibration and saving stay blocked.');
-  } else {
-    log(reason);
-  }
-  updateWriteLock();
-}
-
-// Segno provvisorio di sessione in volo. Si scrive in modo sincrono PRIMA di
-// ogni calibBegin (Quick e Guided), non dopo che il ciclo è uscito: un reload o
-// una chiusura della scheda a sessione aperta (fra due angoli del wizard, o a
-// metà campionamento di Quick) non passa da fail()/catch, e senza il segno la
-// pagina nuova partirebbe con repairAllowed = true, cioè con un calibBegin che
-// "ripara" il parziale committandolo. Con il segno la pagina nuova torna
-// bloccata (reload: true) e non ripara mai. In memoria cambia solo
-// repairAllowed: il blocco vero (powerCycleLocks) lo mette chi vede la sessione
-// restare aperta. Il rilascio, dopo il calibEnd riuscito di quella sessione o a
-// ciclo finito senza blocco, rimette lo stato di prima; dopo un markPowerCycle
-// non fa nulla (il segno ora è del blocco).
-let sessionGuard = null;
-function openSessionGuard() {
-  const guard = { repairAllowed, hadFlag: tabPowerCycleFlag() };
-  sessionGuard = guard;
-  repairAllowed = false;
-  try { tabStore()?.setItem(TAB_POWER_CYCLE_KEY, '1'); } catch { /* storage negato: resta repairAllowed = false */ }
-  return guard;
-}
-function releaseSessionGuard(guard) {
-  if (!guard || sessionGuard !== guard) return;
-  sessionGuard = null;
-  repairAllowed = guard.repairAllowed;
-  if (!guard.hadFlag && !powerCycleLocks.size) {
-    try { tabStore()?.removeItem(TAB_POWER_CYCLE_KEY); } catch { /* niente da togliere */ }
-  }
-}
-
-// Vale per il controller collegato (vedi powerCycleLockFor).
-function powerCycleApplies() {
-  return !!ds5 && !!powerCycleLockFor(ds5, deviceKey);
-}
-
-// Calibrazione salvabile (Write libero) mai scritta quando il controller si è
-// staccato: { key } del controller, chiave salata della pagina (null se il
-// seriale non era leggibile). Al ricollegamento dello stesso controller, se
-// nessun blocco ha già occupato il pannello, lo dice una volta. Solo in
-// memoria: dopo un ricaricamento c'è già #banner-session.
-let lostSave = null;
-function reapplyLostSave(key) {
-  if (!lostSave || lostSave.key !== key) return;
-  lostSave = null;
-  if (!$('calib-outcome').classList.contains('hidden')) return;
-  log('The last calibration on this controller was never written to memory before it disconnected.');
-  showOutcome(unsavedLostView());
-}
-
-// Al collegamento: se un blocco vale per il controller appena adottato, il
-// pannello lo dice subito, con Restart e la conferma di spegnimento.
-function reapplyPowerCycle() {
-  if (!powerCycleLocks.size) return;
-  const lock = ds5 ? powerCycleLockFor(ds5, deviceKey) : null;
-  if (!lock) {
-    log('A different controller is connected: the open calibration session of the previous one does not apply to it (it still applies to that controller).');
-    updateWriteLock();
-    return;
-  }
-  log('This controller may still have a calibration pass left open: restart it before calibrating or saving.');
-  showOutcome(powerCycleReminderView({ reload: lock.reload }));
-}
-
-function blockedForPowerCycle() {
-  if (!powerCycleApplies()) return false;
-  toast('Restart the controller (Restart button, or hold PS for 10 s) before calibrating or saving again. Disconnecting it doesn’t count.', 6000);
-  return true;
-}
-
-// Conferma esplicita di uno spegnimento fatto a mano. Il calibBegin successivo
-// resta senza riparazione (repairAllowed): se il controller non era stato
-// spento davvero, l'avvio viene rifiutato e il blocco torna, senza commit.
-function confirmPoweredOff() {
-  if (!powerCycleApplies() || ops.busy) return;
-  const ok = confirm('Continue only if you turned the controller off (held PS for 10 s until the light went out, or used Restart) after the calibration pass was left open. Disconnecting or unplugging the cable doesn’t count. Did you turn it off?');
-  if (!ok) return;
-  calTimeline.op('power-cycle');
-  clearPowerCycle('Power-off confirmed by the user: calibration unblocked. A session still open would be refused, never committed.', ds5, deviceKey, 'confirm');
-  // Un controller dal seriale illeggibile non toglie i blocchi con chiave
-  // (vedi clearPowerCycle): se uno vale ancora, il promemoria resta.
-  if (powerCycleApplies()) reapplyPowerCycle();
-  else clearOutcome();
-}
 
 const QUICK_INTRO = 'Rest the controller on a stable surface and <b>don’t touch the sticks</b>.';
 // Dopo una preflight fallita con uno stick che riposa oltre il raggio di Quick
@@ -1502,105 +848,8 @@ function cancelQuickCalibration() {
 /* --------- telemetria locale + upload anonimo (opt-out) --------- */
 
 /* --------- telemetria v2: eventi tipizzati (js/telemetry-v2.js) --------- */
-let lastCalibV2 = null; // { seq, diagSeq, committed, claimed, at, owner, epoch }
-// Una calibrazione registrata poco prima che `unsaved` si alzi (lo stallo, il
-// range completo) apre lei il periodo. Oltre questa finestra l'evento è di
-// un'altra storia, per esempio l'esito 'disconnected' di un ciclo orfano
-// arrivato dopo il teardown, e il periodo nuovo non lo eredita.
-const CALIB_SEED_MS = 5000;
-
-// Evento di una calibrazione (quick, guided, range): lo lega al periodo "non
-// salvato" in corso, o a quello che si apre subito dopo (lo stallo registra la
-// sessione prima di alzare `unsaved`).
-// Due numerazioni: `seq` è quella della telemetria (null con la condivisione
-// spenta), `diagSeq` quella del report diagnostico in corso (null senza
-// registrazione). Il periodo le tiene separate, così il `save` di ciascuno
-// rimanda a un evento che sta nello stesso flusso.
-function emitCalibV2(build, options) {
-  const diagEvent = diagCalib(build, options?.device ?? null);
-  const event = emitV2(build, { ...options, diag: false });
-  noteCalibTimeline(event, build, options);
-  const sample = event ?? diagEvent;
-  if (!sample) return;
-  const owner = options?.controller ?? null;
-  const epoch = options?.epoch;
-  lastCalibV2 = {
-    seq: event ? event.seq : null, diagSeq: diagEvent ? diagEvent.seq : null,
-    committed: sample.committed, claimed: false, at: performance.now(), owner, epoch,
-  };
-  // L'evento di un ciclo orfano resta registrato, ma non si attribuisce al
-  // periodo di salvataggio aperto dal controller arrivato dopo.
-  if (saveChapter && saveChapter.owner === owner && saveChapter.epoch === epoch) {
-    claimCalib(saveChapter, lastCalibV2);
-  }
-}
-
-function claimCalib(chapter, calib) {
-  calib.claimed = true;
-  if (calib.seq !== null) {
-    chapter.ref = calib.seq;
-    chapter.sessions += 1;
-  }
-  if (calib.diagSeq !== null) {
-    chapter.diagRef = calib.diagSeq;
-    chapter.diagSessions += 1;
-  }
-}
-
-// La cronologia della visita (js/telemetry-timeline.js) segue le calibrazioni
-// anche con la condivisione spenta: se la persona la riaccende dal footer,
-// sinceCalS non deve dire "nessuna calibrazione" quando c'è stata. Senza
-// evento inviato il builder gira solo per leggere tipo e commit. L'esito di un
-// ciclo orfano, arrivato quando è già collegato un altro controller, non è
-// una calibrazione di questo.
-function noteCalibTimeline(event, build, options) {
-  const owner = options?.controller ?? null;
-  if (ds5 && owner && owner !== ds5) return;
-  let probe = event;
-  if (!probe) {
-    try { probe = build({ sid: '00000000', seq: 0, board: null, fw: null }); } catch { return; }
-  }
-  calTimeline.calibration({ type: probe?.type, committed: probe?.committed, ref: event ? event.seq : null }, performance.now());
-}
 
 /* --------- periodo "non salvato": si salva davvero? --------- */
-// Si apre quando `unsaved` passa a vero e si chiude con un Write riuscito
-// ('saved'), uno scollegamento ('disconnected', il teardown abbassa `unsaved`)
-// o l'uscita dalla pagina ('left', via pagehide: best effort, un evento che
-// non arriva il report lo conta come esito ignoto). Conta cosa è successo nel
-// mezzo: aperture del modale di Write (dal blocco o dal promemoria), Cancel,
-// tentativi e l'ultimo esito, e se il blocco è mai stato in vista.
-let saveChapter = null;
-let savedThisLoad = false;
-
-function openSaveChapter() {
-  if (saveChapter) return;
-  const seed = lastCalibV2 && !lastCalibV2.claimed && lastCalibV2.committed
-    && lastCalibV2.owner === ds5 && lastCalibV2.epoch === ops.epoch
-    && performance.now() - lastCalibV2.at <= CALIB_SEED_MS ? lastCalibV2 : null;
-  saveChapter = {
-    owner: ds5,
-    epoch: ops.epoch,
-    startedAt: performance.now(),
-    ref: null, sessions: 0, diagRef: null, diagSessions: 0,
-    opens: 0, reminderOpens: 0, cancels: 0, attempts: 0,
-    lastFlash: null,
-    seen: saveStepInView,
-  };
-  if (seed) claimCalib(saveChapter, seed);
-}
-
-function closeSaveChapter(result, { now = false } = {}) {
-  const chapter = saveChapter;
-  if (!chapter) return;
-  saveChapter = null;
-  const lock = currentWriteLock();
-  const data = { ...chapter, result, lock, waitMs: performance.now() - chapter.startedAt };
-  emitV2(ctx => buildSaveEvent(ctx, data), {
-    now,
-    diagBuild: ctx => buildSaveEvent(ctx, { ...data, ref: chapter.diagRef, sessions: chapter.diagSessions }),
-  });
-}
 
 /* --------- rumore a riposo (js/calib/rest-noise.js) --------- */
 // Solo con la pagina visibile, un controller collegato, nessuna calibrazione,
@@ -1639,13 +888,6 @@ function feedRestNoise(now) {
 }
 
 /* --------- rilasci (js/calib/landing.js) --------- */
-// Dove si ferma ogni stick dopo un rilascio, dagli stessi input report.
-// Solo con un controller, nessuna calibrazione, flash o range in corso e la
-// condivisione non negata; i modali non contano (il test di precisione fa
-// proprio dei rilasci). Restano in memoria (calTimeline) e partono riassunti
-// nell'evento `landing`: al più due per caricamento, a 20 rilasci dopo una
-// calibrazione e all'uscita dalla pagina.
-const calTimeline = createCalTimeline();
 const landingDetector = createLandingDetector();
 let landingSlowCheckAt = -Infinity;
 let landingSlowBlocked = false;
@@ -1841,10 +1083,10 @@ async function quickCalibrate({ anyway = false } = {}) {
         // che si stacchi invece di fermarsi dopo 3 s (solo l'attesa cambia).
         ...(['left', 'right'].every(side => driftRestedInside(drift, side)) ? { preflightOffCenterMs: Infinity } : {}),
       },
-      repairStaleSession: repairAllowed,
+      repairStaleSession: powerCycle.repairAllowed,
       onSession: state => {
-        if (state === 'opening') guard = openSessionGuard();
-        else { releaseSessionGuard(guard); guard = null; }
+        if (state === 'opening') guard = powerCycle.openGuard();
+        else { powerCycle.releaseGuard(guard); guard = null; }
       },
       onProgress: event => {
         if (ops.isCurrent(op)) {
@@ -2032,7 +1274,7 @@ async function quickCalibrate({ anyway = false } = {}) {
     // normale): il segno provvisorio se ne va. Con una sessione aperta il
     // blocco è già stato segnato e il rilascio non fa nulla; se non lo fosse
     // (run.needsPowerCycle senza markPowerCycle) il segno resta, per prudenza.
-    if (!run?.needsPowerCycle) releaseSessionGuard(guard);
+    if (!run?.needsPowerCycle) powerCycle.releaseGuard(guard);
     quickStallCancelable = false;
     // Un ciclo orfano (controller scollegato e magari già sostituito) non tocca
     // né il flag busy né il modale dell'operazione nuova.
@@ -2271,7 +1513,7 @@ async function wizardSampleCorner(w, ensure, isCancelled) {
   ensure();
   await w.controller.calibEnd();
   w.sessionOpen = false;
-  releaseSessionGuard(w.guard);
+  powerCycle.releaseGuard(w.guard);
   w.guard = null;
   w.committed = true;
   setUnsaved(true);
@@ -2506,8 +1748,8 @@ async function wizardNext() {
       w.tol = restTolerance(w.before);
       // Il segno di sessione in volo va scritto PRIMA del comando (vedi
       // openSessionGuard): un reload fra due angoli torna bloccato.
-      const repair = repairAllowed;
-      w.guard = openSessionGuard();
+      const repair = powerCycle.repairAllowed;
+      w.guard = powerCycle.openGuard();
       w.beginSent = true;
       const begun = await w.controller.calibBegin({ repair });
       w.sessionOpen = true;
@@ -2573,7 +1815,7 @@ async function wizardNext() {
     // chiave e torna al ricollegamento.
     const leftOpen = w.sessionOpen === true || error.openSession === true;
     if (leftOpen) markPowerCycle(w.controller, w.key);
-    else releaseSessionGuard(w.guard);
+    else powerCycle.releaseGuard(w.guard);
     // Scollegato: il teardown ha già chiuso tutto e il controller nuovo non
     // eredita né il modale né lo stato "non salvato" di questo.
     if (gone) return;
@@ -2713,97 +1955,8 @@ let rangeOp = null; // token di ops: la sessione range occupa il controller fino
 // Avvii range rifiutati per controller (chiave salata, null se illeggibile) in
 // questa pagina: dal secondo il pannello dice che riavviare non è bastato.
 const rangeStartRefusals = new Map();
+nameBusyTitle(() => (rangeSession ? 'Range calibration running…' : 'Calibrating… don’t touch'));
 const RANGE_MSG_HTML = $('range-msg').innerHTML;
-
-function rangeLockMessage(reason) {
-  const off = lastNvStatus === 'locked'
-    ? ' Turning the controller off (hold PS for 10 s) should discard the stored range, but Write stays disabled until a complete range calibration.'
-    : '';
-  if (reason === 'closed') {
-    return 'Writing to memory is disabled: the range session had already closed, so the stored range is unknown. '
-      + `Repeat the range calibration first.${off}`;
-  }
-  if (reason === 'error') {
-    return 'Writing to memory is disabled: the range calibration failed after it may have changed the controller. '
-      + 'If the session may still be open, turn the controller off (hold PS for 10 s) before trying again. Repeat the range calibration before writing.';
-  }
-  if (reason === 'reload')
-    return 'Writing to memory is disabled: a previous range session may still be open or incomplete. Turn the controller off (hold PS for 10 s) before trying again, then complete Range calibration before saving.';
-  return `Writing to memory is disabled: the range calibration was finished incomplete. Repeat the range calibration.${off}`;
-}
-
-// Motivo del blocco che vale per il controller con chiave `key` (null se
-// nessuno). Un blocco vale se le chiavi coincidono o se una delle due manca
-// (seriale illeggibile: stesso controller, prudente), salvo che quel
-// controller abbia poi chiuso un range completo (`exempt`, solo per i blocchi
-// senza chiave: vedi setRangeWriteLock). Senza controller collegato
-// (deviceKey null) vale qualunque blocco.
-function rangeLockFor(key) {
-  let found = null;
-  for (const [lockKey, lock] of rangeWriteLocks) {
-    if (lockKey === key) return lock.reason;
-    if (lockKey !== null && key !== null) continue;
-    if (key !== null && lock.exempt.has(key)) continue;
-    found ??= lock.reason;
-  }
-  return found;
-}
-
-// `key`: il controller a cui il blocco appartiene. finishRange passa la chiave
-// letta PRIMA del rangeEnd: se il controller si stacca mentre il rangeEnd è in
-// volo, teardown ha già azzerato deviceKey, ma il blocco va registrato lo
-// stesso e deve seguire quel controller al ricollegamento.
-// `reason` null = un range completo visto su QUEL controller: toglie solo il
-// suo blocco. Un blocco senza chiave (range lasciato da un controller dal
-// seriale illeggibile, che potrebbe essere questo) smette di valere per questo
-// controller ma resta per gli altri. Un controller dal seriale illeggibile non
-// toglie i blocchi con chiave: potrebbe non essere il loro controller, e
-// toglierli riaprirebbe A → X → A.
-function setRangeWriteLock(reason, key = deviceKey) {
-  if (reason) {
-    rangeWriteLocks.set(key, { reason, exempt: new Set() });
-  } else {
-    rangeWriteLocks.delete(key);
-    if (key !== null) rangeWriteLocks.get(null)?.exempt.add(key);
-  }
-  syncRangeLockFlag();
-  syncRangeLockTitle();
-  // Il bottone lo decide il blocco generale di Write (WS5), che include questo:
-  // togliere il blocco del range non deve riabilitare Write se un altro motivo
-  // (esito catastrofico, asse incollato, sessione da spegnere) lo tiene spento.
-  updateWriteLock();
-}
-
-function syncRangeLockTitle() {
-  const reason = rangeLockFor(deviceKey);
-  $('btn-flash').title = reason ? rangeLockMessage(reason) : '';
-}
-
-// Al collegamento: un blocco lasciato da un altro controller (entrambi i
-// seriali noti e diversi) non vale per questo, ma resta sospeso per il suo;
-// altrimenti vale e l'utente viene avvisato che il range incompleto può essere
-// ancora attivo.
-function reapplyRangeWriteLock(key) {
-  if (!rangeWriteLocks.size) return;
-  syncRangeLockTitle();
-  updateWriteLock();
-  const reason = rangeLockFor(key);
-  if (!reason) {
-    log('A different controller is connected: the range write lock of the previous one does not apply to it (it still applies to that controller).');
-    return;
-  }
-  const msg = 'This controller may still have the incomplete range calibration from before it was disconnected. '
-    + rangeLockMessage(reason);
-  log(msg);
-  toast(msg, 9000);
-}
-
-function blockedByRangeWriteLock() {
-  const reason = rangeLockFor(deviceKey);
-  if (!reason) return false;
-  toast(rangeLockMessage(reason), 7000);
-  return true;
-}
 
 function useRangeTracker(tracker) {
   dialRangeL.bins = tracker.left.bins;
@@ -2919,12 +2072,12 @@ async function startRange() {
   diagNote('start', { op: 'range' });
   rangeOp = op;
   const key = deviceKey;
-  const previousLock = rangeWriteLocks.get(key);
+  const previousLock = rangeLocks.locks.get(key);
   // Centro prima del range, per il ricontrollo: solo un test drift stabile
   // misurato dopo l'ultimo commit (stessa connessione: teardown lo azzera).
   const centerBefore = lastDriftResult && lastDriftResult.unstable !== true && lastDriftCommit === commitSeq
     ? summarizeResult(lastDriftResult) : null;
-  rangeRecheck = null;
+  dropRangeRecheck();
   const opening = { controller, op, key, startTs: performance.now(),
     device: currentDevice(),
     tracker: null, reported: false, centerBefore };
@@ -2953,7 +2106,7 @@ async function startRange() {
       if (ds5 === controller) {
         closeModal('modal-range');
         log(`Range start failed: ${error.message}`);
-        showOutcome(withFirmwareLine(rangeStartFailedView({ error, again: refusals > 1, clearedBy: powerCycleClearedBy.get(key) ?? null }),
+        showOutcome(withFirmwareLine(rangeStartFailedView({ error, again: refusals > 1, clearedBy: powerCycle.clearedBy(key) }),
           currentDevice(), true));
       }
       return;
@@ -2961,11 +2114,7 @@ async function startRange() {
     if (!opening.reported) {
       // Se il comando non è partito, ripristiniamo l'eventuale blocco
       // precedente; un nuovo tentativo fallito non sana un vecchio range.
-      if (previousLock) rangeWriteLocks.set(key, previousLock);
-      else rangeWriteLocks.delete(key);
-      syncRangeLockFlag();
-      syncRangeLockTitle();
-      updateWriteLock();
+      restoreRangeWriteLock(key, previousLock);
     }
     if (rangeOpening === opening) rangeOpening = null;
     if (ds5 === controller) {
@@ -3168,7 +2317,7 @@ async function finishRange() {
     setRangeWriteLock(null, key);
     // Il centro va rimisurato prima di salvare (H12): il test drift dopo il
     // passo di verifica lo risolve; fino ad allora Write chiede conferma.
-    rangeRecheck = { controller, before: session.centerBefore ?? null, commit: commitSeq };
+    expectRangeRecheck({ controller, before: session.centerBefore ?? null, commit: commitSeq });
     showOutcome(rangeOutcomeView({ checking: true }));
     log('Range calibration complete.');
     ops.endOp(op);
@@ -3416,17 +2565,9 @@ $('btn-save-reminder').addEventListener('click', () => {
   if (currentWriteLock().mode === 'disabled') goToSaveStep();
   else openFlashModal('reminder');
 });
-$('banner-unsaved').addEventListener('animationend', event => {
-  if (event.animationName === 'saveCue') $('banner-unsaved').classList.remove('save-step-cue');
-});
-// Seconda conferma per un risultato a rischio: Write si attiva solo spuntata.
-$('flash-ack').addEventListener('change', () => {
-  if (!$('flash-warning').classList.contains('hidden')) $('btn-flash-go').disabled = !$('flash-ack').checked;
-});
-$('btn-flash-cancel').addEventListener('click', () => {
-  if (saveChapter) saveChapter.cancels += 1;
-  closeModal('modal-flash');
-});
+watchSaveStep();
+$('flash-ack').addEventListener('change', syncFlashAck);
+$('btn-flash-cancel').addEventListener('click', cancelFlash);
 $('btn-flash-go').addEventListener('click', doFlash);
 
 // Test di precisione: il gioco legge solo gli stick (deps), nessun comando HID.
@@ -3757,8 +2898,7 @@ function startDiag({ auto = false } = {}) {
   // Numerazione nuova: un rimando a un evento della registrazione precedente
   // non vale più.
   restartDiagSeq();
-  if (saveChapter) { saveChapter.diagRef = null; saveChapter.diagSessions = 0; }
-  if (lastCalibV2) lastCalibV2.diagSeq = null;
+  forgetDiagRefs();
   diagSentCode = null;
   $('diag-sent').classList.add('hidden');
   // Lo stato di partenza, se un controller è già collegato.
@@ -3804,6 +2944,7 @@ function diagStopped() {
 
 // Ogni esito passa di qui: una calibrazione centrata diventa la base per
 // "tornato fuori centro"; un esito da capire apre la proposta d'invio.
+outcomeShown.on(noteDiagOutcome);
 function noteDiagOutcome(view) {
   if ((view.kind === 'quick' || view.kind === 'guided') && view.center?.committed) {
     diagCentered = view.tone === 'ok' && Number.isFinite(view.center.worst)

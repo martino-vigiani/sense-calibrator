@@ -2,7 +2,7 @@
 // (sessionStorage). Non porta mai un identificativo di dispositivo. Con lo
 // storage negato si legge null e scrivere non fa nulla: chi lo usa tiene
 // comunque lo stato in memoria.
-function createTabFlag(key) {
+export function createTabFlag(key) {
   const attempt = fn => { try { return fn(window.sessionStorage) ?? null; } catch { return null; } };
   return {
     get: () => attempt(store => store?.getItem(key)),
