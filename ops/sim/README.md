@@ -454,7 +454,7 @@ Known wrong on 22 Dec 2026 (900 simulated visits), so do not decide a release
 on these: Guided is too easy (too few timeouts and looser checks, too many
 finishes from 15% or more, too few failures at the first step); sticks settle
 too close to the center after a calibration; complete Ranges are too short;
-Write ends disabled too rarely and guarded too often; no catastrophic Quick in
+Write ends disabled too rarely and guarded too often; almost no catastrophic Quick in
 plain visits (use `left-x-capture`); BDM-060 people look too much like everyone
 else in the fit window.
 
