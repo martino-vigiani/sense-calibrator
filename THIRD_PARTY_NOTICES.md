@@ -27,3 +27,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Archivo
+
+The interface font (`css/fonts/archivo-latin.woff2`) is a subset of
+[Archivo](https://github.com/Omnibus-Type/Archivo), Copyright 2020 The Archivo
+Project Authors, licensed under the SIL Open Font License 1.1. The full license
+text is in [`css/fonts/OFL.txt`](css/fonts/OFL.txt).
