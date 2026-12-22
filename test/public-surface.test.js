@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { ENTRY, moduleGraph, pageSource } from './helpers/page-modules.mjs';
 
 const indexPath = new URL('../index.html', import.meta.url);
@@ -349,4 +349,13 @@ test('the reading scale on the home page matches GRID_TABLE', async () => {
     assert.ok(section.includes(`style="left:${max * 5}%;width:`), `zone from ${max}%`);
   }
   assert.ok(css.includes(`1px ${(LSB_PCT * 5).toFixed(3)}%)`), 'one tick per lattice step');
+});
+
+// Jekyll trasforma ogni Markdown alla radice in una pagina pubblica.
+test('root Markdown files are excluded from the site, except the third-party notice', async () => {
+  const root = new URL('../', import.meta.url);
+  const config = await readFile(new URL('_config.yml', root), 'utf8');
+  const excluded = new Set([...config.matchAll(/^[ \t]+-[ \t]+(\S+)/gm)].map(m => m[1]));
+  const published = (await readdir(root)).filter(f => f.endsWith('.md') && !excluded.has(f));
+  assert.deepEqual(published, ['THIRD_PARTY_NOTICES.md']);
 });
