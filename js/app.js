@@ -126,20 +126,51 @@ function setLive(el, value, { html = false } = {}) {
 
 /* ============================== dial canvas ============================== */
 
-const INK = '#0a0a0a';
-const GRID = '#e4e4e0';
-// Anello di riferimento e punti del reticolo: 3.25:1 su bianco (WCAG 1.4.11),
+const INK = '#14171a';
+const GRID = '#d3d7d9';
+const FACE = '#ffffff';
+// Inchiostro di misura (--read in style.css): solo ciò che il controller dice.
+const READ = '#0046b8';
+const READ_RGB = '0,70,184';
+// Anello di riferimento e punti del reticolo: 4.67:1 su bianco (WCAG 1.4.11),
 // lo stesso valore di --edge in style.css. Il vecchio #c9c9c5 era 1.66:1, ed è
 // proprio l'anello con cui l'utente confronta il punto.
-const MID = '#8f8f8a';
+const MID = '#6f7579';
 // Zoom ×10 sul centro: a scala piena 1 LSB (0.784%) è meno di un pixel, e il
 // passo tra "centrato" (0.555%) e "1 passo" (1.240%) non si vede. A ×10 il
 // bordo del quadrante vale il 10% e il reticolo del byte diventa visibile.
 const DIAL_ZOOM = 10;
 const LSB = LSB_PCT / 100; // un passo del byte, in unità normalizzate
 
+// Faccia del quadrante: disco bianco, cerchio e croce a metà corsa, bordo a
+// inchiostro e 36 tacche fuori dal bordo, una per settore del range (10°).
+function drawFace(ctx, c, R) {
+  ctx.fillStyle = FACE;
+  ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.fill();
+  ctx.strokeStyle = GRID;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(c, c, R / 2, 0, 2 * Math.PI); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(c - R, c); ctx.lineTo(c + R, c);
+  ctx.moveTo(c, c - R); ctx.lineTo(c, c + R);
+  ctx.stroke();
+  ctx.strokeStyle = MID;
+  ctx.beginPath();
+  for (let i = 0; i < 36; i++) {
+    const a = i * Math.PI / 18, cos = Math.cos(a), sin = Math.sin(a);
+    const len = i % 9 ? 5 : 9;
+    ctx.moveTo(c + cos * (R + 3), c + sin * (R + 3));
+    ctx.lineTo(c + cos * (R + 3 + len), c + sin * (R + 3 + len));
+  }
+  ctx.stroke();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.stroke();
+  ctx.lineWidth = 1;
+}
+
 class StickDial {
-  constructor(canvas, { traceMode = false, dotRadius = 5 } = {}) {
+  constructor(canvas, { traceMode = false, dotRadius = 6 } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.traceMode = traceMode;
@@ -189,15 +220,7 @@ class StickDial {
     ctx.clearRect(0, 0, size, size);
     if (this.zoom > 1) { this.drawZoomed(c, R); return; }
 
-    // griglia
-    ctx.strokeStyle = GRID;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.stroke();
-    ctx.beginPath(); ctx.arc(c, c, R / 2, 0, 2 * Math.PI); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(c - R, c); ctx.lineTo(c + R, c);
-    ctx.moveTo(c, c - R); ctx.lineTo(c, c + R);
-    ctx.stroke();
+    drawFace(ctx, c, R);
 
     // anello deadzone 5% di riferimento
     ctx.strokeStyle = MID;
@@ -216,9 +239,9 @@ class StickDial {
         i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
       }
       ctx.closePath();
-      ctx.fillStyle = 'rgba(10,10,10,0.08)';
+      ctx.fillStyle = `rgba(${READ_RGB},0.1)`;
       ctx.fill();
-      ctx.strokeStyle = INK;
+      ctx.strokeStyle = READ;
       ctx.lineWidth = 1.5;
       ctx.stroke();
       // I settori corti del Range restano distinguibili anche senza colore:
@@ -241,7 +264,7 @@ class StickDial {
       for (let i = 1; i < this.trail.length; i++) {
         const a = this.trail[i - 1];
         const b = this.trail[i];
-        ctx.strokeStyle = `rgba(10,10,10,${(i / this.trail.length) * 0.35})`;
+        ctx.strokeStyle = `rgba(${READ_RGB},${(i / this.trail.length) * 0.45})`;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(c + a.x * R, c + a.y * R);
@@ -262,7 +285,7 @@ class StickDial {
     }
 
     // punto corrente
-    ctx.fillStyle = INK;
+    ctx.fillStyle = READ;
     ctx.beginPath();
     ctx.arc(c + this.x * R, c + this.y * R, this.dotRadius, 0, 2 * Math.PI);
     ctx.fill();
@@ -276,14 +299,7 @@ class StickDial {
   drawZoomed(c, R) {
     const { ctx } = this;
     const k = DIAL_ZOOM * R; // px per unità normalizzata
-    ctx.strokeStyle = GRID;
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.stroke();
-    ctx.beginPath(); ctx.arc(c, c, R / 2, 0, 2 * Math.PI); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(c - R, c); ctx.lineTo(c + R, c);
-    ctx.moveTo(c, c - R); ctx.lineTo(c, c + R);
-    ctx.stroke();
+    drawFace(ctx, c, R);
 
     ctx.fillStyle = MID;
     for (let i = -4; i < 4; i++) {
@@ -310,7 +326,7 @@ class StickDial {
     for (let i = 1; i < this.trail.length; i++) {
       const a = this.trail[i - 1];
       const b = this.trail[i];
-      ctx.strokeStyle = `rgba(10,10,10,${(i / this.trail.length) * 0.35})`;
+      ctx.strokeStyle = `rgba(${READ_RGB},${(i / this.trail.length) * 0.45})`;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(c + a.x * k, c + a.y * k);
@@ -320,15 +336,15 @@ class StickDial {
     ctx.restore();
 
     const [px, py] = clampToRim(this.x, this.y);
-    ctx.fillStyle = INK;
+    ctx.fillStyle = READ;
     ctx.beginPath();
     ctx.arc(px, py, this.dotRadius, 0, 2 * Math.PI);
     ctx.fill();
 
     ctx.fillStyle = INK;
-    ctx.font = '600 10px ui-monospace, Menlo, monospace';
+    ctx.font = '500 13px Archivo, Arial, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText('×10 · edge 10%', c + R, 10);
+    ctx.fillText('×10 · edge 10%', c + R + 14, 11);
     ctx.textAlign = 'start';
   }
 }

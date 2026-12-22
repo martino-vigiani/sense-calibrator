@@ -973,11 +973,15 @@ export function comparisonHtml(prev, res, { unidentified = false, now = Date.now
 
 /* ---------------- canvas di gioco ---------------- */
 
-const INK = '#0a0a0a';
-const GRID = '#e4e4e0';
-// Guide con significato: lo stesso --edge (3.25:1 su bianco) dei quadranti di app.js.
-const EDGE = '#8f8f8a';
-const INSET_BG = '#f3f3f0';
+const INK = '#14171a';
+const GRID = '#d3d7d9';
+const FACE = '#ffffff';
+// Inchiostro di misura, come READ in app.js (--read in style.css).
+const READ = '#0046b8';
+const READ_RGB = '0,70,184';
+// Guide con significato: lo stesso --edge (4.67:1 su bianco) dei quadranti di app.js.
+const EDGE = '#6f7579';
+const INSET_BG = '#eff1f2';
 // Ingrandimento dell'inserto centrale: 1 LSB ≈ 6 px a 220 px di quadrante,
 // così il pavimento 0.555% e il gradino 1.24% si vedono come punti distinti.
 const ZOOM = 8;
@@ -1026,14 +1030,18 @@ class GameCanvas {
     ctx.clearRect(0, 0, size, size);
 
     // griglia di riferimento, stesso linguaggio visivo di StickDial
+    ctx.fillStyle = FACE;
+    ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.fill();
     ctx.strokeStyle = GRID;
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.stroke();
     ctx.beginPath(); ctx.arc(c, c, R / 2, 0, 2 * Math.PI); ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(c - R, c); ctx.lineTo(c + R, c);
     ctx.moveTo(c, c - R); ctx.lineTo(c, c + R);
     ctx.stroke();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.stroke();
 
     // Range: riempimento polare dei 36 settori; sul bordo un arco pieno dove
     // il settore è raggiunto, tratteggiato dove manca ancora.
@@ -1045,14 +1053,14 @@ class GameCanvas {
         const v = Math.min(sc.bins[i], 1.15);
         const ok = sc.bins[i] >= sc.reach;
         if (v > 0.05) {
-          ctx.fillStyle = ok ? 'rgba(10,10,10,0.09)' : 'rgba(10,10,10,0.04)';
+          ctx.fillStyle = ok ? `rgba(${READ_RGB},0.13)` : `rgba(${READ_RGB},0.05)`;
           ctx.beginPath();
           ctx.moveTo(c, c);
           ctx.arc(c, c, v * R, a0, a1);
           ctx.closePath();
           ctx.fill();
         }
-        ctx.strokeStyle = ok ? INK : EDGE;
+        ctx.strokeStyle = ok ? READ : EDGE;
         ctx.lineWidth = ok ? 3 : 1.5;
         ctx.setLineDash(ok ? [] : [2, 3]);
         ctx.beginPath();
@@ -1126,7 +1134,7 @@ class GameCanvas {
       // riposo misurato da Center (croce) e punti di assestamento dei flick
       if (sc.ref) {
         const [rx, ry] = zp(sc.ref.x, sc.ref.y);
-        ctx.strokeStyle = INK;
+        ctx.strokeStyle = READ;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(rx - 5, ry); ctx.lineTo(rx + 5, ry);
@@ -1136,12 +1144,12 @@ class GameCanvas {
       // anelli vuoti: più flick fermi nello stesso byte restano distinguibili
       for (const p of sc.rests ?? []) {
         const [dx, dy] = zp(p.x, p.y);
-        ctx.strokeStyle = INK;
+        ctx.strokeStyle = READ;
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(dx, dy, 5.5, 0, 2 * Math.PI); ctx.stroke();
       }
       ctx.fillStyle = EDGE;
-      ctx.font = '600 9px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.font = '500 11px Archivo, Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('×8', c, c + RI - 5);
     }
@@ -1151,7 +1159,7 @@ class GameCanvas {
       const a = this.trail[i - 1];
       const b = this.trail[i];
       if (sc.inset && Math.hypot(a.x, a.y) < INSET && Math.hypot(b.x, b.y) < INSET) continue;
-      ctx.strokeStyle = `rgba(10,10,10,${(i / this.trail.length) * 0.3})`;
+      ctx.strokeStyle = `rgba(${READ_RGB},${(i / this.trail.length) * 0.4})`;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(px(a.x), px(a.y));
@@ -1160,7 +1168,7 @@ class GameCanvas {
     }
 
     // punto corrente: dentro l'inserto è disegnato ×8, fuori a scala 1
-    ctx.fillStyle = INK;
+    ctx.fillStyle = READ;
     ctx.beginPath();
     if (sc.inset && Math.hypot(this.x, this.y) < INSET) {
       const [zx, zy] = zp(this.x, this.y);
