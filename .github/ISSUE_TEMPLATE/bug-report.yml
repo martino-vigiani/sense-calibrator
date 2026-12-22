@@ -42,6 +42,14 @@ body:
         - Controller did not connect
     validations:
       required: true
+  - type: input
+    id: controller
+    attributes:
+      label: Board and firmware
+      description: Copy them from the controller card, if the page shows them.
+      placeholder: "For example: BDM-040"
+    validations:
+      required: false
   - type: textarea
     id: problem
     attributes:

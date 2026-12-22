@@ -25,6 +25,21 @@ body:
       placeholder: "For example: BDM-030"
     validations:
       required: false
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+      description: Add it only if the tool displays it.
+    validations:
+      required: false
+  - type: input
+    id: hardware-check
+    attributes:
+      label: Hardware check
+      description: If you ran one of the open checks in docs/hardware-checks.md, write its number.
+      placeholder: "For example: H10"
+    validations:
+      required: false
   - type: textarea
     id: before
     attributes:
