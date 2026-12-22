@@ -25,6 +25,7 @@
   <meta name="twitter:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
   <meta name="twitter:image:alt" content="Sense Calibrator browser utility for DualSense stick drift testing and calibration">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='black' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='black'/%3E%3C/svg%3E">
+  <link rel="preload" href="css/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="modulepreload" href="js/app.js">
   <script type="application/ld+json">
@@ -199,7 +200,7 @@
           </svg>
           <p class="proof-stat"><b>79%</b><span>of Quick calibrations ended fully centered</span></p>
           <p class="proof-stat"><b>87%</b><span>within one step of center (1.25%)</span></p>
-          <p class="hint proof-note">3,263 results shared from this page, Sep–Dec 2026. Typical start, center zoomed ×10. A worn stick can drift back.</p>
+          <p class="hint proof-note">3,263 results shared from this page, Sep–Dec 2026. Typical start, center zoomed ×10. <a href="guides/stick-drift-after-calibration/">A worn stick can drift back.</a></p>
         </figcaption>
       </figure>
     </div>
@@ -264,8 +265,8 @@
       </table>
     </section>
 
-    <section class="faq" aria-label="Stick drift FAQ">
-      <h2>Stick drift FAQ</h2>
+    <section class="faq" aria-label="PS5 stick drift FAQ">
+      <h2>PS5 stick drift FAQ</h2>
       <details>
         <summary>How do I test a DualSense for stick drift?</summary>
         <p>On a computer, open this page in Chrome or Edge, plug in a standard DualSense with a USB data cable and choose Connect DualSense. Leave both sticks alone while the test measures them. It shows how far each stick rests from center and how much its signal jitters. To compare, run the precision test before and after you calibrate.</p>
@@ -307,9 +308,17 @@
           <b>PS5 controller stick drift test online</b>
           <span>How the automatic test measures a DualSense at rest, and how to tell a stable offset from a noisy signal.</span>
         </a>
+        <a class="guide-card" href="guides/dualsense-stick-drift-percentage/">
+          <b>DualSense stick drift percentage</b>
+          <span>How much drift is normal, and why a resting stick does not read 0%.</span>
+        </a>
         <a class="guide-card" href="guides/calibrate-dualsense-controller/">
           <b>DualSense calibration online</b>
           <span>When calibration can correct drift, how Quick and Guided calibration differ, and how to save the result.</span>
+        </a>
+        <a class="guide-card" href="guides/stick-drift-after-calibration/">
+          <b>Drift came back after calibrating</b>
+          <span>Whether it was saved, where the stick stops after release, and what else moves the center.</span>
         </a>
         <a class="guide-card" href="guides/sense-calibrator-vs-dualshock-tools/">
           <b>Sense Calibrator vs dualshock-tools</b>
@@ -361,6 +370,7 @@
     <nav class="result-help" aria-label="Help with your controller results">
       <a href="guides/ps5-controller-stick-drift-test/#read-the-result" target="_blank" rel="noopener">Read the drift numbers</a>
       <a href="guides/calibrate-dualsense-controller/" target="_blank" rel="noopener">Calibration and saving</a>
+      <a href="guides/stick-drift-after-calibration/" target="_blank" rel="noopener">Drift came back?</a>
       <span class="result-help-note">Guides open in a new tab.</span>
     </nav>
 

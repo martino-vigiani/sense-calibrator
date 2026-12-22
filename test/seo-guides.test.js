@@ -59,7 +59,7 @@ const GUIDES = [
     description:
       'Why a resting DualSense stick does not read 0%, what each drift percentage means in the test, and which readings are worth calibrating.',
     h1: 'DualSense stick drift percentage: how much is normal?',
-    card: null,
+    card: 'DualSense stick drift percentage',
     faq: true,
   },
   {
@@ -69,7 +69,7 @@ const GUIDES = [
     description:
       'DualSense drifting again after calibration? Check that it was saved, what the sticks read now, where they stop after each release, and what moved the center.',
     h1: 'Stick drift came back after calibrating: what to check',
-    card: null,
+    card: 'Drift came back after calibrating',
     faq: true,
   },
 ];
