@@ -99,7 +99,8 @@ export class Invariants {
       if (e.type === 'range') s.rangeOk = e.outcome === 'complete';
       else if (e.after) s.afterWorst = Math.max(...e.after);
       else if (e.committed) s.afterWorst = null;
-      for (const axes of [...(e.passAxes ?? []), e.type === 'guided' ? e.afterAxes : null]) {
+      // Una corsa orfana (cavo staccato) non registra la firma, per scelta.
+      if (e.outcome !== 'disconnected') for (const axes of [...(e.passAxes ?? []), e.type === 'guided' ? e.afterAxes : null]) {
         if (d.profile.serial && axes && axes[0][0] <= -9 && Math.abs(axes[0][1]) <= 1 && radius(axes[0]) < 14.5 && radius(axes[1]) <= 1.2) s.leftX = true;
       }
     }
@@ -110,6 +111,7 @@ export class Invariants {
     }
     if (s.unsaved && !d.unplugged && w.session.get('sense-unsaved-in-tab') !== '1') this.fail(w, 'unsaved-not-tracked', 'RAM changed, page has no unsaved mark');
     if (!d.unplugged && s.afterWorst !== null && s.afterWorst >= 15 && ops.length && w.can('btn-flash')) this.fail(w, 'write-enabled-over-15', `after ${s.afterWorst}%`);
+    if (!s.rangeOk && !d.unplugged && w.can('btn-flash')) this.fail(w, 'write-enabled-bad-range', 'Write reachable with an incomplete or unknown range in RAM');
     if (d.cal && !d.unplugged && w.can('btn-flash')) this.fail(w, 'write-enabled-open-session', 'Write reachable with a center session open');
     this.pageEvents(w, events.map(event => ({ event })));
     if (d.profile.serial) {

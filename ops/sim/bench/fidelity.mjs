@@ -3,7 +3,7 @@
 // telemetria v2 reale (gitignored), stessa statistica sugli stessi eventi, con
 // intervalli al 95%. Uso:
 //   node ops/sim/bench/fidelity.mjs [--n 600] [--seed 1] [--set a.b=1] [--out DIR]
-//   … --holdout   confronta con la finestra di verifica invece che di taratura
+//   … --holdout   confronta anche con la finestra di verifica (stesse visite simulate)
 // Divisione per tempo sul primo giorno di ogni visita: taratura 13 ott – 30 nov
 // 2026 (build con l'attesa di 8 s), verifica dal 1 dic. La verifica si guarda a
 // parametri fermi e non serve mai a cambiarli: chi la usa per tarare deve
@@ -63,20 +63,24 @@ export function table(rows) {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  const window = o.holdout ? 'holdout' : 'fit';
   const dir = findData(o.data);
   if (!dir) { console.error('events-v2.jsonl not found: run scripts/pull-telemetry.sh, or pass --data DIR / SENSE_TELEMETRY_DIR.'); process.exit(2); }
   const n = Number(o.n ?? 600), seed = Number(o.seed ?? 1);
   const t0 = Date.now();
   const results = await runPool({ job: 'visit', seeds: Array.from({ length: n }, (_, i) => seed + i), options: { era: o.era ?? 'v20261019', patch: o.set } });
-  const real = loadReal(dir, window), sim = simVisits(results);
-  const rows = fidelityRows(real, sim);
-  const main = rows.filter(r => !r.board), boards = rows.filter(r => r.board);
-  const text = [`Bench fidelity, ${window} window ${WINDOWS[window].join(' – ')}: ${real.length} real visits, ${sim.length} simulated (${n} seeds from ${seed}), ${((Date.now() - t0) / 1000).toFixed(0)} s. Model-verified, not hardware.`,
-    table(main), '', 'By board', table(boards), '',
-    `wrong ${rows.filter(r => r.verdict === 'wrong').length}, ok ${rows.filter(r => r.verdict === 'ok').length}, unclear ${rows.filter(r => r.verdict === 'unclear').length} of ${rows.length}; free metrics only: wrong ${main.filter(r => r.role === 'free' && r.verdict === 'wrong').length} of ${main.filter(r => r.role === 'free').length}`].join('\n');
-  console.log(text);
-  if (o.out) { fs.mkdirSync(o.out, { recursive: true }); fs.writeFileSync(path.join(o.out, `fidelity-${window}.txt`), `${text}\n`); fs.writeFileSync(path.join(o.out, `fidelity-${window}.json`), JSON.stringify({ window, n, seed, set: o.set, rows }, null, 1)); }
+  const sim = simVisits(results);
+  for (const window of o.holdout ? ['fit', 'holdout'] : ['fit']) {
+    const real = loadReal(dir, window);
+    const rows = fidelityRows(real, sim);
+    const main = rows.filter(r => !r.board), boards = rows.filter(r => r.board);
+    const count = (list, verdict) => list.filter(r => r.verdict === verdict).length;
+    const free = main.filter(r => r.role === 'free');
+    const text = [`Bench fidelity, ${window} window ${WINDOWS[window].join(' – ')}: ${real.length} real visits, ${sim.length} simulated (${n} seeds from ${seed}), ${((Date.now() - t0) / 1000).toFixed(0)} s. Model-verified, not hardware.`,
+      table(main), '', 'By board', table(boards), '',
+      `wrong ${count(rows, 'wrong')}, ok ${count(rows, 'ok')}, unclear ${count(rows, 'unclear')} of ${rows.length}; free metrics, all boards together: wrong ${count(free, 'wrong')}, ok ${count(free, 'ok')}, unclear ${count(free, 'unclear')} of ${free.length}`].join('\n');
+    console.log(`${text}\n`);
+    if (o.out) { fs.mkdirSync(o.out, { recursive: true }); fs.writeFileSync(path.join(o.out, `fidelity-${window}.txt`), `${text}\n`); fs.writeFileSync(path.join(o.out, `fidelity-${window}.json`), JSON.stringify({ window, n, seed, set: o.set, rows }, null, 1)); }
+  }
   const bad = results.flatMap(r => r.violations.map(v => ({ seed: r.seed, ...v })));
   if (bad.length) { console.log(`\nINVARIANT VIOLATIONS: ${JSON.stringify(bad.slice(0, 5))}`); process.exitCode = 1; }
 }

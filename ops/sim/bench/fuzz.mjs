@@ -19,7 +19,7 @@ function drawStep(r) {
   const op = pick(r, STEPS), s = { op };
   const unplugAt = r() < 0.22 ? Math.round(uni(r, [20, 14_000])) : undefined;
   if (op === 'quick') Object.assign(s, { unplugAt, hand: r() < 0.2 ? hand(r) : undefined, touches: r() < 0.3 ? [{ ...hand(r), at: Math.round(uni(r, [0, 9000])) }] : undefined, follow: r() < 0.5 ? 'route' : 'anyway', promptMs: r() < 0.5 ? 1500 : undefined, giveUpStall: r() < 0.3 });
-  if (op === 'guided') Object.assign(s, { unplugAt, timeout: pick(r, { redo: 4, press: 2, escape: 2, quit: 2 }), quitBy: r() < 0.6 ? 'stop' : 'unplug', short: r() < 0.15 ? Math.floor(r() * 4) : undefined, slow: r() < 0.25, touch: r() < 0.25 ? { ...hand(r), after: Math.floor(r() * 4) } : undefined, quickInstead: r() < 0.3 });
+  if (op === 'guided') Object.assign(s, { unplugAt, timeout: pick(r, { redo: 4, press: 2, escape: 2, quit: 2 }), quitBy: r() < 0.6 ? 'stop' : 'unplug', short: r() < 0.15 ? Math.floor(r() * 4) : undefined, slow: r() < 0.25, holdMs: r() < 0.3 ? Math.round(uni(r, [3000, 40_000])) : undefined, touch: r() < 0.25 ? { ...hand(r), after: Math.floor(r() * 4) } : undefined, quickInstead: r() < 0.3 });
   if (op === 'range') Object.assign(s, { quitAt: unplugAt, reverse: r() < 0.7, lateFlipMs: r() < 0.5 ? 20_000 : undefined, reach: r() < 0.2 ? uni(r, [0.3, 0.8]) : 1.15, turnMs: uni(r, [500, 1600]), check: r() < 0.5, cancelIntro: r() < 0.1, maxMs: 70_000 });
   if (op === 'flash') Object.assign(s, { unplugAt: r() < 0.15 ? Math.round(uni(r, [0, 60])) : undefined, confirmGuarded: r() < 0.8 });
   if (['quick', 'guided', 'range', 'flash'].includes(op)) s.ready = r() < 0.75;
@@ -27,10 +27,40 @@ function drawStep(r) {
   return JSON.parse(JSON.stringify(s));
 }
 
+// Le protezioni di CLAUDE.md servono dopo sequenze precise, che il caso puro
+// trova di rado: qui si parte da una di queste, con in mezzo passi a caso.
+// '~' è un modo di perdere la connessione, o niente.
+const TRAPS = [
+  ['squeeze'],                                      // pollice fermo sull'angolo, con la verifica larga
+  ['commit', 'open', '~', 'flash'],                 // Write con una sessione aperta
+  ['commit', 'open', 'fakePowerOff', 'quick', 'flash'],
+  ['badRange', '~', 'commit', 'flash'],             // range incompleto ancora in RAM
+  ['badRange', 'other', 'commit', 'other', 'commit', 'flash'],
+  ['open', '~', 'commit', 'commit', 'flash'],
+  ['commit', '~', 'commit', 'commit', 'flash'],
+];
+function drawTrap(r, kind) {
+  // Uno stick già centrato non apre sessioni: prima lo si sposta.
+  const knock = { op: 'knock', lsb: Math.round(uni(r, [5, 11])) };
+  if (kind === 'commit') return [knock, { op: 'quick', ready: true, follow: 'anyway' }];
+  if (kind === 'open') return [knock, r() < 0.5 ? { op: 'guided', ready: true, timeout: 'quit', quitBy: r() < 0.5 ? 'stop' : 'unplug', short: 0 } : { op: 'quick', ready: true, follow: 'anyway', unplugAt: Math.round(uni(r, [3500, 6500])) }];
+  if (kind === 'squeeze') return [knock, { op: 'guided', ready: true, timeout: 'escape', holdMs: Math.round(uni(r, [20_000, 60_000])) }];
+  if (kind === 'badRange') return [{ op: 'range', ready: true, reverse: false, turnMs: 900, maxMs: 70_000, quitAt: r() < 0.3 ? 9000 : undefined }];
+  if (kind === '~') return r() < 0.2 ? [] : r() < 0.5 ? [{ op: 'unplug' }, { op: 'replug' }] : [{ op: 'reload' }];
+  return [{ op: kind, ready: kind === 'quick' ? true : undefined }];
+}
+
 export function planFor(seed) {
   const r = rng(subSeed(seed, 0, 'plan'));
-  const n = 4 + Math.floor(r() * 7);
-  return { seed, wild: r() < 0.5, steps: Array.from({ length: n }, () => drawStep(r)) };
+  const trap = r() < 0.5 ? TRAPS[Math.floor(r() * TRAPS.length)] : null;
+  const steps = [];
+  if (trap) for (const kind of trap) {
+    if (r() < 0.15) steps.push(drawStep(r));
+    steps.push(...drawTrap(r, kind));
+  }
+  const n = trap ? 1 : 4 + Math.floor(r() * 7);
+  for (let i = 0; i < n; i++) steps.push(drawStep(r));
+  return JSON.parse(JSON.stringify({ seed, wild: r() < 0.35, steps }));
 }
 
 // Controller della popolazione, a metà delle volte peggiorato oltre misura.
@@ -108,14 +138,15 @@ export async function runPlan(plan, { P = BENCH_PARAMS, trace, onEvents } = {}) 
       return act.guided(w, {
         unplugAt: s.unplugAt, quitBy: s.quitBy, maxTries: 9,
         nearAnyway: () => true, farAnyway: () => true, quickInstead: () => s.quickInstead,
-        corner: i => ({ short: s.short === i, slow: s.slow, touch: s.touch?.after === i ? s.touch : undefined }),
-        afterTimeout: k => (k >= 4 ? 'quit' : s.timeout),
+        corner: i => ({ short: s.short === i, slow: s.slow, holdMs: s.holdMs, touch: s.touch?.after === i ? s.touch : undefined }),
+        afterTimeout: k => (k >= 4 ? 'quit' : s.timeout === 'quit' && k < 2 ? 'press' : s.timeout),
       });
     }
     if (s.op === 'range') return act.range(w, s);
     if (s.op === 'flash') return act.flash(w, s);
     if (s.op === 'wait') return w.wait(s.ms);
     if (s.op === 'flick') return w.flick(0);
+    if (s.op === 'knock') { w.dev.knock(s.lsb); return w.wait(5500); }
     if (s.op === 'unplug') { w.unplug(); return w.wait(300); }
     if (s.op === 'replug') return w.replug();
     if (s.op === 'restart') { await w.restart(); return undefined; }

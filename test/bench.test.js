@@ -129,7 +129,7 @@ test('device: releases move the rest point, the stick stops at the rim, batches 
   const before = [...dev.sticks[0].rest];
   dev.push({ stick: 0, dur: 300, to: [400, 0] });
   await wait(200);
-  assert.ok(Math.abs(dev.pos(0, 0, clock.now())) <= 128);
+  assert.ok(Math.abs(dev.pos(0, 0, clock.now())) <= 145);
   assert.ok(seen.at(-1)[1] >= 254);
   await wait(800);
   assert.notDeepEqual(dev.sticks[0].rest, before);

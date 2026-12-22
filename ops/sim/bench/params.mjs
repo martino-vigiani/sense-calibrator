@@ -5,8 +5,8 @@
 //          la verifica e non è stato usato)
 //   [tun]  scelta girando il simulatore contro gli aggregati della stessa finestra
 //   [ass]  assunzione: la telemetria non la può identificare
-// `ops/sim/bench/fit-check.mjs` ricalcola gli aggregati [agg] dal file reale e
-// segnala le costanti che si sono allontanate. Elenco completo nel README.
+// `npm run bench:fidelity` confronta il risultato con il file reale e segnala
+// dove il modello si è allontanato. Elenco completo nel README.
 
 export const BOARD_CODES = {
   'BDM-010': 0x03, 'BDM-020': 0x04, 'BDM-030': 0x05, 'BDM-040': 0x06,
@@ -35,12 +35,12 @@ export const BENCH_PARAMS = freeze({
   },
 
   // Rumore a riposo (LSB). [tun] sui p95 delle finestre `rest`.
-  noise: { median: 0.06, sigma: 0.5, wornP: 0.04, wornLsb: [0.6, 2.8] },
+  noise: { median: 0.06, sigma: 0.5, wornP: 0.055, wornLsb: [0.6, 2.8] },
 
   // Dove si ferma lo stick dopo un rilascio, attorno al suo punto medio.
   landing: {
-    lsb: 1.0, sigma: 0.85,  // [agg] scala per asse, lognormale fra stick
-    nu: 3,                  // [agg] code (p95/p50 dentro lo stick ≈ 3.3)
+    lsb: 1.0, sigma: 0.95,  // [agg] scala per asse, lognormale fra stick
+    nu: 2,                  // [agg] code (p95/p50 dentro lo stick ≈ 3.3)
     directional: 0.2,       // [agg] lo stick resta verso il lato da cui torna: dopo Guided, che
                             // finisce sempre in basso a destra, tutti e 4 gli assi pendono a +
     heldScale: 0.6,         // [agg] un rilascio dopo una tenuta disperde meno di un colpetto
@@ -88,7 +88,7 @@ export const BENCH_PARAMS = freeze({
     // di chi riposa sotto il 15%.
     // Una parte delle persone tiene il controller in mano con i pollici sugli
     // stick a ogni tentativo: nei dati le preflight fallite arrivano in fila.
-    holderP: 0.22, holderHand: 0.85,
+    holderP: 0.27, holderHand: 0.85,
     handAtStart: 0.08, handMs: 11000, handSigma: 0.8, handMovingP: 0.6, handAmpLsb: [8, 70],
     promptMs: 2500,                    // [ass] reazione a "Let go of both sticks"
     promptP: 0.5,                      // [ass] quota che reagisce
@@ -123,11 +123,11 @@ export const BENCH_PARAMS = freeze({
       nearAnyway: 0.8,                 // [ass] "Calibrate anyway" da quasi centrato
       cornerShort: 0.06,               // [ass] angolo non raggiunto
       slowReturnP: 0.08,
-      holdsP: 0.35, holdsAgain: 0.35,  // [tun] preme Continue con gli stick ancora sull'angolo               // [ass] pollice che resta e accompagna
+      holdsP: 0.45, holdsAgain: 0.45,  // [tun] preme Continue con gli stick ancora sull'angolo               // [ass] pollice che resta e accompagna
       redo: 0.5,                       // [tun] dopo un timeout rifà l'angolo, sennò ripreme e basta
-      escape: 0.5,                     // [tun] usa l'uscita quando compare
+      escape: 0.65,                    // [tun] usa l'uscita quando compare
       quit: 0.2,                      // [tun] rinuncia a ogni timeout
-      stepMs: 8000, stepSigma: 0.6,    // [tun] legge, muove, preme: per passo
+      stepMs: 9500, stepSigma: 0.6,    // [tun] legge, muove, preme: per passo
       quitByStop: 0.7,                 // [agg] rinuncia con Stop, sennò stacca il cavo
     },
     // Range. [tun]

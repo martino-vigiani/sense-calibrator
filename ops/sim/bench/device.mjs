@@ -13,7 +13,9 @@ import { FakeDualSense } from '../fake-dualsense.mjs';
 import { BOARD_CODES, FW_NORMAL, FW_REFUSING } from './params.mjs';
 import { expo, gauss, logNormal, logUni, pick, rng, sign, studentPair, uni } from './rand.mjs';
 
-const TRAVEL = 128; // LSB dal centro fisico al bordo
+// Corsa meccanica in LSB dal centro fisico [ass]: un po' oltre il fondo scala
+// del byte, sennò uno stick decentrato non arriverebbe più al bordo opposto.
+const TRAVEL = 145;
 export const PCT = 1.275; // LSB per punto percentuale
 const AXES = [['LX', 'LY'], ['RX', 'RY']];
 
@@ -144,6 +146,8 @@ export function equipBench(dev, profile, { seed, P }) {
     s.creep = p.creepLsb ? { t0: clock.now(), ms: p.creepMs, amp: [0, 1].map(ax => p.creepLsb * (dir[ax] / n)) } : null;
     dev.lastLanding = clock.now();
   };
+  // Un riposo spostato di netto (colpo, caduta): entrambi gli stick, stesso verso.
+  dev.knock = lsb => { for (const s of dev.sticks) { s.home[0] = Math.max(-120, Math.min(120, s.center[0] + lsb)); s.rest[0] = s.home[0]; } };
   // Mano: spinge lo stick per `dur` ms e lo lascia. `to` è lo spostamento in
   // LSB (o `at(t, ax)`); `lands: false` per una mano che non cambia il riposo.
   // Ritorna { release() } per lasciare prima del previsto.
