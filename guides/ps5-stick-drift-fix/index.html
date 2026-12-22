@@ -31,6 +31,12 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": "https://martino-vigiani.github.io/sense-calibrator/#website",
+        "url": "https://martino-vigiani.github.io/sense-calibrator/",
+        "name": "Sense Calibrator"
+      },
+      {
         "@type": "WebPage",
         "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/ps5-stick-drift-fix/#page",
         "url": "https://martino-vigiani.github.io/sense-calibrator/guides/ps5-stick-drift-fix/",
@@ -149,7 +155,7 @@
 
     <div class="guide-body">
       <h2 id="symptoms">Match the symptom to the fix</h2>
-      <p>Connect the controller to <a href="../../">Sense Calibrator</a> and leave both sticks untouched: the automatic drift test reads each stick's resting offset and noise without changing anything. Run it twice, and between runs flick the drifting stick and let it go, so you can see whether it comes back to the same point. The <a href="../ps5-controller-stick-drift-test/">drift test guide</a> explains the numbers and labels.</p>
+      <p>Connect the controller to <a href="../../">Sense Calibrator</a> and leave both sticks untouched: the automatic drift test reads each stick's resting offset and noise without changing anything. Run it twice, and between runs flick the drifting stick and let it go, so you can see whether it comes back to the same point. The <a href="../ps5-controller-stick-drift-test/">drift test guide</a> explains the numbers and labels, and <a href="../dualsense-stick-drift-percentage/">how much drift is normal</a> explains why a healthy reading is not 0%.</p>
       <table>
         <caption class="sr-only">Stick drift symptoms, test results and actions</caption>
         <thead>
@@ -173,7 +179,7 @@
           <tr>
             <th scope="row">Drift came back after a calibration you saved</th>
             <td>A resting offset again, after a saved result that read Centered or within 1 step</td>
-            <td>Probably wear. Another calibration may help for a while; repeating it will not stop the cause.</td>
+            <td>Probably wear. Another calibration may help for a while; repeating it will not stop the cause. See <a href="../stick-drift-after-calibration/">what to check first</a>.</td>
           </tr>
           <tr>
             <th scope="row">The stick acts as if pushed all the way</th>
@@ -232,6 +238,10 @@
         <span>Quick, Guided, range and saving the result.</span>
         <a href="../sense-calibrator-vs-dualshock-tools/">Sense Calibrator vs dualshock-tools</a>
         <span>Another browser tool, with wider controller support.</span>
+        <a href="../dualsense-stick-drift-percentage/">DualSense stick drift percentage: how much is normal?</a>
+        <span>What each reading means and why a resting stick does not read 0%.</span>
+        <a href="../stick-drift-after-calibration/">Stick drift came back after calibrating</a>
+        <span>Saving, release points and other things to check.</span>
       </aside>
     </div>
   </article>

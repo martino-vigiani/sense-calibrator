@@ -25,7 +25,7 @@ const GUIDES = [
   {
     path: 'guides/calibrate-dualsense-controller/index.html',
     url: 'https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/',
-    title: 'DualSense Calibration Online for PS5 Sticks | Sense Calibrator',
+    title: 'PS5 Controller Calibration Online for DualSense | Sense Calibrator',
     description:
       'Calibrate a standard PS5 DualSense online in desktop Chrome or Edge over USB. When calibration can correct stick drift, Quick vs Guided, and how saving works.',
     h1: 'DualSense calibration online: how to calibrate the sticks',
@@ -50,6 +50,26 @@ const GUIDES = [
       'Sense Calibrator vs dualshock-tools.github.io: two free PS5 controller calibration tools. What each supports, and which one checks the result before you save.',
     h1: 'Sense Calibrator vs dualshock-tools',
     card: 'Sense Calibrator vs dualshock-tools',
+    faq: true,
+  },
+  {
+    path: 'guides/dualsense-stick-drift-percentage/index.html',
+    url: 'https://martino-vigiani.github.io/sense-calibrator/guides/dualsense-stick-drift-percentage/',
+    title: 'How Much Stick Drift Is Normal on a DualSense? | Sense Calibrator',
+    description:
+      'Why a resting DualSense stick does not read 0%, what each drift percentage means in the test, and which readings are worth calibrating.',
+    h1: 'DualSense stick drift percentage: how much is normal?',
+    card: null,
+    faq: true,
+  },
+  {
+    path: 'guides/stick-drift-after-calibration/index.html',
+    url: 'https://martino-vigiani.github.io/sense-calibrator/guides/stick-drift-after-calibration/',
+    title: 'Stick Drift Back After Calibrating a DualSense? | Sense Calibrator',
+    description:
+      'DualSense drifting again after calibration? Check that it was saved, what the sticks read now, where they stop after each release, and what moved the center.',
+    h1: 'Stick drift came back after calibrating: what to check',
+    card: null,
     faq: true,
   },
 ];
@@ -176,7 +196,8 @@ test('the homepage visibly links to every guide inside the landing view', async 
   const hero = html.match(/<section id="view-hero"[\s\S]*?<\/section>\s*<\/section>/)?.[0];
 
   assert.ok(hero, 'the homepage landing view should exist');
-  for (const guide of GUIDES) {
+  // card: null = guida raggiunta dalle altre guide, senza scheda in home.
+  for (const guide of GUIDES.filter((g) => g.card)) {
     const dir = dirname(guide.path);
     assert.match(hero, new RegExp(`href="${dir}/"`), `homepage should link to ${dir}/`);
     assert.ok(hero.includes(`<b>${guide.card}</b>`), `homepage card for ${dir}`);
@@ -272,7 +293,7 @@ test('the comparison credits dualshock-tools and dates its third-party facts', a
   assert.match(html, /href="https:\/\/github\.com\/dualshock-tools\/dualshock-tools\.github\.io"/);
   assert.match(html, /href="https:\/\/dualshock-tools\.github\.io\/"/);
   assert.match(html, /THIRD_PARTY_NOTICES\.md/);
-  assert.match(html, /checked on 12 October 2026/);
+  assert.match(html, /checked on 22 December 2026/);
   assert.match(html, /not affiliated with dualshock-tools/);
 });
 
@@ -345,4 +366,48 @@ test('the 404 page is noindex, styled, links home and to every guide, and stays 
     assert.ok(info.isFile() || info.isDirectory(), `${ref} should resolve`);
   }
   assert.doesNotMatch(sitemap, /404/);
+});
+
+// Le pagine senza scheda in home devono comunque essere raggiungibili da link
+// statici (test sopra: ogni guida linka tutte le altre) e la sitemap non deve
+// elencare URL senza file.
+test('the sitemap lists exactly the homepage and the guides', async () => {
+  const sitemap = await readFile(new URL('sitemap.xml', rootUrl), 'utf8');
+  const locs = matchAll(sitemap, /<loc>([^<]+)<\/loc>/g).sort();
+  const expected = ['https://martino-vigiani.github.io/sense-calibrator/', ...GUIDES.map((g) => g.url)].sort();
+  assert.deepEqual(locs, expected);
+});
+
+test('guide structured data matches the page and resolves its own references', async () => {
+  for (const guide of GUIDES) {
+    const html = await readFile(new URL(guide.path, rootUrl), 'utf8');
+    const graph = JSON.parse(jsonLdBlocks(html)[0])['@graph'];
+    const byType = Object.fromEntries(graph.map((node) => [node['@type'], node]));
+    assert.equal(byType.WebPage.url, guide.url);
+    assert.equal(byType.WebPage.name, guide.title, guide.path);
+    assert.equal(byType.WebPage.description, guide.description, guide.path);
+    const ids = new Set(graph.map((node) => node['@id']));
+    assert.ok(ids.has(byType.WebPage.isPartOf['@id']), `${guide.path} isPartOf`);
+    assert.ok(ids.has(byType.WebPage.breadcrumb['@id']), `${guide.path} breadcrumb`);
+  }
+});
+
+// Le percentuali della guida vengono dal reticolo (js/calib/lattice.js).
+test('the drift percentage guide agrees with the measurement lattice', async () => {
+  const { LSB_PCT, FLOOR_PCT, ONE_STEP_PCT, CENTERED_MAX, WITHIN_ONE_STEP_MAX, MILD_MAX, GUIDED_ONLY_MIN, tierForOffset } =
+    await import('../js/calib/lattice.js');
+  const html = await readFile(new URL('guides/dualsense-stick-drift-percentage/index.html', rootUrl), 'utf8');
+  const at = (a, b = 0) => Math.hypot(a + 0.5, b + 0.5) * LSB_PCT;
+  for (const offset of [FLOOR_PCT, ONE_STEP_PCT, at(1, 1), at(2), at(3)]) {
+    assert.ok(html.includes(`${offset.toFixed(1)}%`), `${offset.toFixed(1)}%`);
+  }
+  assert.ok(html.includes(`${FLOOR_PCT.toFixed(3)}%`));
+  assert.ok(html.includes(`${ONE_STEP_PCT.toFixed(2)}% before rounding`));
+  assert.equal(CENTERED_MAX, 1.2);
+  assert.equal(tierForOffset(ONE_STEP_PCT).badge, 'Within 1 step');
+  assert.equal(tierForOffset(at(1, 1)).badge, 'Mild drift');
+  assert.equal(tierForOffset(at(3)).badge, 'Mild drift');
+  assert.equal(tierForOffset(at(4)).badge, 'Marked drift');
+  assert.ok(html.includes(`Above ${WITHIN_ONE_STEP_MAX}%`));
+  assert.ok(html.includes(`${MILD_MAX}% to under ${GUIDED_ONLY_MIN}%`));
 });

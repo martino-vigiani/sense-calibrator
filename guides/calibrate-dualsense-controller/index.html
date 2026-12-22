@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <title>DualSense Calibration Online for PS5 Sticks | Sense Calibrator</title>
+  <title>PS5 Controller Calibration Online for DualSense | Sense Calibrator</title>
   <meta name="description" content="Calibrate a standard PS5 DualSense online in desktop Chrome or Edge over USB. When calibration can correct stick drift, Quick vs Guided, and how saving works.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/">
@@ -12,7 +12,7 @@
   <meta property="og:site_name" content="Sense Calibrator">
   <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/">
-  <meta property="og:title" content="DualSense Calibration Online for PS5 Sticks | Sense Calibrator">
+  <meta property="og:title" content="PS5 Controller Calibration Online for DualSense | Sense Calibrator">
   <meta property="og:description" content="Calibrate a standard PS5 DualSense online in desktop Chrome or Edge over USB. When calibration can correct stick drift, Quick vs Guided, and how saving works.">
   <meta property="og:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
   <meta property="og:image:type" content="image/png">
@@ -20,7 +20,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Sense Calibrator browser utility for DualSense stick drift testing and calibration">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="DualSense Calibration Online for PS5 Sticks | Sense Calibrator">
+  <meta name="twitter:title" content="PS5 Controller Calibration Online for DualSense | Sense Calibrator">
   <meta name="twitter:description" content="Calibrate a standard PS5 DualSense online in desktop Chrome or Edge over USB. When calibration can correct stick drift, Quick vs Guided, and how saving works.">
   <meta name="twitter:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
   <meta name="twitter:image:alt" content="Sense Calibrator browser utility for DualSense stick drift testing and calibration">
@@ -31,14 +31,23 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": "https://martino-vigiani.github.io/sense-calibrator/#website",
+        "url": "https://martino-vigiani.github.io/sense-calibrator/",
+        "name": "Sense Calibrator"
+      },
+      {
         "@type": "WebPage",
         "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/#page",
         "url": "https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/",
-        "name": "DualSense Calibration Online for PS5 Sticks | Sense Calibrator",
+        "name": "PS5 Controller Calibration Online for DualSense | Sense Calibrator",
         "description": "Calibrate a standard PS5 DualSense online in desktop Chrome or Edge over USB. When calibration can correct stick drift, Quick vs Guided, and how saving works.",
         "inLanguage": "en",
         "isPartOf": {
           "@id": "https://martino-vigiani.github.io/sense-calibrator/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/#breadcrumb"
         }
       },
       {
@@ -149,6 +158,7 @@
 
       <h2 id="when-to-calibrate">When calibration can help</h2>
       <p>A repeatable resting offset is a reason to evaluate center calibration. Start with the read-only <a href="../ps5-controller-stick-drift-test/">PS5 controller stick drift test</a>: release both sticks, compare their offset and noise, and repeat the measurement. Calibration can change the reported center, but improvement must be measured afterward.</p>
+      <p>You do not need a PS5 for this. Sony's <a href="https://www.playstation.com/en-us/support/hardware/troubleshoot-dualsense/" target="_blank" rel="noopener">DualSense troubleshooting page</a> lists a reset and the route to repairs, not a stick calibration step.</p>
       <p>If both sticks are already centered, another center pass may make the reading worse. If the signal is noisy or pinned at the edge, review the tool's warning first. The <a href="../ps5-stick-drift-fix/">PS5 stick drift fix guide</a> explains how calibration fits alongside game settings and further hardware checks.</p>
 
       <h2 id="offset-and-noise">Offset and noise are different measurements</h2>
@@ -178,7 +188,7 @@
       <p class="guide-note"><b>Before saving.</b> Do not write a result you want to undo. Writing to memory replaces the saved calibration; this tool does not offer a backup or restore of those saved values. If the tool requires a power-off to clear an open session, follow that instruction before continuing.</p>
 
       <h2 id="review-the-result">Compare both sticks before saving</h2>
-      <p>The result panel keeps each stick's before and after offset on the page. Review both, then repeat the read-only drift test and check noise. A lower worst-stick figure alone can hide a regression on the other stick.</p>
+      <p>The result panel keeps each stick's before and after offset on the page. Review both, then repeat the read-only drift test and check noise. A lower worst-stick figure alone can hide a regression on the other stick. If a saved result does not last, see <a href="../stick-drift-after-calibration/">what to check when drift comes back</a>.</p>
       <p>Write is disabled for unsafe or incomplete states, including a residual of 15% or more, a pinned axis, an open session requiring power-off and an incomplete range. Other concerning results can require a warning and second confirmation. These controls do not establish a physical repair: keep testing the behavior that matters to you before deciding to save.</p>
 
       <h2 id="calibration-limits">What calibration cannot do</h2>
@@ -211,6 +221,10 @@
         <span>When calibration helps and when to consider service.</span>
         <a href="../sense-calibrator-vs-dualshock-tools/">Sense Calibrator vs dualshock-tools</a>
         <span>Another browser tool, with wider controller support.</span>
+        <a href="../dualsense-stick-drift-percentage/">DualSense stick drift percentage: how much is normal?</a>
+        <span>What each reading means and why a resting stick does not read 0%.</span>
+        <a href="../stick-drift-after-calibration/">Stick drift came back after calibrating</a>
+        <span>Saving, release points and other things to check.</span>
       </aside>
 
     </div>

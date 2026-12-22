@@ -1,6 +1,6 @@
 # SEO and GitHub growth
 
-Updated: 2026-10-12
+Updated: 2026-12-22
 Site: https://martino-vigiani.github.io/sense-calibrator/
 Repository: https://github.com/martino-vigiani/sense-calibrator
 
@@ -71,12 +71,58 @@ Desktop brings 86% of clicks. Mobile CTR is 7.9%, which fits a tool that needs d
 What changed on 2026-10-12, and why:
 
 - The guide titles, descriptions and headings now match the generic intent: "PS5 controller stick drift test online" and "DualSense calibration online".
-- The two guides carry a short visible FAQ. Its `FAQPage` data repeats the visible text exactly. Google shows FAQ rich results only for a few authoritative sites, so the value is the answers themselves, not a snippet.
+- The two guides carry a short visible FAQ. Its `FAQPage` data repeats the visible text exactly. Google stopped showing FAQ rich results on 7 May 2026 ([documentation updates](https://developers.google.com/search/docs/appearance/structured-data/faqpage)), so the value is the answers themselves, not a snippet.
 - Searches for dualshock-tools reach this site at position 8.6. Instead of competing for that brand, `guides/sense-calibrator-vs-dualshock-tools/` explains honestly when to use each tool and credits the shared protocol.
 - Every guide links to every other guide and the homepage lists all four.
 - Phone visitors get **Send link to my computer** and the typed address, so the visit can continue on a desktop.
 
 Next check: the first full 28 days after Google fetches the new sitemap. Compare non-brand clicks (excluding `sense calibrator`) and the impressions of the four guide URLs, not total clicks.
+
+## Audit on 2026-12-22
+
+No new Search Console export was taken for this audit. The observations below come from the repository, the live site and one web search tool that only returns US results. They are not Google rankings.
+
+### Observed
+
+- All published guides, the sitemap and the social image answered HTTP 200. Development folders answered 404.
+- `https://martino-vigiani.github.io/` and its `robots.txt` answer 404. The `robots.txt` in this repository is served under `/sense-calibrator/`, where crawlers do not read it.
+- In searches for "PS5 stick drift test online", none of the site's pages appeared. Generic gamepad testers did.
+- For "DualSense calibration online browser", the GitHub repository appeared and the site itself did not. Other WebHID calibration pages did.
+- Repair-or-calibrate, drift-after-calibration and drift-percentage searches returned repair shops and tester sites. Their drift thresholds disagreed widely.
+- The dualshock-tools README and site still support what the comparison guide says about them, including both quoted warnings.
+- On the live homepage, `app.js` is preloaded but the roughly 30 modules it imports are only discovered after it arrives.
+
+### Inferred, not measured
+
+- The site's gap is mostly authority and discovery: few inbound links and no host root of its own. On-page changes alone are unlikely to win generic queries.
+- "How much stick drift is normal" is a question the site can answer from its own measurement code. It may also be quotable by AI answers.
+
+### Changed
+
+- New guide `guides/dualsense-stick-drift-percentage/`: why a reading is not 0%, the steps behind each percentage, and why testers differ. A test ties its figures to `js/calib/lattice.js`.
+- New guide `guides/stick-drift-after-calibration/`: saved or not, what the test reads, where the stick stops after release, what else moves the center.
+- Calibration guide title now covers "PS5 controller calibration" as well as DualSense, and it says no PS5 is needed.
+- Contextual links from the older guides and the 404 page to the new ones.
+- Guide JSON-LD now defines the `WebSite` node it refers to and links every page to its breadcrumb.
+- Comparison guide facts rechecked and redated. Sitemap has seven URLs.
+
+The homepage cards for the two new guides belong to the homepage body and are not part of this change. Until they are added, the new guides are reached from the other guides and the sitemap. After adding them, give each entry in `test/seo-guides.test.js` its `card` text.
+
+### Off-site actions, in order
+
+1. After publishing, submit the sitemap again in Search Console, then inspect and request indexing for the homepage and the six guides.
+2. Create the `martino-vigiani.github.io` repository with a small root page that links to the tool. Google sets [favicons](https://developers.google.com/search/docs/appearance/favicon-in-search) and [site names](https://developers.google.com/search/docs/appearance/site-names) per host, not per subfolder, and `robots.txt` only works at the root. Give that page a square PNG favicon of at least 48 px.
+3. Link the guides from pages you already control: the SubraLabs write-up, your profile README and the repository README, with descriptive link text.
+4. Publish one real before and after case with board, firmware and one limitation, then share it where the rules allow, saying you made the tool (see "How to grow it").
+5. Add the property to Bing Webmaster Tools. It can import from Search Console, and Bing already appears among the referrers.
+6. Regenerate the social card once the homepage redesign is final. The current one shows an older headline.
+
+A custom domain would also give the site its own host, but it changes every URL. Treat that as a separate decision.
+
+### Left for later
+
+- Add `modulepreload` links for the imported modules once the module layout stops changing.
+- Judge the new pages and title only after Search Console shows 28 complete days following the crawl.
 
 ## Search queries to watch
 
@@ -85,6 +131,8 @@ Next check: the first full 28 days after Google fetches the new sitemap. Compare
 | `ps5 stick drift test`, `dualsense drift test online` | Check whether a stick moves at rest |
 | `dualsense calibration online`, `ps5 controller calibration browser` | Recalibrate a standard DualSense |
 | `can calibration fix dualsense drift`, `calibration vs repair` | Decide between calibration and repair |
+| `how much stick drift is normal`, `ps5 stick drift percentage` | Understand a reading from a tester |
+| `drift came back after calibration`, `dualsense calibration not saving` | Find out why a calibration did not last |
 | `dualshock tools github io ps5`, `dualshock-tools vs` | Choose between the two browser tools; answer with the comparison guide, never by imitating their brand |
 | `sense calibrator` | Return to the product |
 
