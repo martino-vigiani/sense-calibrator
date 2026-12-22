@@ -6,8 +6,10 @@
 // Ogni metrica: values(visit) → numeri (0/1 per le quote), stat 'mean' o
 // { q }, tol = differenza che non cambia una decisione. role:
 //   'input'  la costante del modello è stata scritta guardando proprio questo
-//   'tuned'  parametri scelti girando il simulatore contro questo
-//   'free'   non guardata per scegliere parametri: è la prova vera
+//   'tuned'  almeno una volta un parametro è stato cambiato guardando questo
+//   'free'   nessun parametro è stato mosso per questo: è la prova più forte.
+//            Era comunque visibile durante la taratura: la prova vera è la
+//            finestra di verifica
 import { rng } from './rand.mjs';
 
 const of = type => v => v.filter(e => e.type === type);
@@ -29,20 +31,20 @@ const q = (group, name, role, at, values, tol = 0.25) => ({ group, name, role, v
 export const METRICS = [
   p('quick', 'centered (of all runs)', 'free', v => share(quick(v), e => e.outcome === 'centered')),
   p('quick', 'preflight blocked', 'tuned', v => share(quick(v), e => e.outcome === 'preflight')),
-  p('quick', 'already centered', 'free', v => share(quick(v), e => e.outcome === 'already-centered')),
+  p('quick', 'already centered', 'tuned', v => share(quick(v), e => e.outcome === 'already-centered')),
   p('quick', 'within 1 step', 'free', v => share(quick(v), e => e.outcome === 'within-1-step')),
   p('quick', 'residual-deterministic', 'free', v => share(quick(v), e => e.outcome === 'residual-deterministic'), 0.02),
-  p('quick', 'stalled', 'free', v => share(quick(v), e => e.outcome === 'stalled'), 0.02),
-  p('quick', 'worn', 'free', v => share(quick(v), e => e.outcome === 'worn'), 0.02),
+  p('quick', 'stalled', 'tuned', v => share(quick(v), e => e.outcome === 'stalled'), 0.02),
+  p('quick', 'worn', 'tuned', v => share(quick(v), e => e.outcome === 'worn'), 0.02),
   p('quick', 'worse than start / lost ground', 'free', v => share(quick(v), e => ['worse-than-start', 'lost-ground'].includes(e.outcome)), 0.02),
   p('quick', 'catastrophic', 'free', v => share(quick(v), e => e.outcome === 'catastrophic'), 0.01),
   p('quick', 'applied: ends at floor (<1.2)', 'free', v => share(quick(v).filter(applied), e => worst(e.after) < 1.2)),
   p('quick', 'applied: ends within 1 step', 'free', v => share(quick(v).filter(applied), e => worst(e.after) <= NEAR)),
-  p('quick', 'applied: ends over 3.5%', 'free', v => share(quick(v).filter(applied), e => worst(e.after) >= 3.5), 0.03),
+  p('quick', 'applied: ends over 3.5%', 'tuned', v => share(quick(v).filter(applied), e => worst(e.after) >= 3.5), 0.03),
   p('quick', 'one pass is enough', 'free', v => share(quick(v).filter(e => e.passes?.length), e => e.passes.length === 1)),
-  p('quick', 'pass k → k+1 unchanged', 'free', v => quick(v).flatMap(e => (e.passes ?? []).slice(1).map((x, i) => (x === null || e.passes[i] === null ? NaN : Math.abs(x - e.passes[i]) < 0.02 ? 1 : 0))).filter(Number.isFinite)),
+  p('quick', 'pass k → k+1 unchanged', 'tuned', v => quick(v).flatMap(e => (e.passes ?? []).slice(1).map((x, i) => (x === null || e.passes[i] === null ? NaN : Math.abs(x - e.passes[i]) < 0.02 ? 1 : 0))).filter(Number.isFinite)),
   q('quick', 'duration s, p50', 'free', 0.5, v => nums(quick(v).filter(e => e.passes?.length).map(e => e.durS))),
-  q('quick', 'duration s, p95', 'free', 0.95, v => nums(quick(v).filter(e => e.passes?.length).map(e => e.durS))),
+  q('quick', 'duration s, p95', 'tuned', 0.95, v => nums(quick(v).filter(e => e.passes?.length).map(e => e.durS))),
   p('capture', 'first pass LX ≥ +2 LSB', 'input', axisShare(0, 0, 1), 0.02),
   p('capture', 'first pass LX ≤ −2 LSB', 'input', axisShare(0, 0, -1), 0.02),
   p('capture', 'first pass RX ≥ +2 LSB', 'input', axisShare(1, 0, 1), 0.02),
@@ -50,25 +52,25 @@ export const METRICS = [
   p('capture', 'floor on byte 128, not 127 (LX)', 'input', v => { const a = firstPass(v); return a && Math.abs(a[0][0]) === 1 ? [a[0][0] === 1 ? 1 : 0] : []; }),
   p('guided', 'finished', 'tuned', v => share(guided(v), e => e.outcome === 'done')),
   p('guided', 'disconnected', 'tuned', v => share(guided(v), e => e.outcome === 'disconnected')),
-  p('guided', 'unfinished at step 0', 'free', v => share(guided(v).filter(e => e.outcome !== 'done'), e => e.step === 0)),
-  p('guided', 'unfinished at step 1', 'free', v => share(guided(v).filter(e => e.outcome !== 'done'), e => e.step === 1)),
+  p('guided', 'unfinished at step 0', 'tuned', v => share(guided(v).filter(e => e.outcome !== 'done'), e => e.step === 0)),
+  p('guided', 'unfinished at step 1', 'tuned', v => share(guided(v).filter(e => e.outcome !== 'done'), e => e.step === 1)),
   p('guided', 'no timeout', 'tuned', v => share(guided(v), e => e.timeouts === 0)),
   p('guided', 'looser check used', 'tuned', v => share(guided(v), e => e.escaped)),
   p('guided', 'finished from <8%', 'free', v => share(guided(v).filter(e => worst(e.before) < 8), e => e.outcome === 'done')),
   p('guided', 'finished from ≥15%', 'free', v => share(guided(v).filter(e => worst(e.before) >= 15), e => e.outcome === 'done')),
-  p('guided', 'done from <8%: within 1 step', 'free', v => share(guided(v).filter(e => e.after && worst(e.before) < 8), e => worst(e.after) <= NEAR)),
-  p('guided', 'done from <8%: over 3.5%', 'free', v => share(guided(v).filter(e => e.after && worst(e.before) < 8), e => worst(e.after) >= 3.5)),
+  p('guided', 'done from <8%: within 1 step', 'tuned', v => share(guided(v).filter(e => e.after && worst(e.before) < 8), e => worst(e.after) <= NEAR)),
+  p('guided', 'done from <8%: over 3.5%', 'tuned', v => share(guided(v).filter(e => e.after && worst(e.before) < 8), e => worst(e.after) >= 3.5)),
   q('guided', 'duration s when done, p50', 'tuned', 0.5, v => nums(guided(v).filter(e => e.outcome === 'done').map(e => e.durS))),
   p('range', 'complete', 'tuned', v => share(range(v), e => e.outcome === 'complete')),
   p('range', 'incomplete', 'tuned', v => share(range(v), e => e.outcome === 'incomplete')),
   q('range', 'duration s when complete, p50', 'tuned', 0.5, v => nums(range(v).filter(e => e.outcome === 'complete').map(e => e.durS))),
   q('range', 'turns of the slower stick, p50', 'free', 0.5, v => nums(range(v).filter(e => e.outcome === 'complete' && e.turns).map(e => Math.min(...e.turns)))),
   p('save', 'saved', 'input', v => share(save(v), e => e.result === 'saved')),
-  p('save', 'Write disabled at the end', 'free', v => share(save(v), e => e.lock === 'disabled'), 0.03),
-  p('save', 'Write guarded at the end', 'free', v => share(save(v), e => e.lock === 'guarded'), 0.03),
+  p('save', 'Write disabled at the end', 'tuned', v => share(save(v), e => e.lock === 'disabled'), 0.03),
+  p('save', 'Write guarded at the end', 'tuned', v => share(save(v), e => e.lock === 'guarded'), 0.03),
   p('rest', 'window with a report gap', 'input', v => share(rest(v), e => e.gaps > 0), 0.03),
   q('rest', 'report interval ms, p50 of p95', 'input', 0.5, v => nums(rest(v).map(e => e.intervalMs[1]))),
-  q('rest', 'report interval ms, p90 of max', 'free', 0.9, v => nums(rest(v).map(e => e.intervalMs[2])), 0.5),
+  q('rest', 'report interval ms, p90 of max', 'tuned', 0.9, v => nums(rest(v).map(e => e.intervalMs[2])), 0.5),
   p('rest', 'silent stick (p95 noise 0)', 'tuned', v => rest(v).flatMap(e => e.sticks.map(s => (s.p95 === 0 ? 1 : 0)))),
   p('rest', 'noisy stick (p95 ≥ 2 LSB)', 'tuned', v => rest(v).flatMap(e => e.sticks.map(s => (s.p95 >= 2 ? 1 : 0))), 0.02),
   p('after', 'off center in a rest window', 'free', v => share(rest(v).filter(e => e.sinceCalS != null), e => worst(e.sticks.map(s => s.off)) > NEAR)),
@@ -78,7 +80,7 @@ export const METRICS = [
   q('landing', 'median distance LSB, p90', 'free', 0.9, v => landSticks(v).map(s => Math.hypot(...s.median) / 2)),
   q('landing', 'spread p50 LSB, p50', 'input', 0.5, v => landSticks(v).map(s => s.spread[0])),
   q('landing', 'spread p95 LSB, p50', 'input', 0.5, v => landSticks(v).map(s => s.spread[1])),
-  q('landing', 'spread p95 LSB, p90', 'free', 0.9, v => landSticks(v).map(s => s.spread[1])),
+  q('landing', 'spread p95 LSB, p90', 'tuned', 0.9, v => landSticks(v).map(s => s.spread[1])),
   q('visit', 'first start offset %, p50', 'input', 0.5, v => nums([startOf(v)])),
   q('visit', 'first start offset %, p75', 'input', 0.75, v => nums([startOf(v)])),
   p('visit', 'first operation is Quick', 'input', v => (op(v)[0] ? [op(v)[0].type === 'quick' ? 1 : 0] : [])),
