@@ -741,11 +741,12 @@ fn diagnostica_201_file_600_cartella_700_mtime_a_mezzanotte() {
             assert!(code.len() == 11 && code.starts_with("SC-"));
             let file = app.cfg.diag_dir.join(format!("{code}.json"));
             assert_eq!(mode(&file), 0o600);
+            // Prima di rileggere il file: su Linux (relatime) la lettura aggiorna l'atime.
+            let meta = std::fs::metadata(&file).unwrap();
             let mut expected = r.to_json();
             expected.pop();
             expected.push_str(&format!(",\"receivedDay\":\"{today}\"}}\n"));
             assert_eq!(std::fs::read_to_string(&file).unwrap(), expected);
-            let meta = std::fs::metadata(&file).unwrap();
             let mid = crate::diag::day_start_ms(crate::util::now_ms());
             let ms = |t: std::time::SystemTime| t.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
             assert_eq!(ms(meta.modified().unwrap()), mid);
