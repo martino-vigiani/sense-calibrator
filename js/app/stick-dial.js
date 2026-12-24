@@ -20,6 +20,7 @@ const MID = '#6f7579';
 // passo tra "centrato" (0.555%) e "1 passo" (1.240%) non si vede. A ×10 il
 // bordo del quadrante vale il 10% e il reticolo del byte diventa visibile.
 export const DIAL_ZOOM = 10;
+const TRAIL_LENGTH = 36;
 const LSB = LSB_PCT / 100; // un passo del byte, in unità normalizzate
 
 // Faccia del quadrante: disco bianco, cerchio e croce a metà corsa, bordo a
@@ -58,6 +59,9 @@ export class StickDial {
     this.dotRadius = dotRadius;
     this.target = null; // {x, y} normalizzato: anello bersaglio per il wizard
     this.trail = [];
+    this.still = 0;      // push consecutivi con la stessa posizione
+    this.dirty = true;   // il canvas non mostra ancora lo stato corrente
+    canvas.addEventListener('contextrestored', () => { this.dirty = true; });
     // In traceMode i massimi per settore arrivano dal tracker del range
     // (range-coverage.js), alimentato dagli input report: il quadrante li
     // disegna soltanto.
@@ -82,16 +86,38 @@ export class StickDial {
     this.canvas.height = this.size * dpr;
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.scale(dpr, dpr);
+    this.dirty = true;
     return true;
   }
 
+  setZoom(zoom) {
+    this.zoom = zoom;
+    this.dirty = true;
+  }
+
+  clearTrail() {
+    this.trail = [];
+    this.still = 0;
+    this.dirty = true;
+  }
+
   push(x, y) {
+    // A stick fermo la scia si accorcia ancora per TRAIL_LENGTH frame, poi il
+    // disegno non cambia più.
+    this.still = x === this.x && y === this.y ? this.still + 1 : 0;
+    if (this.still <= TRAIL_LENGTH) this.dirty = true;
     this.x = x;
     this.y = y;
     if (!this.traceMode) {
       this.trail.push({ x, y });
-      if (this.trail.length > 36) this.trail.shift();
+      if (this.trail.length > TRAIL_LENGTH) this.trail.shift();
     }
+  }
+
+  drawIfChanged() {
+    if (!this.dirty) return;
+    this.dirty = false;
+    this.draw();
   }
 
   draw() {

@@ -16,6 +16,7 @@ import {
   setConnChip, setConnecting, showConnectError, showConnectHelp, showHeroError, showUnsupported,
 } from './hero.js';
 import { onInputReport } from './input-router.js';
+import { startDrawing } from './live-view.js';
 import { activeModalEl, closeAllModals, forgetReturnFocus } from './modals.js';
 import {
   forgetNv, lastNvStatus, NV_PENDING_MESSAGE, NV_UNKNOWN_STATE_MESSAGE, NV_UNLOCKED_MESSAGE, refreshNv, setNvChip,
@@ -109,6 +110,7 @@ async function adopt(device, { explicit = false, previousFocus = document.active
     }
 
     attachController(candidate);
+    startDrawing();
     log(`Connected: ${device.productName}`);
     setConnChip(true);
 

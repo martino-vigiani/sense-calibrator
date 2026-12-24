@@ -19,7 +19,7 @@ export function watchDials() {
     const canvas = $(`dial-${side}`);
     btn.addEventListener('click', () => {
       const on = btn.getAttribute('aria-pressed') !== 'true';
-      dial.zoom = on ? DIAL_ZOOM : 1;
+      dial.setZoom(on ? DIAL_ZOOM : 1);
       btn.setAttribute('aria-pressed', String(on));
       canvas.setAttribute('aria-label', on
         ? `${name} stick position, center zoomed ×10: edge 10%, dashed ring ${CENTERED_MAX}%`
