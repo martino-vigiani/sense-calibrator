@@ -15,7 +15,7 @@ const GUIDES = [
   {
     path: 'guides/ps5-controller-stick-drift-test/index.html',
     url: 'https://martino-vigiani.github.io/sense-calibrator/guides/ps5-controller-stick-drift-test/',
-    title: 'PS5 Controller Stick Drift Test Online | Sense Calibrator',
+    title: 'How to Check a PS5 Controller for Stick Drift (Free Online Test)',
     description:
       'Free online PS5 controller stick drift test for a standard DualSense. Plug it in by USB in desktop Chrome or Edge and read the resting offset and noise of each stick.',
     h1: 'PS5 controller stick drift test online',
@@ -304,6 +304,21 @@ test('the drift test FAQ names every drift badge the tool shows, with its band',
   const bands = Object.fromEntries(GRID_TABLE.map(row => [row.badge, row.max]));
   assert.equal(bands['Mild drift'], 3.5);
   assert.equal(bands['Marked drift'], 15);
+});
+
+// 25/12: chi cerca chiede come controllare lo stick drift «on PS5». La risposta
+// sta in cima, prima della teoria, con le stesse soglie dello strumento.
+test('the drift test guide answers the on-console check first, with the tool bands', async () => {
+  const { CENTERED_MAX, MILD_MAX, GUIDED_ONLY_MIN } = await import('../js/calib/lattice.js');
+  const html = await readFile(new URL('guides/ps5-controller-stick-drift-test/index.html', rootUrl), 'utf8');
+  const start = html.indexOf('<h2 id="check-on-ps5">');
+  const next = html.indexOf('<h2 id="stick-drift">');
+  assert.ok(start > 0 && start < next, 'the console check comes before the theory');
+  const section = html.slice(start, next);
+  assert.ok(html.includes('<a href="#check-on-ps5">'), 'listed in the table of contents');
+  assert.ok(section.includes(`below ${CENTERED_MAX}% is <b>Centered</b>`));
+  assert.ok(section.includes(`from ${MILD_MAX}% it is <b>Marked drift</b>`));
+  assert.ok(section.includes(`from ${GUIDED_ONLY_MIN}% <b>Severe drift</b>`));
 });
 
 // Revisione 12/10: l'avviso di dualshock-tools era parafrasato più morbido
