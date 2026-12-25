@@ -19,6 +19,11 @@ TARGET=x86_64-unknown-linux-musl
 CRATE="$(cd "$(dirname "$0")/../server/calib-telemetry-rs" && pwd)"
 BIN="$CRATE/target/$TARGET/release/calib-telemetry-rs"
 
+# Un argomento sbagliato non deve mai diventare un deploy.
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--dry-run" ) ]]; then
+  echo "uso: $0 [--dry-run]" >&2
+  exit 2
+fi
 if [[ "${1:-}" == "--dry-run" ]]; then
   echo "dry run: test → cargo zigbuild → rsync $BIN e ecosystem-rs.config.cjs in $HOST:~/$REMOTE/ → pm2 reload calib-telemetry → health"
   exit 0

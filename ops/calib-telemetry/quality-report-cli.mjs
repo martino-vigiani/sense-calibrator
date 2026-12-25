@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
+import { realpathSync } from 'node:fs';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 
 import {
   DEFAULT_REPORT_CONFIG,
@@ -237,7 +239,7 @@ export async function runCli(argv = process.argv.slice(2), env = process.env) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   runCli().catch(error => {
     process.stderr.write(`quality-report: ${error.message}\n`);
     process.exitCode = 1;

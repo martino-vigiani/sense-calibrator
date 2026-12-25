@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Report degli eventi v2, da riga di comando. Locale: legge la copia scaricata
 // con scripts/pull-telemetry.sh (data/telemetry/events-v2.jsonl, gitignored).
+import { realpathSync } from 'node:fs';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 import { assertDistinctInputOutput, writeReportAtomic } from './quality-report.mjs';
 import { DEFAULT_EVENTS_CONFIG, createEventsReportFromFile, formatEventsSummary } from './events-report.mjs';
 
@@ -60,7 +62,7 @@ export async function runCli(argv = process.argv.slice(2)) {
   else if (!outputPath) process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   runCli().catch(error => {
     process.stderr.write(`events-report: ${error.message}\n`);
     process.exitCode = 1;
