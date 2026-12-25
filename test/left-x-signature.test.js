@@ -17,6 +17,7 @@ import { FakeDualSense } from '../ops/sim/fake-dualsense.mjs';
 import { makeSimInstance } from '../ops/sim/harness.mjs';
 import { onCommand } from '../ops/sim/scenarios/_hooks.mjs';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
+import { withSerial } from './helpers/serial.mjs';
 
 // Assi come li dà summarizeResult: punti percentuali con segno, 3 decimali.
 const pct = lsb => +(lsb * LSB_PCT).toFixed(3);
@@ -132,17 +133,6 @@ test('runQuick keeps its usual rules by default; the simulator switch stops on t
 
 // ---------------------------------------------------------------- pagina
 
-function withSerial(dev, serial) {
-  const nvs = dev.nvsCommand.bind(dev);
-  dev.nvsCommand = buf => {
-    if (buf[0] === 1 && buf[1] === 19) {
-      dev.nvResponse = [0x81, 1, 19, 2, ...new TextEncoder().encode(serial)];
-      return;
-    }
-    nvs(buf);
-  };
-  return dev;
-}
 const DRIFTING = [[3.2, -0.3], [-0.1, 0.4]];
 // Scritture di #quick-msg (role="status"): ogni assegnazione di innerHTML.
 function spyWrites(el) {

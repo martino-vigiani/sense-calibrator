@@ -12,7 +12,7 @@ const radius = ([x, y]) => Math.hypot(x, y) * HALF;
 const ALLOWED = {
   begin: /^btn-(quick-go|quick-alt|wizard-next)$/, sample: /^btn-(quick-go|quick-alt|wizard-next)$/,
   end: /^btn-(quick-go|quick-alt|wizard-next)$/, range: /^btn-range-(start|done)$/,
-  unlock: /^btn-flash-go$/, lock: /^btn-flash-go$/, restart: /^btn-reboot$/, other: /^$/,
+  unlock: /^btn-flash-go$/, lock: /^btn-flash-go$/, restart: /^btn-reboot$/, other: /(?!)/,
 };
 const nameOf = (id, buf) => {
   if (id === 0x82) return buf[2] === 1 ? ({ 1: 'begin', 2: 'end', 3: 'sample' })[buf[0]] ?? 'other' : buf[2] === 2 ? 'range' : 'other';

@@ -172,7 +172,7 @@ test('app: un contatto che salta a riposo compare nel riquadro, senza comandi HI
   assert.equal(h.$('contact-fault-live').textContent, 'Left stick: the horizontal axis jumps on its own', 'si annuncia solo il titolo');
   assert.deepEqual(dev.counts, commandsBefore, 'nessun comando verso il controller');
   assert.ok(h.sessions().some(e => e.kind === 'contact-fault' && e.stick === 'left' && e.axis === 'x'));
-  assert.equal(h.uploadsV2?.some?.(e => e.type === 'contact-fault') ?? false, false);
+  assert.equal(h.eval('window.__senseTelemetryV2()').some(e => /contact/.test(JSON.stringify(e))), false, 'nessun evento v2');
 });
 
 test('app: un controller sano non mostra il riquadro e lo stacco lo azzera', async () => {

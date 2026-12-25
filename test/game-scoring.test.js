@@ -262,6 +262,7 @@ test('game.js samples from HID reports and uses the shared hands-off meter; no t
   assert.doesNotMatch(src, /setInterval|setTimeout/);
   // nessuna prova si accumula nel ciclo di disegno
   const step = src.slice(src.indexOf('  function step(ts) {'), src.indexOf('  /* ---------------- sequenza'));
+  assert.match(step, /requestAnimationFrame/, 'the slice is the drawing loop');
   assert.doesNotMatch(step, /engine\.feed/);
   assert.match(app, /subscribe: fn => stickSource\.subscribe\(\(\) => fn\(sticks, performance\.now\(\)\)\)/);
 });

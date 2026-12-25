@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
+import { withSerial } from './helpers/serial.mjs';
 import { VClock } from '../ops/sim/vclock.mjs';
 import {
   SAVE_CTA_TEXT, guidedOutcomeView, outcomeHtml, quickOutcomeView, rangeOutcomeView, saveCtaFor, unsavedLostView, writeLockFor,
@@ -266,17 +267,6 @@ test('a good result shown while not unsaved, or after Write turns off, hides the
   assert.equal(h.$('calib-outcome').dataset.save, 'off', 'follows the Write lock');
 });
 
-function withSerial(dev, serial) {
-  const nvs = dev.nvsCommand.bind(dev);
-  dev.nvsCommand = buf => {
-    if (buf[0] === 1 && buf[1] === 19) {
-      dev.nvResponse = [0x81, 1, 19, 2, ...new TextEncoder().encode(serial)];
-      return;
-    }
-    nvs(buf);
-  };
-  return dev;
-}
 async function plug(h, clock, serial, seed) {
   const dev = withSerial(makeDevice(clock, { seed, drift: DRIFTING }), serial);
   h.hid.fire('connect', dev);

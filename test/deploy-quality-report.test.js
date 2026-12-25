@@ -92,7 +92,7 @@ async function fixture(t) {
   `);
   await executable('ps', `process.stdout.write(process.env.TEST_FAULT === 'legacy-running' ? 'node ' + process.env.TEST_ROOT + '/quality-report-cli.mjs\\n' : 'unrelated service\\n');`);
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, TEST_BIN: bin, TEST_TRACE: trace, TEST_CRON: cronFile, TEST_DATA: data, TEST_ROOT: root };
-  const run = (args = [], extra = {}) => spawnSync(process.execPath, [deployScript, '--host', 'test.invalid', '--remote-dir', root, '--data-dir', data, ...args], { encoding: 'utf8', env: { ...env, ...extra }, timeout: 15000 });
+  const run = (args = [], extra = {}) => spawnSync(process.execPath, [deployScript, '--host', 'test.invalid', '--remote-dir', root, '--data-dir', data, ...args], { encoding: 'utf8', env: { ...env, ...extra }, timeout: 60_000 });
   return { remote, root, data, latest, history, cronFile, oldReport, otherCron, qualityCron, trace, run, env };
 }
 

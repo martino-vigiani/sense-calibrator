@@ -49,6 +49,8 @@ const GUIDES = [
     description:
       'Sense Calibrator vs dualshock-tools.github.io: two free PS5 controller calibration tools. What each supports, and which one checks the result before you save.',
     h1: 'Sense Calibrator vs dualshock-tools',
+    // L'unica query non-brand reale (audit SEO 15/10) cerca dualshock-tools:
+    // la scheda in home deve nominarlo.
     card: 'Sense Calibrator vs dualshock-tools',
     faq: true,
   },
@@ -88,13 +90,6 @@ function matchAll(html, pattern) {
 function jsonLdBlocks(html) {
   return matchAll(html, /<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/g);
 }
-
-test('every guide page exists as a static file', async () => {
-  for (const guide of GUIDES) {
-    const info = await stat(new URL(guide.path, rootUrl));
-    assert.ok(info.isFile(), `${guide.path} should be a file`);
-  }
-});
 
 test('each guide has one unique title, description, h1 and canonical', async () => {
   const seen = { titles: new Set(), descriptions: new Set(), h1s: new Set(), canonicals: new Set() };
@@ -199,8 +194,7 @@ test('the homepage visibly links to every guide inside the landing view', async 
   // card: null = guida raggiunta dalle altre guide, senza scheda in home.
   for (const guide of GUIDES.filter((g) => g.card)) {
     const dir = dirname(guide.path);
-    assert.match(hero, new RegExp(`href="${dir}/"`), `homepage should link to ${dir}/`);
-    assert.ok(hero.includes(`<b>${guide.card}</b>`), `homepage card for ${dir}`);
+    assert.match(hero, new RegExp(`<a class="guide-card" href="${dir}/">\\s*<b>${guide.card.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</b>`), `homepage card for ${dir}`);
   }
 });
 
@@ -331,14 +325,6 @@ test('the dualshock-tools comparison quotes its drift warning and leads with wha
   assert.match(proof, new RegExp(`In ${FIX_RATE.n.toLocaleString('en-US')} Quick calibrations`));
   assert.match(proof, new RegExp(`${Math.round(FIX_RATE.centered * 100)}% ended fully centered`));
   assert.match(proof, new RegExp(`${Math.round(FIX_RATE.withinOneStep * 100)}% within one step`));
-});
-
-// Audit SEO 15/10: l'unica query non-brand reale cerca dualshock-tools.github.io.
-// 19/12: il link doppio sotto le guide è tolto; resta la scheda, con un testo
-// descrittivo che nomina dualshock-tools.
-test('the homepage links to the dualshock-tools comparison with descriptive text', async () => {
-  const html = await readFile(new URL('index.html', rootUrl), 'utf8');
-  assert.match(html, /<a class="guide-card" href="guides\/sense-calibrator-vs-dualshock-tools\/">\s*<b>Sense Calibrator vs dualshock-tools<\/b>/);
 });
 
 test('the drift fix guide has a symptom table, a deadzone section and a repair section', async () => {

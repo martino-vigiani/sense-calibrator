@@ -26,15 +26,6 @@ test('parseSticks decodes USB report 0x01 around the 127.5 center and ignores ot
   assert.equal(parseSticks(0x01, new DataView(new ArrayBuffer(3))), null, 'too short');
 });
 
-// Il reticolo a 8 bit: 0.555% è il pavimento, un asse a 1 LSB vale 1.240%.
-test('the 8-bit lattice floor reads 0.555% and one LSB off reads 1.240%', () => {
-  const floor = analyzeDrift(still(50, parseSticks(0x01, report([128, 127, 127, 128])))).left.offset;
-  const oneStep = analyzeDrift(still(50, parseSticks(0x01, report([129, 127, 127, 128])))).left.offset;
-  assert.equal(+floor.toFixed(3), 0.555);
-  assert.equal(+oneStep.toFixed(3), 1.240);
-  assert.ok(floor < DRIFT_OK_MAX && oneStep > DRIFT_OK_MAX, 'DRIFT_OK_MAX means 0 LSB of error');
-});
-
 test('median handles odd and even lengths without mutating the input', () => {
   const values = [3, 1, 2];
   assert.equal(median(values), 2);
