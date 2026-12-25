@@ -1,39 +1,11 @@
-// Orologio del banco: stesse regole di VClock, ma la coda dei microtask si
-// svuota con process.nextTick invece di setImmediate. nextTick gira solo a
-// microtask esauriti, quindi l'ordine è lo stesso e un evento costa molto meno
-// (una visita intera sono decine di migliaia di report). Ogni `YIELD` eventi si
-// passa comunque dal loop di Node.
-//
-// crypto.subtle.digest è asincrono sul serio (thread pool): risolveva dopo un
-// numero di eventi virtuali che dipendeva dal carico del Mac. Qui diventa un
-// hash sincrono con lo stesso risultato, e i byte casuali vengono da un seme:
-// a parità di seme la visita è identica byte per byte.
-import { createHash, webcrypto } from 'node:crypto';
+// Orologio del banco: VClock senza limite di durata, più un orologio per pagina
+// e byte casuali da un seme, così a parità di seme la visita è identica.
+import { webcrypto } from 'node:crypto';
 import { VClock } from '../vclock.mjs';
 import { rng } from '../fake-dualsense.mjs';
 
-const YIELD = 4000;
-const tick = () => new Promise(resolve => process.nextTick(resolve));
-const loop = () => new Promise(resolve => setImmediate(resolve));
-
 export class BenchClock extends VClock {
-  async run(promise) {
-    let done = false, val, err;
-    promise.then(v => { done = true; val = v; }, e => { done = true; err = e ?? new Error('rejected'); });
-    await tick();
-    let n = 0;
-    while (!done) {
-      const ev = this.pop();
-      if (!ev) throw new Error('deadlock: no timers and promise pending');
-      if (!ev.live) continue;
-      this.ids.delete(ev.id);
-      this.t = ev.at;
-      ev.fn();
-      await (++n % YIELD ? tick() : loop());
-    }
-    if (err) throw err;
-    return val;
-  }
+  run(promise) { return super.run(promise, Infinity); }
 
   // Orologio di UNA pagina: un reload chiude la pagina vecchia, i cui timer nel
   // browser non esistono più. kill() li butta tutti.
@@ -62,17 +34,8 @@ export class BenchClock extends VClock {
 let seeded = null;
 export function installDeterministicCrypto(seed) {
   seeded = rng(seed);
-  if (webcrypto.subtle.__bench) return;
-  Object.defineProperty(webcrypto.subtle, '__bench', { value: true });
-  Object.defineProperty(webcrypto.subtle, 'digest', {
-    configurable: true,
-    value: async (algorithm, data) => {
-      const name = String(algorithm?.name ?? algorithm).replace('-', '').toLowerCase();
-      const bytes = ArrayBuffer.isView(data) ? Buffer.from(data.buffer, data.byteOffset, data.byteLength) : Buffer.from(data);
-      const out = createHash(name).update(bytes).digest();
-      return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
-    },
-  });
+  if (webcrypto.__bench) return;
+  Object.defineProperty(webcrypto, '__bench', { value: true });
   Object.defineProperty(webcrypto, 'getRandomValues', {
     configurable: true,
     value: array => {

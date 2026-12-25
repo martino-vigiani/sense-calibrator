@@ -9,7 +9,7 @@
 // sono quelli reali, condivisi. game/sensitivity/playtest e l'invio in rete
 // sono stub (non servono al ciclo di vita e toccherebbero un DOM vero).
 import vm from 'node:vm';
-import { webcrypto } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
 import { VClock } from '../../ops/sim/vclock.mjs';
 import { FakeDualSense } from '../../ops/sim/fake-dualsense.mjs';
 import { compileSource, importHost, isPageModule, moduleGraph, readRepo } from './page-modules.mjs';
@@ -253,6 +253,21 @@ function instantiatePage(ctx, overrides) {
   };
 }
 
+// Il digest vero usa il thread pool: finiva dopo un numero di eventi virtuali
+// che dipendeva dal carico della macchina. Sincrono, dà lo stesso risultato
+// sempre allo stesso istante.
+const pageCrypto = {
+  getRandomValues: array => webcrypto.getRandomValues(array),
+  randomUUID: () => webcrypto.randomUUID(),
+  subtle: {
+    digest: async (algorithm, data) => {
+      if (algorithm !== 'SHA-256') throw new Error(`unexpected digest ${algorithm}`);
+      const out = createHash('sha256').update(new Uint8Array(data.buffer ?? data)).digest();
+      return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+    },
+  },
+};
+
 const PEEK = `({
   busy: ops.busy, epoch: ops.epoch, ds5, sticks, unsaved, deviceInfo, wizard, driftTest,
   quickPreflightBlocked, lastDriftResult, rangeSession, rangeCheck, rangeWriteLock: rangeLockFor(deviceKey), lastWizardComparison,
@@ -315,7 +330,7 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
     setTimeout: clock.setTimeout,
     clearTimeout: clock.clearTimeout,
     performance: { now: clock.now },
-    crypto: webcrypto,
+    crypto: pageCrypto,
     TextEncoder,
     confirm: () => h.confirmAnswer,
     structuredClone,
