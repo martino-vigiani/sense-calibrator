@@ -45,7 +45,7 @@ test('plausible visits break no safety rule and emit valid events', async () => 
 test('a seed is a visit: same events and same controller every time', async () => {
   const a = await runVisit(3), b = await runVisit(3);
   assert.deepEqual(a, b);
-  assert.notDeepEqual((await runVisit(4)).steps.concat(a.simMs), a.steps.concat(0));
+  assert.notDeepEqual((await runVisit(4)).steps, a.steps);
 });
 
 test('the invariants notice a sabotaged app', async t => {

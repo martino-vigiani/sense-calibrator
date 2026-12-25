@@ -440,16 +440,6 @@ test('JSONL: due POST successivi appendono due righe distinte, senza sovrascrive
   assert.equal(records[1].unstableEvents, 2);
 });
 
-test('JSONL: ogni riga è JSON valido indipendente (non un array unico)', async () => {
-  await postSession(validSession());
-  await postSession(validSession());
-  const lines = readLines();
-  assert.equal(lines.length, 2);
-  for (const line of lines) {
-    assert.doesNotThrow(() => JSON.parse(line), `riga non valida: ${line}`);
-  }
-});
-
 // --- Health check locale (bonus, a costo zero: verifica il conteggio righe) ---
 
 test('rotta API inesistente restituisce un problema JSON, non una pagina HTML', async () => {

@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
+import { withSerial } from './helpers/serial.mjs';
 import { VClock } from '../ops/sim/vclock.mjs';
 import { onCommand } from '../ops/sim/scenarios/_hooks.mjs';
 
@@ -20,17 +21,6 @@ function realisticFirmware(dev) {
   return dev;
 }
 
-function withSerial(dev, serial) {
-  const nvs = dev.nvsCommand.bind(dev);
-  dev.nvsCommand = buf => {
-    if (buf[0] === 1 && buf[1] === 19) {
-      dev.nvResponse = [0x81, 1, 19, 2, ...new TextEncoder().encode(serial)];
-      return;
-    }
-    nvs(buf);
-  };
-  return dev;
-}
 
 // Stallo alla passata 1 (2 campioni, poi un pollice fermo), Cancel: la
 // sessione resta aperta nel firmware.

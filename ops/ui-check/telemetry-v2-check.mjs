@@ -162,9 +162,7 @@ function validAll(events, label) {
   check(rest.length >= 1, `2: a resting-noise summary after 30 s untouched (${rest.length})`);
   check(rest.every(e => e.state === 'saved'), '2: rest state is saved after a successful Write');
   validAll(v2(sent), '2');
-  const text = JSON.stringify(sent);
   check(!/serial|"t":"20|E8475|receivedAt/i.test(v2(sent).map(e => JSON.stringify(e)).join('')), '2: no serial, timestamp or device text in v2 bodies');
-  check(text.length > 0, '2: captured');
   check(errors.length === 0, `2: no page errors ${errors.join(' | ')}`);
   const before = sent.length;
   await page.goto('about:blank');

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
+import { withSerial } from './helpers/serial.mjs';
 import { buildCalibrationUpload } from '../js/telemetry.js';
 import { VClock } from '../ops/sim/vclock.mjs';
 import { pageSource } from './helpers/page-modules.mjs';
@@ -797,17 +798,6 @@ test('a range already closed (code 3) disables Write without setting unsaved', a
 
 // Il seriale che ds5.getSerial legge (0x80 [1,19] → 0x81 [1,19,2,…]); il
 // DualSense virtuale di base non ne ha uno.
-function withSerial(dev, serial) {
-  const nvs = dev.nvsCommand.bind(dev);
-  dev.nvsCommand = buf => {
-    if (buf[0] === 1 && buf[1] === 19) {
-      dev.nvResponse = [0x81, 1, 19, 2, ...new TextEncoder().encode(serial)];
-      return;
-    }
-    nvs(buf);
-  };
-  return dev;
-}
 
 async function lockThenReplug({ serialA = null, serialB = null, reason = 'incomplete' } = {}) {
   const { h, clock, A } = await setup();
@@ -930,8 +920,13 @@ test('the device key is a salted hash, never the raw serial', async () => {
 
 test('no copy presents a reconnect as a way to re-enable Write', async () => {
   const src = pageSource();
-  const lockCopy = src.slice(src.indexOf('function rangeLockMessage'), src.indexOf('function blockedByRangeWriteLock'));
-  const confirmCopy = src.slice(src.indexOf('The range calibration is incomplete.'), src.indexOf('Finish anyway?'));
+  const between = (from, to) => {
+    const start = src.indexOf(from), end = src.indexOf(to, start);
+    assert.ok(start >= 0 && end > start, `"${from}" … "${to}" must still delimit the copy`);
+    return src.slice(start, end);
+  };
+  const lockCopy = between('function rangeLockMessage', 'function blockedByRangeWriteLock');
+  const confirmCopy = between('The range calibration is incomplete.', 'Finish anyway?');
   for (const text of [lockCopy, confirmCopy]) {
     assert.doesNotMatch(text, /reconnect|unplug|replug/i);
   }
