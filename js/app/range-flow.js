@@ -96,7 +96,7 @@ function renderRangeProgress(view) {
     dial.shortBins = stick.shortBins;
   }
   setLive($('range-help'), view.help);
-  $('range-help').hidden = !view.help;
+  if ($('range-help').hidden === !!view.help) $('range-help').hidden = !view.help;
 }
 
 // Passo introduttivo prima di rangeBegin (come Start nel wizard): a sessione
@@ -310,8 +310,10 @@ function updateRangeUI(ts) {
   }
 
   const done = $('btn-range-done');
-  done.disabled = !st.canFinish;
-  done.textContent = st.finishAnyway ? 'Finish anyway' : 'Done';
+  // Solo se cambiano: ogni scrittura di `disabled`, anche identica, risveglia a
+  // ogni frame l'osservatore del fuoco del modale (modals.js).
+  if (done.disabled === st.canFinish) done.disabled = !st.canFinish;
+  setLive(done, st.finishAnyway ? 'Finish anyway' : 'Done');
 }
 
 export async function finishRange() {

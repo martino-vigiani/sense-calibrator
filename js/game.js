@@ -1312,7 +1312,8 @@ export function initGame(deps) {
     engine.tick(now);
     const v = engine.view(now);
     renderView(v);
-    // disegno sempre, anche a riposo (intro/report): mostra la posizione viva
+    if (elDials?.classList.contains('hidden')) return; // il risultato copre i quadranti
+    // disegno anche a riposo (intro): mostra la posizione viva
     const s = getSticks();
     canvasL.setPos(s.lx, s.ly);
     canvasR.setPos(s.rx, s.ry);

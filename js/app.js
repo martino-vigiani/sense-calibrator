@@ -12,7 +12,7 @@ import {
   cancelDiagSend, closeDiagPanel, downloadDiag, hideDiagOffer, openDiagSend, sendDiag, startDiag, stopDiag,
   toggleDiagPanel,
 } from './app/diag-panel.js';
-import { dialL, dialR, dialRangeL, dialRangeR, dialWizL, dialWizR } from './app/dials.js';
+import { dialL, dialR, dialRangeL, dialRangeR, dialWizL, dialWizR, watchDials } from './app/dials.js';
 import { $ } from './app/dom.js';
 import { startDriftTest } from './app/drift-test.js';
 import { cancelFlash, doFlash, openFlashModal, syncFlashAck } from './app/flash.js';
@@ -20,7 +20,6 @@ import {
   cancelWizard, interruptWizard, openWizard, wizardEscape, wizardNext, wizardOffersQuick,
 } from './app/guided-flow.js';
 import { copyLink, shareLink } from './app/hero.js';
-import { startDrawing } from './app/live-view.js';
 import { CALIB_STORE_KEY, storageRead } from './app/local-store.js';
 import { closeModal, trapTab } from './app/modals.js';
 import { calibrationAllowed } from './app/nv.js';
@@ -179,7 +178,7 @@ document.addEventListener('keydown', e => {
 
 /* --------- avvio --------- */
 
-startDrawing();
+watchDials();
 watchA11yState();
 watchSaveStep();
 watchConsentBoxes();
