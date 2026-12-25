@@ -15,7 +15,7 @@ const GUIDES = [
   {
     path: 'guides/ps5-controller-stick-drift-test/index.html',
     url: 'https://martino-vigiani.github.io/sense-calibrator/guides/ps5-controller-stick-drift-test/',
-    title: 'PS5 Controller Stick Drift Test Online | Sense Calibrator',
+    title: 'How to Check a PS5 Controller for Stick Drift (Free Online Test)',
     description:
       'Free online PS5 controller stick drift test for a standard DualSense. Plug it in by USB in desktop Chrome or Edge and read the resting offset and noise of each stick.',
     h1: 'PS5 controller stick drift test online',
