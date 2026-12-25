@@ -392,6 +392,10 @@ export function powerCycleReminderView({ reload = false } = {}) {
   };
 }
 
+// Un pollice fermo al bordo durante la verifica dà la stessa lettura di un
+// asse bloccato: prima si esclude quello, poi si passa a Range.
+export const PINNED_HELD_CHECK = 'A stick held at the edge reads the same: let go of both sticks and run the drift test again first.';
+
 function routeFor(worst, pinned) {
   if (pinned) return [ACTION.range, ACTION.guided];
   if (isNum(worst) && worst >= GUIDED_ONLY_MIN) return [ACTION.guided];
@@ -507,6 +511,16 @@ export function quickOutcomeView(run, { nvStatus = null } = {}) {
       leftOpen ? LEFT_OPEN : 'If it keeps failing, restart the controller.',
     ], leftOpen ? [] : [ACTION.retest], { center: committed || leftOpen ? { ...center, committed: true } : null });
   }
+  // Prima del 15%: un asse al bordo dà sempre un offset ben oltre, e il
+  // consiglio giusto è Range, non Guided. Write resta spento per entrambi.
+  if (pinned) {
+    return view('bad', 'An axis is stuck at the edge', [
+      'After calibration an axis reads at the very edge. That isn’t drift Quick calibration can fix, and saving it would store a broken calibration.',
+      PINNED_HELD_CHECK,
+      revert,
+      `If it still reads at the edge, try Range calibration. ${RANGE_THEN_CENTER} ${RANGE_MOVES_CENTER}`,
+    ], routeFor(worst, true));
+  }
   // Rete di sicurezza indipendente dall'esito: 15% o più non è mai un successo.
   if (outcome === 'catastrophic' || (isNum(worst) && worst >= QUICK_CATASTROPHIC_PCT)) {
     return view('bad', 'Don’t save this result', [
@@ -514,13 +528,6 @@ export function quickOutcomeView(run, { nvStatus = null } = {}) {
       revert ?? 'Run it again with the controller on a table and both sticks released, or use Guided calibration.',
       'Quick calibration stopped by itself: it doesn’t retry at this distance.',
     ], [ACTION.guided, ACTION.recovery]);
-  }
-  if (pinned) {
-    return view('bad', 'An axis is stuck at the edge', [
-      'After calibration an axis reads at the very edge. That isn’t drift Quick calibration can fix, and saving it would store a broken calibration.',
-      revert,
-      `Try Range calibration first. ${RANGE_THEN_CENTER} ${RANGE_MOVES_CENTER}`,
-    ], routeFor(worst, true));
   }
   if (outcome === 'moved' && !isNum(worst)) {
     return view('warn', 'Calibration stopped: the sticks weren’t released', [
@@ -646,18 +653,20 @@ export function guidedOutcomeView({ before = null, after = null, error = null, c
       'The sticks didn’t hold still long enough to measure the result. Run the drift test before deciding to save.',
     ], [ACTION.retest]);
   }
+  // Come nella rapida: prima del 15%.
+  if (pinned) {
+    return view('pinned', 'bad', 'An axis is stuck at the edge', [
+      'An axis reads at the very edge. Saving it would store a broken calibration.',
+      PINNED_HELD_CHECK,
+      revert,
+      `If it still reads at the edge, try Range calibration. ${RANGE_THEN_CENTER} ${RANGE_MOVES_CENTER}`,
+    ], [ACTION.range, ACTION.guided]);
+  }
   if (worst >= QUICK_CATASTROPHIC_PCT) {
     return view('catastrophic', 'bad', 'Don’t save this result', [
       `The result is ${pct(worst)}: far too off-center. A stick was probably still held when a corner was sampled, or the sensor is failing.`,
       revert ?? 'Run Guided again, releasing both sticks fully before each Continue.',
     ], [ACTION.guided]);
-  }
-  if (pinned) {
-    return view('pinned', 'bad', 'An axis is stuck at the edge', [
-      'An axis reads at the very edge. Saving it would store a broken calibration.',
-      revert,
-      `Try Range calibration first. ${RANGE_THEN_CENTER} ${RANGE_MOVES_CENTER}`,
-    ], [ACTION.range, ACTION.guided]);
   }
   // Stessa regola della rapida, con la partenza come migliore punto noto.
   const noise = Array.isArray(after?.noise) && after.noise.every(isNum) ? Math.max(...after.noise) : null;

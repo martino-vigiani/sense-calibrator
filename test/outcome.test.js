@@ -6,7 +6,7 @@ import { QUICK_DEFAULTS } from '../js/calib/quick.js';
 import {
   FAR_RESTART_FIRST, FIX_RATE, FIX_RATE_WORDS, LOCK_REASONS, QUICK_VS_GUIDED, QUICK_VS_GUIDED_WORDS, guidedQuickZoneCopy, QUICK_NEAR_LIMIT_PCT, guidedFarStartCopy, quickEntryRoute, quickPreflightCheckRoute, REPAIR_STEPS, UNPLUG_UNKNOWN, describeTier, driftMessage, flashSummary,
   guidedOutcomeView, outcomeHtml, outcomeLogLine, pinnedFromSummary, powerCycleReminderView, quickOutcomeView, quickPreflightRoute, rangeOutcomeView, rangeStartFailedView, render,
-  RANGE_MOVES_CENTER, RANGE_THEN_CENTER, rangeRecheckView, revertAdvice, saveCtaFor, stickRows, stuckAxes, writeLockFor,
+  RANGE_MOVES_CENTER, PINNED_HELD_CHECK, RANGE_THEN_CENTER, rangeRecheckView, revertAdvice, saveCtaFor, stickRows, stuckAxes, writeLockFor,
 } from '../js/ui/outcome.js';
 import { replayOutcomes } from '../ops/sim/replay-telemetry.mjs';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
@@ -422,13 +422,26 @@ test('pinned after calibration disables Write and routes to Range, then Guided',
   assert.equal(pinnedFromSummary(after), true);
   const view = quickOutcomeView({ outcome: 'residual', worst: 100.1, beforeWorst: 4, session: { before: summary([4, 0.555]), after } });
   assert.equal(writeLockFor({ center: view.center }).mode, 'disabled');
-  const guided = guidedOutcomeView({ before: summary([6, 0.555]), after: summary([12, 0.555], { xy: [[99.2, 0], [0.4, 0.4]] }) });
+  assert.equal(view.title, 'An axis is stuck at the edge');
+  assert.deepEqual(view.actions.map(a => a.id), ['range', 'guided']);
+  // Il vero esito di runQuick da lì è `catastrophic`: il consiglio non cambia.
+  const real = quickOutcomeView({ outcome: 'catastrophic', worst: 100.1, beforeWorst: 4, session: { before: summary([4, 0.555]), after } });
+  assert.equal(real.title, view.title);
+  assert.equal(writeLockFor({ center: real.center }).mode, 'disabled');
+  const guided = guidedOutcomeView({ before: summary([6, 0.555]), after: summary([99.2, 0.555], { xy: [[99.2, 0], [0.4, 0.4]] }) });
+  assert.equal(writeLockFor({ center: guided.center }).mode, 'disabled');
   assert.equal(guided.outcome, 'pinned');
+  // Un pollice al bordo dà la stessa lettura: va escluso prima di Range.
+  for (const v of [view, real, guided]) {
+    const text = textOf(v);
+    assert.ok(text.includes(PINNED_HELD_CHECK));
+    assert.ok(text.indexOf(PINNED_HELD_CHECK) < text.indexOf('Range calibration'), 'let go and retest come before Range');
+  }
   assert.deepEqual(guided.actions.map(a => a.id), ['range', 'guided']);
   assert.ok(textOf(guided).includes(RANGE_THEN_CENTER), 'after Range, recheck the center and use Quick');
   assert.ok(textOf(guided).includes(RANGE_MOVES_CENTER), 'the telemetry hint, hedged');
   assert.match(RANGE_MOVES_CENTER, /isn’t confirmed on hardware/);
-  assert.equal(stickRows(null, summary([12, 0.555], { xy: [[99.2, 0], [0.4, 0.4]] }))[0].after, 'Pinned at the edge');
+  assert.equal(stickRows(null, summary([99.2, 0.555], { xy: [[99.2, 0], [0.4, 0.4]] }))[0].after, 'Pinned at the edge');
 });
 
 test('guided results use the same rules: worse than start is guarded, 15% or more is disabled', () => {
