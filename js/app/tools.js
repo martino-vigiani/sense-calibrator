@@ -2,8 +2,6 @@
 // locale, Sensitivity Finder e Gameplay Lab.
 
 import { initGame } from '../game.js';
-import { initPlaytest } from '../playtest.js';
-import { initSensitivityFinder } from '../sensitivity.js';
 import { cancelDriftTest, lastDriftResult } from './drift-test.js';
 import { closeModal, openModal } from './modals.js';
 import { deviceInfo, ds5, ops } from './session.js';
@@ -12,6 +10,7 @@ import { recordEvent } from './telemetry.js';
 
 // Sensitivity Finder e Gameplay Lab restano disponibili per sviluppo con
 // `?preview=1`, ma non fanno parte del prodotto pubblico finché non sono pronti.
+// I loro moduli si scaricano solo lì (openPreview): per chiunque altro restano null.
 const LOCAL_PREVIEW_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const EXPERIMENTAL_PREVIEW = LOCAL_PREVIEW_HOSTS.has(location.hostname)
   && new URLSearchParams(location.search).has('preview');
@@ -34,30 +33,37 @@ export function openGame(bypassGate = false) {
   game.open(bypassGate);
 }
 
-// Sensitivity Finder: usa esclusivamente lo stick destro e conserva il report
-// nel browser. Non modifica la calibrazione e non richiede servizi esterni.
-const sensitivityFinder = initSensitivityFinder({
-  getSticks: () => sticks,
-  isAvailable: () => !!ds5 && !ops.busy,
-  getMeasuredRightDrift: () => lastDriftResult
-    ? { ...lastDriftResult.right, unstable: lastDriftResult.unstable === true }
-    : null,
-  showModal: () => openModal('modal-sensitivity'),
-  hideModal: () => closeModal('modal-sensitivity'),
-});
+let sensitivityFinder = null;
+let playtest = null;
+async function loadExperimentalTools() {
+  const [{ initSensitivityFinder }, { initPlaytest }] = await Promise.all([
+    import('../sensitivity.js'), import('../playtest.js'),
+  ]);
+  // Sensitivity Finder: usa esclusivamente lo stick destro e conserva il report
+  // nel browser. Non modifica la calibrazione e non richiede servizi esterni.
+  sensitivityFinder = initSensitivityFinder({
+    getSticks: () => sticks,
+    isAvailable: () => !!ds5 && !ops.busy,
+    getMeasuredRightDrift: () => lastDriftResult
+      ? { ...lastDriftResult.right, unstable: lastDriftResult.unstable === true }
+      : null,
+    showModal: () => openModal('modal-sensitivity'),
+    hideModal: () => closeModal('modal-sensitivity'),
+  });
+  playtest = initPlaytest({
+    getSticks: () => sticks,
+    isAvailable: () => !!ds5 && !ops.busy,
+    showModal: () => openModal('modal-playtest'),
+    hideModal: () => closeModal('modal-playtest'),
+    onReport: result => recordEvent('playtest', result),
+  });
+}
 function openSensitivityFinder(bypassGate = false) {
   if (!bypassGate && (!ds5 || ops.busy)) return;
   cancelDriftTest();
   sensitivityFinder.open(bypassGate);
 }
 
-const playtest = initPlaytest({
-  getSticks: () => sticks,
-  isAvailable: () => !!ds5 && !ops.busy,
-  showModal: () => openModal('modal-playtest'),
-  hideModal: () => closeModal('modal-playtest'),
-  onReport: result => recordEvent('playtest', result),
-});
 function openPlaytest(bypassGate = false) {
   if (!bypassGate && (!ds5 || ops.busy)) return;
   cancelDriftTest();
@@ -86,8 +92,10 @@ export function switchControllerTool(mode, bypassGate = false) {
   if (mode !== 'calibration' && !EXPERIMENTAL_PREVIEW) return;
   if (!bypassGate && (!ds5 || ops.busy)) return;
   if (mode === 'calibration') {
-    sensitivityFinder.close();
-    playtest.close();
+    sensitivityFinder?.close();
+    playtest?.close();
+  } else if (!playtest) {
+    return; // moduli non ancora arrivati
   } else if (mode === 'sensitivity') {
     playtest.close();
     openSensitivityFinder(bypassGate);
@@ -100,8 +108,9 @@ export function switchControllerTool(mode, bypassGate = false) {
 
 // Preview condivisibile senza HID per controllare gli esperimenti in sviluppo.
 // __senseSimulate alimenta gli stick senza un controller collegato.
-export function openPreview() {
+export async function openPreview() {
   if (!EXPERIMENTAL_PREVIEW) return;
+  await loadExperimentalTools();
   for (const element of document.querySelectorAll('[data-experimental]')) element.hidden = false;
   window.__senseSensitivityOpen = () => openSensitivityFinder(true);
   window.__sensePlaytestOpen = () => switchControllerTool('playtest', true);

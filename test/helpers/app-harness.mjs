@@ -6,7 +6,7 @@
 //
 // js/app.js e i moduli di js/app/ sono eseguiti com'è, da capo a ogni loadApp
 // (page-modules.mjs riscrive solo import ed export); gli altri moduli di js/
-// sono quelli reali, condivisi. game/sensitivity/playtest e l'invio in rete
+// sono quelli reali, condivisi. js/game.js e l’invio in rete
 // sono stub (non servono al ciclo di vita e toccherebbero un DOM vero).
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
@@ -211,8 +211,6 @@ function makeHid() {
 
 const STUBS = {
   'js/game.js': { initGame: () => ({ open: noop, close: noop }) },
-  'js/sensitivity.js': { initSensitivityFinder: () => ({ open: noop, close: noop }) },
-  'js/playtest.js': { initPlaytest: () => ({ open: noop, close: noop, feedSample: noop }) },
 };
 
 const GRAPH = moduleGraph();
