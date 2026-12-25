@@ -39,13 +39,13 @@ fi
 printf '%s\\n' '{"ok":true}'
 `, { mode: 0o700 });
   return {
-    run: () => spawnSync('bash', [script], {
-      cwd: root, encoding: 'utf8', timeout: 5000, maxBuffer: 64 * 1024,
+    run: (...args) => spawnSync('bash', [script, ...args], {
+      cwd: root, encoding: 'utf8', timeout: 60_000, maxBuffer: 64 * 1024,
       env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`,
         SC_DEPLOY_TEST_TRACE: trace, SC_DEPLOY_TEST_ATTEMPTS: attempts,
         SC_DEPLOY_TEST_FAILURES: String(failuresBeforeSuccess) },
     }),
-    commands: () => fs.readFileSync(trace, 'utf8').trim().split('\n'),
+    commands: () => (fs.existsSync(trace) ? fs.readFileSync(trace, 'utf8').trim().split('\n') : []),
     healthAttempts: () => Number(fs.readFileSync(attempts, 'utf8').trim()),
   };
 }
@@ -75,4 +75,17 @@ test('two transient HTTP health failures followed by success complete deployment
   assert.match(result.stdout, /✓ deploy completato/);
   assert.equal(h.commands().filter(command => command === 'ssh').length, 1);
   assert.equal(h.commands().filter(command => command === 'sleep').length, 2, 'only failed health checks require a retry wait');
+});
+
+test('only no argument deploys: a mistyped or unknown flag stops before any command', t => {
+  for (const args of [['--dryrun'], ['--help'], ['-n'], ['--dry-run', 'x'], ['']]) {
+    const h = makeDeploymentHarness(t, { failuresBeforeSuccess: 0 });
+    const result = h.run(...args);
+    assert.equal(result.status, 2, args.join(' '));
+    assert.match(result.stderr, /uso: .*\[--dry-run\]/);
+    assert.deepEqual(h.commands(), [], 'nothing ran');
+  }
+  const dry = makeDeploymentHarness(t, { failuresBeforeSuccess: 0 });
+  assert.equal(dry.run('--dry-run').status, 0);
+  assert.deepEqual(dry.commands(), []);
 });

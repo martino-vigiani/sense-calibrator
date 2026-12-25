@@ -189,7 +189,7 @@ export function evaluateRun({ load, boot = 1000, ws1Rate = null }) {
   const rows = [];
   const gate = (id, metric, value, threshold, pass, info = false) => rows.push({ id, metric, value, threshold, pass, info });
   const B = load('base', 'normal'), C = load('cand', 'normal');
-  if (B.length !== C.length) throw new Error('normal runs are not paired');
+  if (B.length !== C.length || B.some((r, i) => r.tpl !== C[i].tpl)) throw new Error('normal runs are not paired');
   const tpl = C.map(r => r.tpl);
   const sb = safetyStats(B, { boot }), sc = safetyStats(C, { boot });
 
@@ -256,7 +256,7 @@ export function evaluateRun({ load, boot = 1000, ws1Rate = null }) {
   return rows;
 }
 
-async function realDataGates({ workers, params = {} }) {
+async function realDataGates({ params = {} }) {
   const rows = [];
   const gate = (id, metric, value, threshold, pass) => rows.push({ id, metric, value, threshold, pass, info: false });
   const { goldenGate } = await import('./equivalence.mjs');
@@ -267,17 +267,18 @@ async function realDataGates({ workers, params = {} }) {
 
   const { QUICK_DEFAULTS } = await import('../../js/calib/quick.js');
   const { VARIANTS } = await import('./variants.mjs');
+  const quickParams = { ...QUICK_DEFAULTS, ...params };
   const { cohort, loadSessions } = await import('./population.mjs');
   const { replayCohort, convergedWorseCheck } = await import('./replay-sequences.mjs');
   const { replayOutcomes } = await import('./replay-telemetry.mjs');
   const { render } = await import('../../js/ui/outcome.js');
   const pg = cohort(loadSessions(), 'PG');
-  const { summary } = replayCohort(pg, QUICK_DEFAULTS);
+  const { summary } = replayCohort(pg, quickParams);
   gate('4', 'Replay: starts below 1.2 skipped / starts at 1.24 skipped', `${summary.skippedBeforeStart} of ${summary.startsBelowOkMax} / ${summary.skippedAtOrAboveOkMax}`, `all ${summary.startsBelowOkMax} / 0`, summary.skippedBeforeStart === summary.startsBelowOkMax && summary.skippedAtOrAboveOkMax === 0);
-  const cw = convergedWorseCheck(pg, QUICK_DEFAULTS, { ...QUICK_DEFAULTS, ...VARIANTS.legacyStop });
+  const cw = convergedWorseCheck(pg, quickParams, { ...QUICK_DEFAULTS, ...VARIANTS.legacyStop });
   gate('4', '"Converged but worse" sessions ask for another pass', `${cw.continued} continue, ${cw.stoppedAtCeiling} stopped at the 15% ceiling, of ${cw.legacyConvergedWorse}`, 'none stops as converged', cw.pass);
   gate('4', 'Extra irreversible passes (published)', `${summary.extraPasses} (other stick at 0.555: ${summary.extraPassesOtherStickAtFloor} in ${summary.sessionsWithExtraOtherStickAtFloor} sessions)`, `≤1 per session at 0.555`, summary.extraPassesOtherStickAtFloor <= summary.sessionsWithExtraOtherStickAtFloor);
-  const rt = replayOutcomes(pg, QUICK_DEFAULTS, render).summary;
+  const rt = replayOutcomes(pg, quickParams, render).summary;
   gate('4', 'Replay-telemetry: worn on worse-than-start / risky with Write unguarded', `${rt.wornWhenWorseThanStart} / ${rt.riskyWithWriteUnguarded}`, '0 / 0', rt.wornWhenWorseThanStart === 0 && rt.riskyWithWriteUnguarded === 0 && rt.renderErrors === 0);
   // Gate 5: il report v2 riproduce le cifre di §1 per coorte (report-figures.mjs).
   const { reportFigureGates, telemetryFile } = await import('./report-figures.mjs');
@@ -309,13 +310,17 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(proces
   // Un candidato con `--params` ha file propri: la baseline resta condivisa.
   const paramTag = Object.keys(opts.params).length ? `-p${crypto.createHash('sha256').update(JSON.stringify(opts.params)).digest('hex').slice(0, 8)}` : '';
   const out = (side, fit, seed, scenario) => path.join(opts.dir, 'runs', `${side === 'cand' ? `cand${paramTag}` : side}-${fit}-s${seed}-${scenario}.json`);
+  // I modelli delle sessioni vengono dalla telemetria: dopo un nuovo pull le
+  // corse in cache non sono più appaiate con quelle nuove.
+  const { SRC } = await import('./population.mjs');
+  const dataHash = crypto.createHash('sha256').update(fs.readFileSync(SRC)).digest('hex').slice(0, 16);
   const jobs = [];
   for (const [side, s] of Object.entries(sides)) {
     for (const fit of opts.fits) for (const seed of opts.seeds) {
       for (const [scenario, n] of Object.entries(SCENARIOS)) {
         if (side === 'ws1' && scenario !== 'forced-hold') continue;
         const file = out(side, fit, seed, scenario);
-        const stamp = `${s.stamp}|${fit}|${seed}|${scenario}|${n}`;
+        const stamp = `${s.stamp}|${fit}|${seed}|${scenario}|${n}|${dataHash}`;
         const fresh = fs.existsSync(file) && fs.existsSync(`${file}.stamp`) && fs.readFileSync(`${file}.stamp`, 'utf8') === stamp;
         if (!fresh) jobs.push({ label: `${side} ${fit} s${seed} ${scenario}`, root: s.root, fit, seed, scenario, n, workers: opts.workers, out: file, stamp, params: s.params });
       }
@@ -347,7 +352,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(proces
     cache.clear();
   }
   if (!opts['skip-real']) {
-    const rows = await realDataGates({ workers: opts.workers, params: opts.params });
+    const rows = await realDataGates({ params: opts.params });
     report.real = rows;
     printRows('gates 2, 4 and 5 [model-verified equivalence, real-data replay, report v2 figures]', rows);
     const { PLAN_CORRECTIONS } = await import('./report-figures.mjs');

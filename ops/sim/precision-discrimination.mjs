@@ -12,6 +12,8 @@
 //
 // La telemetria è gitignored: questo script stampa solo aggregati, e nulla di
 // ciò che produce va committato.
+import { realpathSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { centerScoreFor, decodeOff, tierForOffset, LSB_PCT } from '../../js/calib/lattice.js';
 
 const median = a => {
@@ -57,7 +59,7 @@ export function discrimination(offsets) {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const { loadSessions, cohort } = await import('./population.mjs');
   const i = process.argv.indexOf('--cohort');
   const name = i > 0 ? process.argv[i + 1] : 'PG';

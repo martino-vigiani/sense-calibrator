@@ -246,7 +246,8 @@ export function buildEventsReport(text, options = {}) {
         bucket(save.byType, e.type);
         bucket(save.byTypeOutcome, key);
         bucket(save.byApp, String(e.app));
-        if (closing) bucket(save.bySeen, closing.seen ? 'seen' : 'not-seen');
+        // Per uno scollegato `closing` è il salvataggio di un'altra calibrazione.
+        if (closing && e.outcome !== 'disconnected') bucket(save.bySeen, closing.seen ? 'seen' : 'not-seen');
         if (e.type === 'quick') bucket(save.byStart, e.start);
       }
     }

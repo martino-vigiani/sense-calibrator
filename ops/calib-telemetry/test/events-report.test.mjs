@@ -73,6 +73,8 @@ test('every committed calibration is joined to the save event that closes its pe
   assert.equal(r.saving.byTypeOutcome['quick:catastrophic'].reasons['locked:catastrophic'], 1);
   assert.deepEqual(r.saving.periods.byResult, { disconnected: 2, left: 2, saved: 3 });
   assert.equal(r.flash.byResult['nv-unknown'], 1);
+  const seen = Object.values(r.saving.bySaveStepSeen).reduce((n, b) => n + (b.reasons.disconnected ?? 0), 0);
+  assert.equal(seen, 1, 'only the first of H: the run cut by the unplug is not credited to the next save');
 });
 
 test('rates and distributions are withheld below the minimum cohort, counts are not', () => {
