@@ -34,7 +34,7 @@
      deps.onReport    -> (res) => void  opzionale: evento locale a fine test
    ============================================================ */
 
-import { analyzeDrift, DRIFT_MOVE_SPREAD, DRIFT_WINDOW } from './calib/measure.js';
+import { analyzeDrift, DRIFT_MOVE_SPREAD, DRIFT_WINDOW, median as medianOf } from './calib/measure.js';
 import { CIRCULARITY_NORMAL, RANGE_DEFAULTS, createRangeTracker } from './calib/range-coverage.js';
 import { GUIDED_ONLY_MIN, LSB_PCT, centerScoreFor, formatOffset, tierForOffset } from './calib/lattice.js';
 import { STICK_LSB } from './calib/sampling.js';
@@ -169,12 +169,6 @@ function spreadOf(samples, kx, ky) {
   return Math.max(maxX - minX, maxY - minY);
 }
 
-function medianOf(values) {
-  const s = [...values].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-
 // Una finestra è ferma se nessuno dei due stick si muove oltre
 // DRIFT_MOVE_SPREAD: la stessa soglia con cui il test drift separa un drift
 // (anche grande, ma fermo) da una mano sullo stick.
@@ -255,7 +249,6 @@ export function returnMetrics(flicks, ref) {
     n: flicks.length,
     dirs: flicks.map(f => f.dir),
     H: medianOf(hs),
-    maxH: Math.max(...hs),
     B: bias,
     settleMs: medianOf(flicks.map(f => f.settleMs)),
   };
@@ -267,14 +260,13 @@ export function returnMetrics(flicks, ref) {
 export function rangeMetrics(bins, reach = PRECISION_DEFAULTS.rangeReach) {
   const covered = bins.filter(v => v >= reach);
   const coverage = covered.length / bins.length;
-  if (!covered.length) return { coverage, circ: null, under: 0, over: 0, meanR: null };
+  if (!covered.length) return { coverage, circ: null, under: 0, over: 0 };
   const circ = Math.sqrt(covered.reduce((a, v) => a + (v - 1) ** 2, 0) / covered.length) * 100;
   return {
     coverage,
     circ,
     under: covered.filter(v => v < 0.95).length / covered.length,
     over: covered.filter(v => v > 1.05).length / covered.length,
-    meanR: covered.reduce((a, v) => a + v, 0) / covered.length,
   };
 }
 

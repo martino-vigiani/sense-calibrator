@@ -7,10 +7,10 @@
 // per tratto (pieno/tratteggiato) e marcatore (pieno/vuoto), non per colore.
 
 import { formatOffset } from '../calib/lattice.js';
+import { escapeHtml as esc } from '../ui/outcome.js';
 import { TRACE_STILL_LSB } from './recorder.js';
 
 const LSB_PCT = 100 / 127.5;
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // m:ss dall'inizio della registrazione (mai un orario).
 export function clockOf(ms) {

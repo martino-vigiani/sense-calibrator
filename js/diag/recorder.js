@@ -18,9 +18,11 @@
 // ogni campo passa da un costruttore che tiene solo enum e numeri arrotondati,
 // e il report intero dal validatore del contratto prima di uscire.
 
-import { DRIFT_MOVE_SPREAD } from '../calib/measure.js';
+import { DRIFT_MOVE_SPREAD, median as medianOf } from '../calib/measure.js';
 import { createLandingDetector, summarizeLandings } from '../calib/landing.js';
-import { EVENTS_V2_ENDPOINT, TELEMETRY_APP_BUILD, validateEventV2, validateSchema } from '../telemetry-v2.js';
+import {
+  board, clamp, EVENTS_V2_ENDPOINT, firmware, isNum, NV_STATUSES, round, TELEMETRY_APP_BUILD, validateEventV2, validateSchema,
+} from '../telemetry-v2.js';
 import { DIAGNOSTICS_V1_SCHEMA } from './diagnostics-schema.js';
 
 export const DIAGNOSTICS_ENDPOINT = EVENTS_V2_ENDPOINT.replace(/\/events$/, '/diagnostics');
@@ -36,18 +38,8 @@ export const DIAG_LIMITS = Object.freeze({
 });
 
 const STICK_SCALE = 127.5;
-const BOARDS = new Set(['BDM-010', 'BDM-020', 'BDM-030', 'BDM-040', 'BDM-050', 'BDM-060R', 'BDM-060M', 'BDM-060X']);
-const NV_STATUSES = new Set(['locked', 'unlocked', 'pending_reboot', 'unknown', 'error']);
 const OPS = new Set(['drift', 'quick', 'guided', 'range', 'flash', 'restart']);
 
-const round = (value, digits) => {
-  const k = 10 ** digits;
-  return Math.round(value * k) / k;
-};
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const isNum = value => typeof value === 'number' && Number.isFinite(value);
-const board = value => (BOARDS.has(value) ? value : null);
-const firmware = value => (Number.isInteger(value) && value >= 0 && value <= 0xffffffff ? value : null);
 const nvStatus = value => (NV_STATUSES.has(value) ? value : null);
 const pct = value => (isNum(value) ? round(clamp(value, 0, 200), 2) : 0);
 const pair = value => (Array.isArray(value) && value.length === 2 ? value.map(pct) : null);
@@ -75,12 +67,6 @@ const BUILDERS = {
   restart: d => ({ sent: d.sent === true }),
   unsaved: d => ({ on: d.on === true }),
 };
-
-function medianOf(values) {
-  const s = [...values].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
 
 // Un secondo di report → { l: [x, y, spread], r: [...] } in LSB.
 function tracePoint(xs, ys) {

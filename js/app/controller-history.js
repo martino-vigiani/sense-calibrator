@@ -7,10 +7,10 @@ import { LEFT_X_FOUND_NOTE } from '../ui/outcome.js';
 // Controller (chiave salata, null se illeggibile) su cui Guided è già fallito
 // in questa pagina partendo lontano (o fermato con uno stick bloccato vicino
 // al bordo). Solo in memoria, mai persistito: decide solo il testo di F1.
-const wizardFarFailures = new Map();
+const wizardFarFailures = new Set();
 
 export const guidedFailedFromFar = key => wizardFarFailures.has(key ?? null);
-export function noteGuidedFarFailure(key) { wizardFarFailures.set(key ?? null, (wizardFarFailures.get(key ?? null) ?? 0) + 1); }
+export function noteGuidedFarFailure(key) { wizardFarFailures.add(key ?? null); }
 
 // Preflight Quick fallite (moving/settled/off-center) per controller (chiave
 // salata, null se illeggibile) in questa pagina, mai persistite: dalla seconda

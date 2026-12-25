@@ -22,7 +22,6 @@ import { runVariant, MODEL_LABEL } from './run.mjs';
 import { QUICK_DEFAULTS } from '../../js/calib/quick.js';
 import { LSB_PCT } from '../../js/calib/lattice.js';
 
-export const EQUIV_FIELDS = ['passes', 'before', 'after', 'gate', 'unstableEvents', 'outcome'];
 export const keyOf = r => JSON.stringify([r.s, r.outcome, r.calibEnds, r.trueQuant, r.counts]);
 export const outcomeFieldsOf = r => JSON.stringify([r.s.passes, r.s.before, r.s.after, r.s.gate, r.s.unstableEvents, r.outcome]);
 

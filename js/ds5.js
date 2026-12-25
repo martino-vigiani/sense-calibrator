@@ -439,12 +439,12 @@ export class DS5 {
     }
   }
 
-  async getSystemInfo(base, num, length, decode = true) {
+  async getSystemInfo(base, num, length) {
     const data = await this.request(0x80, [base, num], 0x81);
     if (data.getUint8(1) !== base || data.getUint8(2) !== num || data.getUint8(3) !== 2)
       return null;
     const slice = data.buffer.slice(data.byteOffset + 4, data.byteOffset + 4 + length);
-    return decode ? new TextDecoder().decode(slice) : buf2hex(slice);
+    return new TextDecoder().decode(slice);
   }
 
   async getSerial() {
@@ -476,7 +476,6 @@ export class DS5 {
       if (view.getUint8(0) === 0x20 && view.byteLength === 64) {
         const bytes = view.buffer.slice(view.byteOffset, view.byteOffset + 64);
         info.buildDate = new TextDecoder().decode(bytes.slice(1, 12)).replace(/\0/g, '').trim();
-        info.buildTime = new TextDecoder().decode(bytes.slice(12, 20)).replace(/\0/g, '').trim();
         info.buildYear = parseBuildDate(info.buildDate)?.year ?? null;
         info.hwinfo = view.getUint32(24, true);
         info.fwversion = view.getUint32(28, true);
@@ -498,7 +497,7 @@ export class DS5 {
     switch (status) {
       case 0: return { level: Math.min(charge * 10 + 5, 100), charging: false };
       case 1: return { level: Math.min(charge * 10 + 5, 100), charging: true };
-      case 2: return { level: 100, charging: false, full: true };
+      case 2: return { level: 100, charging: false };
       case 15: return { level: 0, charging: true };
       default: return null;
     }

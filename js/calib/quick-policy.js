@@ -28,13 +28,6 @@ export const QUICK_CATASTROPHIC_PCT = 15;
 // non si prendono dove un passo basta a superarlo.
 export const QUICK_CEILING_MARGIN = LSB_PCT * Math.SQRT2;
 
-// Un passo di quantizzazione: 1 LSB = 0.784 punti, e con un solo asse a 1 LSB
-// dal centro l'offset vale 1.240%. Fino a 1.25 il residuo è "entro un passo"
-// (salvabile), sopra è un residuo vero. È il limite della riga "Within 1 step"
-// di GRID_TABLE (js/calib/lattice.js): lattice.js nasce in un workstream
-// parallelo, quindi qui ce n'è una copia; appena esiste va importato da lì.
-export const QUICK_WITHIN_ONE_STEP_MAX = 1.25;
-
 // Continuazione su plateau: DISATTIVA di default. Il +3.2 pp è un'uscita del
 // modello e sui dati reali, dallo stato che questa regola governa (due passate
 // identiche ≥1.2), ci sono 3 transizioni e 0 successi. Si accende solo come
@@ -85,7 +78,7 @@ export function hasLeftXSignature(xy) {
 // nei golden pre-refactor.
 export const POLICY_DEFAULTS = Object.freeze({
   catastrophicPct: QUICK_CATASTROPHIC_PCT,
-  withinOneStepMax: QUICK_WITHIN_ONE_STEP_MAX,
+  withinOneStepMax: WITHIN_ONE_STEP_MAX,
   plateauExtraPasses: QUICK_PLATEAU_EXTRA_PASSES,
   extraAtFloorCap: QUICK_EXTRA_AT_FLOOR_CAP,
   ceilingMargin: QUICK_CEILING_MARGIN,

@@ -58,7 +58,6 @@
   --caution: #8a4b00;
   --radius: 3px;
   --radius-sm: 3px;
-  --shadow: none;
   --font: "Archivo", "Archivo Fallback", -apple-system, "Segoe UI", sans-serif;
   /* Titoli e numeri grandi: stessa famiglia, stretta. */
   --font-narrow: "Archivo", "Archivo Narrow Fallback", "Archivo Fallback", sans-serif;
@@ -1039,7 +1038,6 @@ main {
   color: var(--ink-2);
 }
 #range-pct { font-weight: 700; color: var(--ink); }
-#range-vals { font-variant-numeric: tabular-nums; }
 
 /* telemetria opt-in */
 
@@ -1138,7 +1136,6 @@ main {
   from { opacity: 1; transform: translate(-50%, 0); }
   to { opacity: 0; transform: translate(-50%, calc(var(--motion-shift) * 1.5)); }
 }
-.notice.hidden { display: none; }
 .notice:focus { outline: none; }
 .notice:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .notice h4 { font-size: 19px; margin: 0 0 6px; }
@@ -1917,7 +1914,6 @@ a.btn { text-decoration: none; }
 @media (hover: hover) and (pointer: fine) {
   .guide-card:hover b { text-decoration-color: var(--ink); text-decoration-thickness: 2px; }
 }
-.guides-more { margin: 10px 0 0; }
 @media (max-width: 700px) {
   .guides-grid { grid-template-columns: minmax(0, 1fr); gap: 26px; }
 }
@@ -2124,7 +2120,7 @@ a.btn { text-decoration: none; }
   font-weight: 600;
   color: var(--ink);
 }
-.wizard-text + .handsoff, .modal-panel p + .handsoff { margin-top: 14px; }
+.modal-panel p + .handsoff { margin-top: 14px; }
 .handsoff::before {
   content: "";
   width: 10px;

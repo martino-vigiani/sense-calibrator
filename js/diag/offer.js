@@ -10,10 +10,6 @@ import { WITHIN_ONE_STEP_MAX } from '../calib/lattice.js';
 // stick si muoveva, o l'utente ha scollegato a metà.
 const NOT_INFORMATIVE = new Set(['preflight', 'moved', 'disconnected']);
 
-export const DIAG_OFFER_REASONS = Object.freeze([
-  'quick', 'guided', 'range', 'range-recheck', 'drift-back',
-]);
-
 export function diagOfferReason(view) {
   if (!view || view.tone === 'ok') return null;
   if (view.kind === 'quick' || view.kind === 'guided') {

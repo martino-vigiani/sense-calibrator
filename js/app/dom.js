@@ -1,10 +1,11 @@
 // Gli attrezzi minimi della pagina: elementi per id, registro in fondo alla
 // pagina, toast e scrittura delle regioni live. Nessuno stato proprio.
 
+import { escapeHtml } from '../ui/outcome.js';
+
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const $ = id => document.getElementById(id);
-export const esc = s => String(s).replace(/[&<>"']/g, c =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const esc = escapeHtml;
 
 const logEl = $('log');
 export function log(msg) {
