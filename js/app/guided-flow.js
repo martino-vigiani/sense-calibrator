@@ -403,6 +403,9 @@ export async function wizardNext() {
         w.op = null;
         w.controller = null;
         wizardForceNext = true;
+        // Una proposta di Quick o di partenza lontana dal giro prima non vale
+        // più: senza questo, "Close" aprirebbe Quick (cancelWizard).
+        clearWizardFarForce(w);
         $('btn-wizard-cancel').classList.remove('hidden');
         $('btn-wizard-cancel').textContent = 'Close';
         btn.textContent = 'Calibrate anyway';
