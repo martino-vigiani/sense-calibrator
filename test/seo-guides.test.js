@@ -181,7 +181,7 @@ test('the homepage title and core positioning stay as decided', async () => {
     const attr = tag.startsWith('og:') ? 'property' : 'name';
     assert.match(html, new RegExp(`<meta ${attr}="${tag}" content="${HOMEPAGE_TITLE}">`), tag);
   }
-  assert.match(html, /<link rel="modulepreload" href="js\/app\.js">/);
+  assert.match(html, /<link rel="modulepreload" href="js\/app\.js" fetchpriority="low">/);
   assert.match(html, /<script type="module" src="js\/app\.js"><\/script>/);
   // 19/12: la descrizione porta la cifra pubblicata (FIX_RATE), per i clic da Google.
   const { FIX_RATE } = await import('../js/ui/outcome.js');
