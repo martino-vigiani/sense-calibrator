@@ -312,6 +312,21 @@ test('the drift test FAQ names every drift badge the tool shows, with its band',
   assert.equal(bands['Marked drift'], 15);
 });
 
+// 25/12: chi cerca chiede come controllare lo stick drift «on PS5». La risposta
+// sta in cima, prima della teoria, con le stesse soglie dello strumento.
+test('the drift test guide answers the on-console check first, with the tool bands', async () => {
+  const { CENTERED_MAX, MILD_MAX, GUIDED_ONLY_MIN } = await import('../js/calib/lattice.js');
+  const html = await readFile(new URL('guides/ps5-controller-stick-drift-test/index.html', rootUrl), 'utf8');
+  const start = html.indexOf('<h2 id="check-on-ps5">');
+  const next = html.indexOf('<h2 id="stick-drift">');
+  assert.ok(start > 0 && start < next, 'the console check comes before the theory');
+  const section = html.slice(start, next);
+  assert.ok(html.includes('<a href="#check-on-ps5">'), 'listed in the table of contents');
+  assert.ok(section.includes(`below ${CENTERED_MAX}% is <b>Centered</b>`));
+  assert.ok(section.includes(`from ${MILD_MAX}% it is <b>Marked drift</b>`));
+  assert.ok(section.includes(`from ${GUIDED_ONLY_MIN}% <b>Severe drift</b>`));
+});
+
 // Revisione 12/10: l'avviso di dualshock-tools era parafrasato più morbido
 // dell'originale. 19/12: niente confronto di stelle GitHub (765 contro 6 faceva
 // sembrare il nostro un ripiego); il confronto parla di cosa fa ciascuno.
