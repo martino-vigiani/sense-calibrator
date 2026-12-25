@@ -6,7 +6,7 @@
 //     node ops/ui-check/a11y-check.mjs http://localhost:8793 [cartella-screenshot]
 //
 // Per ogni dimensione (375×740, 375×667, 1280, 1440; A11Y_WIDTHS per
-// sceglierne altre), in un Chromium headless con un
+// sceglierne altre, A11Y_JOBS per i casi in parallelo), in un Chromium headless con un
 // navigator.hid finto sostenuto da ops/sim/fake-dualsense.mjs e l'avviso
 // telemetria visibile (localStorage vuoto):
 // 1. nessun bottone principale di un modale è coperto dall'avviso
@@ -127,24 +127,53 @@ async function coveredOutcomeButtons(page) {
     for (const btn of buttons) {
       const r = btn.getBoundingClientRect();
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      if (!(hit === btn || btn.contains(hit))) out.push(`${btn.textContent.trim()} ← ${hit?.closest('[id]')?.id || hit?.tagName}`);
+      if (!(hit === btn || btn.contains(hit))) out.push(`${btn.textContent.trim()} ← ${hit ? hit.closest('[id]')?.id || hit.tagName : `outside the viewport, y ${Math.round(r.top)} of ${innerHeight}`}`);
     }
     return { count: buttons.length, out };
   });
 }
 
-async function tabCycle(page, modalId, label) {
-  let escaped = [];
-  for (const key of ['Tab', 'Shift+Tab']) {
-    for (let i = 0; i < 20; i++) {
-      await page.keyboard.press(key);
-      if (!(await focusInside(page, modalId))) escaped.push(`${key}#${i + 1}→${await activeDesc(page)}`);
-    }
+// Lo scroll dopo un esito è morbido e può partire a modale chiuso: si aspetta
+// che la pagina resti ferma, non un tempo fisso.
+const settleScroll = page => page.evaluate(async () => {
+  let last = -1, since = performance.now();
+  for (const t0 = since; performance.now() - t0 < 10000;) {
+    await new Promise(requestAnimationFrame);
+    if (scrollY !== last) { last = scrollY; since = performance.now(); }
+    else if (performance.now() - since > 700) return;
   }
-  check(escaped.length === 0, `${label}: focus stays in the modal over 20 Tab + 20 Shift+Tab${escaped.length ? ' (' + escaped.slice(0, 3).join(', ') + ')' : ''}`);
+});
+
+// `untilClosed`: durante una calibrazione il modale si chiude da solo a fine
+// corsa; su una macchina lenta succede prima dei 40 tasti, e da lì il fuoco
+// torna giustamente alla pagina.
+async function tabCycle(page, modalId, label, { untilClosed = false } = {}) {
+  const escaped = [];
+  let pressed = 0;
+  const keys = ['Tab', 'Shift+Tab'];
+  for (let i = 0; i < 40; i++) {
+    const key = untilClosed ? keys[i % 4 < 2 ? 0 : 1] : keys[i < 20 ? 0 : 1];
+    await page.keyboard.press(key);
+    const inside = await focusInside(page, modalId);
+    const desc = inside ? '' : await activeDesc(page);
+    if (untilClosed && await page.evaluate(id => document.getElementById(id).classList.contains('hidden')
+      || document.getElementById(id).classList.contains('closing'), modalId)) break;
+    pressed++;
+    if (!inside) escaped.push(`${key}#${i + 1}→${desc}`);
+  }
+  check(pressed > 0 && escaped.length === 0, `${label}: focus stays in the modal over ${pressed} Tab / Shift+Tab${escaped.length ? ' (' + escaped.slice(0, 3).join(', ') + ')' : ''}`);
 }
 
-async function modalCase(width, height, { name, open, modalId, expectFocus, after }) {
+// Ogni caso ha il suo contesto del browser: si accodano tutti e ne girano
+// A11Y_JOBS insieme. Il tempo è quasi tutto attesa del controller virtuale.
+const jobs = [];
+const modalCase = (...args) => { jobs.push(() => runModalCase(...args)); };
+async function runJobs() {
+  const next = async () => { for (let job; (job = jobs.shift());) await job(); };
+  await Promise.all(Array.from({ length: Number(process.env.A11Y_JOBS ?? 4) }, next));
+}
+
+async function runModalCase(width, height, { name, open, modalId, expectFocus, after }) {
   const { page, context, errors } = await freshPage(width, height);
   const label = `${width}px ${name}`;
   try {
@@ -170,7 +199,7 @@ const clickId = id => page => page.evaluate(i => document.getElementById(i).clic
 try {
   for (const [width, height] of WIDTHS) {
     // vista dispositivo con avviso, dettaglio verdetto, zoom
-    {
+    jobs.push(async () => {
       const { page, context, errors, hero } = await freshPage(width, height);
       check(hero.overflow <= 0 && hero.figRight <= hero.width, `${width}px: hero fits without horizontal scroll (overflow ${hero.overflow}px, figure right ${hero.figRight}/${hero.width})`);
       const exp = await page.evaluate(() => [...document.querySelectorAll('[data-experimental]')].map(el => el.checkVisibility()));
@@ -196,9 +225,9 @@ try {
       check(ratio >= 3, `${width}px: secondary button edge ${ratio.toFixed(2)}:1 on the card`);
       check(errors.length === 0, `${width}px device: no page errors${errors.length ? ' (' + errors.join(' | ') + ')' : ''}`);
       await context.close();
-    }
+    });
 
-    await modalCase(width, height, {
+    modalCase(width, height, {
       name: 'quick', modalId: 'modal-quick', open: clickId('btn-quick'), expectFocus: ['#btn-quick-go'],
       after: async (page, label) => {
         await page.evaluate(() => document.getElementById('btn-quick-go').focus());
@@ -206,11 +235,11 @@ try {
         await page.waitForTimeout(600);
         check(await focusInside(page, 'modal-quick'), `${label}: focus stays in the modal while the run disables the buttons (${await activeDesc(page)})`);
         await shot(page, `${width}-quick-running.png`);
-        await tabCycle(page, 'modal-quick', `${label} running`);
+        await tabCycle(page, 'modal-quick', `${label} running`, { untilClosed: true });
         // fine della rapida (modello): il banner "unsaved" compare
         await page.waitForSelector('#banner-unsaved:not(.hidden)', { timeout: 60000 });
-        await page.waitForSelector('#modal-quick.hidden', { timeout: 60000 }).catch(() => {});
-        await page.waitForTimeout(400);
+        await page.waitForSelector('#modal-quick.hidden', { state: 'attached', timeout: 60000 });
+        await settleScroll(page);
         const outcome = await coveredOutcomeButtons(page);
         check(outcome.out.length === 0, `${label}: outcome panel buttons clear of the notice after the auto-scroll (${outcome.count} buttons${outcome.out.length ? '; ' + outcome.out.join('; ') : ''})`);
         // anello di fuoco bianco sul banner scuro
@@ -236,11 +265,11 @@ try {
       },
     });
 
-    await modalCase(width, height, { name: 'wizard', modalId: 'modal-wizard', open: clickId('btn-wizard'), expectFocus: ['#btn-wizard-next'] });
+    modalCase(width, height, { name: 'wizard', modalId: 'modal-wizard', open: clickId('btn-wizard'), expectFocus: ['#btn-wizard-next'] });
 
     // Registrazione diagnostica: pannello dal footer, poi la conferma d'invio
     // (mai confermata qui: ogni richiesta fuori da localhost è comunque bloccata).
-    await modalCase(width, height, {
+    modalCase(width, height, {
       name: 'diag-send', modalId: 'modal-diag-send',
       open: async page => {
         await clickId('btn-diag-open')(page);
@@ -261,9 +290,9 @@ try {
     });
 
     // Passo introduttivo del range: nessun comando, fuoco su Start, Cancel presente.
-    await modalCase(width, height, { name: 'range-intro', modalId: 'modal-range', open: clickId('btn-range'), expectFocus: ['#btn-range-start'] });
+    modalCase(width, height, { name: 'range-intro', modalId: 'modal-range', open: clickId('btn-range'), expectFocus: ['#btn-range-start'] });
 
-    await modalCase(width, height, {
+    modalCase(width, height, {
       name: 'range', modalId: 'modal-range',
       open: async page => {
         await clickId('btn-range')(page);
@@ -317,7 +346,7 @@ try {
       },
     });
 
-    await modalCase(width, height, {
+    modalCase(width, height, {
       name: 'game', modalId: 'modal-game', open: clickId('btn-game'), expectFocus: ['#btn-game-start'],
       after: async (page, label) => {
         await page.evaluate(() => document.getElementById('btn-game-start').focus());
@@ -332,7 +361,7 @@ try {
 
     // Rapida catastrofica (≥15%) con l'avviso ancora aperto: le due uscite
     // (Guided, recovery) non devono finire sotto l'avviso dopo lo scroll.
-    {
+    jobs.push(async () => {
       const { page, context, errors } = await freshPage(width, height, { bias: 25 });
       const label = `${width}px catastrophic outcome`;
       try {
@@ -342,7 +371,7 @@ try {
         await page.evaluate(() => document.getElementById('btn-quick-go').click());
         await page.waitForSelector('#calib-outcome:not(.hidden) button', { timeout: 60000 });
         await page.waitForSelector('#modal-quick.hidden', { state: 'attached', timeout: 60000 });
-        await page.waitForTimeout(800); // scroll smooth
+        await settleScroll(page);
         const title = await page.textContent('#calib-outcome .outcome-title');
         check(/Don.t save/i.test(title), `${label}: the run ended catastrophic (${title})`);
         const outcome = await coveredOutcomeButtons(page);
@@ -352,8 +381,9 @@ try {
       } finally {
         await context.close();
       }
-    }
+    });
   }
+  await runJobs();
 } finally {
   await browser.close();
 }
