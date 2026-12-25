@@ -121,17 +121,19 @@ test('Stop turns the automatic recording off for the visit; a replug does not re
   assert.equal(report(h).stop, 'user', 'the stopped recording is kept, nothing new started');
 });
 
-test('at 30 minutes the automatic recording starts over, unless an offer holds it', async () => {
-  const { h } = await setup();
-  await h.advance(30 * 60_000 + 3000);
-  let r = report(h);
+test('at 30 minutes the automatic recording starts over', async () => {
+  const { h, A } = await setup();
+  await h.idle(30 * 60_000 + 3000, A);
+  const r = report(h);
   assert.equal(r.stop, 'recording', 'a fresh recording');
   assert.ok(r.durMs < 10_000, `started over (${r.durMs} ms)`);
+});
 
-  const held = await badQuick();
-  assert.equal(held.h.visible('diag-offer'), true);
-  await held.h.advance(30 * 60_000 + 3000);
-  r = report(held.h);
+test('at 30 minutes an open offer holds the recording', async () => {
+  const { h, A } = await badQuick();
+  assert.equal(h.visible('diag-offer'), true);
+  await h.idle(30 * 60_000 + 3000, A);
+  const r = report(h);
   assert.equal(r.stop, 'time-limit', 'kept for the offer');
   assert.ok(r.events.some(e => e.type === 'calib' && e.event.type === 'quick'));
 });
