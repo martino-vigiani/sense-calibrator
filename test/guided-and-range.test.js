@@ -1103,6 +1103,27 @@ test('Guided on sticks within one step sends nothing and points to Quick', async
   assert.equal(h.$('btn-wizard-next').textContent, 'Calibrate anyway');
 });
 
+test('Close on a nearly centered re-measurement only closes, even after the Quick proposal', async () => {
+  // La prima misura è nel raggio di Quick, la seconda (dopo "Try Guided
+  // anyway") cade entro un passo: Close non deve aprire Quick.
+  const { h, A } = await setup();
+  await h.click('btn-wizard');
+  await h.toGuidedQuickZone();
+  A.sticks[0].rest = [0.2, -0.3];
+  A.sticks[1].rest = [-0.1, 0.4];
+  await h.run(h.click('btn-wizard-next'));
+  assert.match(h.$('wizard-msg').innerHTML, /nothing was sent/);
+  const cancel = h.$('btn-wizard-cancel');
+  assert.equal(cancel.textContent, 'Close');
+  assert.ok(cancel.classList.contains('btn-ghost') && !cancel.classList.contains('btn-primary'));
+  assert.equal(h.$('btn-wizard-next').className, 'btn btn-primary');
+  await h.click('btn-wizard-cancel');
+  await h.advance(400);
+  assert.equal(h.visible('modal-wizard'), false);
+  assert.equal(h.visible('modal-quick'), false, 'Close never opens Quick');
+  assert.equal(A.counts.begin, 0, 'nothing sent');
+});
+
 // ------------------------------------------------- range: avvio rifiutato
 // Telemetria v2 27/9–12/10: 9 range 'error' su 28 erano avvii falliti (durS 0,
 // nessun tracker), 7 ripetuti nella stessa visita subito dopo il primo rifiuto.
