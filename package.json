@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test 'test/**/*.test.js' 'ops/**/test/*.test.mjs'",
+    "test": "node --test ${TEST_SHARD:+--test-shard=$TEST_SHARD} 'test/**/*.test.js' 'ops/**/test/*.test.mjs'",
     "bench": "node ops/sim/bench/bench.mjs",
     "bench:compare": "node ops/sim/bench/compare.mjs",
     "bench:fidelity": "node ops/sim/bench/fidelity.mjs",

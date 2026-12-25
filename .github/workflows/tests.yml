@@ -1,13 +1,37 @@
 name: Tests
 
+# A pull request runs on `pull_request` only: with an unfiltered `push` every
+# commit of an open PR ran everything twice. A branch without a PR can be
+# started by hand from the Actions tab or with `gh workflow run`.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  page:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+        env:
+          TEST_SHARD: ${{ matrix.shard }}/3
+
   telemetry-contract:
     runs-on: ubuntu-latest
     steps:
@@ -15,7 +39,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm test
       - run: npm run test:server
 
   telemetry-rust:
@@ -25,6 +48,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            server/calib-telemetry-rs/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('server/calib-telemetry-rs/Cargo.lock') }}
       - run: node tools/genera-payload.mjs
         working-directory: server/calib-telemetry-rs
       - run: cargo test --release --locked
