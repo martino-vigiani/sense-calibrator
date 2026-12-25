@@ -9,7 +9,7 @@
 // sono quelli reali, condivisi. game/sensitivity/playtest e l'invio in rete
 // sono stub (non servono al ciclo di vita e toccherebbero un DOM vero).
 import vm from 'node:vm';
-import { webcrypto } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
 import { VClock } from '../../ops/sim/vclock.mjs';
 import { FakeDualSense } from '../../ops/sim/fake-dualsense.mjs';
 import { compileSource, importHost, isPageModule, moduleGraph, readRepo } from './page-modules.mjs';
@@ -253,6 +253,21 @@ function instantiatePage(ctx, overrides) {
   };
 }
 
+// Il digest vero usa il thread pool: finiva dopo un numero di eventi virtuali
+// che dipendeva dal carico della macchina. Sincrono, dà lo stesso risultato
+// sempre allo stesso istante.
+const pageCrypto = {
+  getRandomValues: array => webcrypto.getRandomValues(array),
+  randomUUID: () => webcrypto.randomUUID(),
+  subtle: {
+    digest: async (algorithm, data) => {
+      if (algorithm !== 'SHA-256') throw new Error(`unexpected digest ${algorithm}`);
+      const out = createHash('sha256').update(new Uint8Array(data.buffer ?? data)).digest();
+      return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
+    },
+  },
+};
+
 const PEEK = `({
   busy: ops.busy, epoch: ops.epoch, ds5, sticks, unsaved, deviceInfo, wizard, driftTest,
   quickPreflightBlocked, lastDriftResult, rangeSession, rangeCheck, rangeWriteLock: rangeLockFor(deviceKey), lastWizardComparison,
@@ -276,7 +291,7 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
   // solo fetch sostituito).
   const uploadsV2 = [];
   const consoleCalls = [];
-  const raf = { paused: false, queue: [], pending: new Map() };
+  const raf = { paused: false, queue: [], pending: new Map(), frameMs: 16 };
   const windowListeners = new Map();
   const h = {
     clock, doc, hid, store, uploads, uploadsV2, consoleCalls, raf,
@@ -307,7 +322,7 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
     // sospende, e l'harness lo imita accodando i callback finché non riappare.
     requestAnimationFrame: cb => {
       if (raf.paused) { raf.queue.push(cb); return 0; }
-      const id = clock.setTimeout(() => { raf.pending.delete(id); cb(clock.now()); }, 16);
+      const id = clock.setTimeout(() => { raf.pending.delete(id); cb(clock.now()); }, raf.frameMs);
       raf.pending.set(id, cb);
       return id;
     },
@@ -315,7 +330,7 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
     setTimeout: clock.setTimeout,
     clearTimeout: clock.clearTimeout,
     performance: { now: clock.now },
-    crypto: webcrypto,
+    crypto: pageCrypto,
     TextEncoder,
     confirm: () => h.confirmAnswer,
     structuredClone,
@@ -370,6 +385,17 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
       }
     },
     // Solo la proposta di Quick: dopo, il prossimo Start va dritto a calibBegin.
+    // Attesa lunga in cui contano solo i limiti di tempo: 4 fotogrammi e 25
+    // report al secondo (buchi di 40 ms, sotto i 100 che interrompono una
+    // misura) invece di 60 e 250. Mezz'ora virtuale costa un decimo.
+    async idle(ms, ...devices) {
+      const periods = devices.map(d => d.timing.period);
+      raf.frameMs = 250;
+      for (const d of devices) d.timing.period = 40;
+      await clock.run(new Promise(r => clock.setTimeout(r, ms)), Infinity);
+      raf.frameMs = 16;
+      devices.forEach((d, i) => { d.timing.period = periods[i]; });
+    },
     async toGuidedQuickZone() {
       await clock.run(Promise.all(doc.getElementById('btn-wizard-next').click()), Infinity);
       if (!evaluate(PEEK).wizard?.quickPending) throw new Error('the Quick proposal did not appear');

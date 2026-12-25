@@ -340,7 +340,7 @@ test('the recording stops by itself at 30 minutes, even with no controller sendi
   await h.advance(2000);
   A.unplug();
   h.hid.fire('disconnect', A);
-  await h.advance(30 * 60_000 + 2000);
+  await h.idle(30 * 60_000 + 2000);
   const r = report(h);
   assert.equal(r.stop, 'time-limit');
   assert.equal(r.durMs, 30 * 60_000);
