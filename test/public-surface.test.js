@@ -23,7 +23,7 @@ test('the public search surface stays focused on stick drift calibration', async
 // Senza preload il browser scopre i moduli un livello di import alla volta.
 test('index.html preloads exactly the static module graph of the page', async () => {
   const html = await readFile(indexPath, 'utf8');
-  const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map(m => m[1]);
+  const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)" fetchpriority="low">/g)].map(m => m[1]);
   assert.equal(preloads[0], ENTRY);
   assert.equal(new Set(preloads).size, preloads.length, 'no module is preloaded twice');
   assert.deepEqual([...preloads].sort(), [...moduleGraph().keys()].sort());
