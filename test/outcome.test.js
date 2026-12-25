@@ -6,7 +6,7 @@ import { QUICK_DEFAULTS } from '../js/calib/quick.js';
 import {
   FAR_RESTART_FIRST, FIX_RATE, FIX_RATE_WORDS, LOCK_REASONS, QUICK_VS_GUIDED, QUICK_VS_GUIDED_WORDS, guidedQuickZoneCopy, QUICK_NEAR_LIMIT_PCT, guidedFarStartCopy, quickEntryRoute, quickPreflightCheckRoute, REPAIR_STEPS, UNPLUG_UNKNOWN, describeTier, driftMessage, flashSummary,
   guidedOutcomeView, outcomeHtml, outcomeLogLine, pinnedFromSummary, powerCycleReminderView, quickOutcomeView, quickPreflightRoute, rangeOutcomeView, rangeStartFailedView, render,
-  RANGE_MOVES_CENTER, RANGE_THEN_CENTER, rangeRecheckView, revertAdvice, saveCtaFor, stickRows, stuckAxes, writeLockFor,
+  RANGE_MOVES_CENTER, PINNED_HELD_CHECK, RANGE_THEN_CENTER, rangeRecheckView, revertAdvice, saveCtaFor, stickRows, stuckAxes, writeLockFor,
 } from '../js/ui/outcome.js';
 import { replayOutcomes } from '../ops/sim/replay-telemetry.mjs';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
@@ -431,6 +431,12 @@ test('pinned after calibration disables Write and routes to Range, then Guided',
   const guided = guidedOutcomeView({ before: summary([6, 0.555]), after: summary([99.2, 0.555], { xy: [[99.2, 0], [0.4, 0.4]] }) });
   assert.equal(writeLockFor({ center: guided.center }).mode, 'disabled');
   assert.equal(guided.outcome, 'pinned');
+  // Un pollice al bordo dà la stessa lettura: va escluso prima di Range.
+  for (const v of [view, real, guided]) {
+    const text = textOf(v);
+    assert.ok(text.includes(PINNED_HELD_CHECK));
+    assert.ok(text.indexOf(PINNED_HELD_CHECK) < text.indexOf('Range calibration'), 'let go and retest come before Range');
+  }
   assert.deepEqual(guided.actions.map(a => a.id), ['range', 'guided']);
   assert.ok(textOf(guided).includes(RANGE_THEN_CENTER), 'after Range, recheck the center and use Quick');
   assert.ok(textOf(guided).includes(RANGE_MOVES_CENTER), 'the telemetry hint, hedged');

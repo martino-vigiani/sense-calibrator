@@ -392,6 +392,10 @@ export function powerCycleReminderView({ reload = false } = {}) {
   };
 }
 
+// Un pollice fermo al bordo durante la verifica dà la stessa lettura di un
+// asse bloccato: prima si esclude quello, poi si passa a Range.
+export const PINNED_HELD_CHECK = 'A stick held at the edge reads the same: let go of both sticks and run the drift test again first.';
+
 function routeFor(worst, pinned) {
   if (pinned) return [ACTION.range, ACTION.guided];
   if (isNum(worst) && worst >= GUIDED_ONLY_MIN) return [ACTION.guided];
@@ -512,8 +516,9 @@ export function quickOutcomeView(run, { nvStatus = null } = {}) {
   if (pinned) {
     return view('bad', 'An axis is stuck at the edge', [
       'After calibration an axis reads at the very edge. That isn’t drift Quick calibration can fix, and saving it would store a broken calibration.',
+      PINNED_HELD_CHECK,
       revert,
-      `Try Range calibration first. ${RANGE_THEN_CENTER} ${RANGE_MOVES_CENTER}`,
+      `If it still reads at the edge, try Range calibration. ${RANGE_THEN_CENTER} ${RANGE_MOVES_CENTER}`,
     ], routeFor(worst, true));
   }
   // Rete di sicurezza indipendente dall'esito: 15% o più non è mai un successo.
@@ -652,8 +657,9 @@ export function guidedOutcomeView({ before = null, after = null, error = null, c
   if (pinned) {
     return view('pinned', 'bad', 'An axis is stuck at the edge', [
       'An axis reads at the very edge. Saving it would store a broken calibration.',
+      PINNED_HELD_CHECK,
       revert,
-      `Try Range calibration first. ${RANGE_THEN_CENTER} ${RANGE_MOVES_CENTER}`,
+      `If it still reads at the edge, try Range calibration. ${RANGE_THEN_CENTER} ${RANGE_MOVES_CENTER}`,
     ], [ACTION.range, ACTION.guided]);
   }
   if (worst >= QUICK_CATASTROPHIC_PCT) {
