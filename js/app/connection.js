@@ -2,7 +2,7 @@
 // in cui la pagina dimentica un controller: ogni modulo con stato per
 // dispositivo offre qui il suo `forget…`.
 
-import { DS5, HID_FILTERS, isOldFirmware, POISONED_MESSAGE } from '../ds5.js';
+import { DS5, DS5_PID, HID_FILTERS, isOldFirmware, POISONED_MESSAGE, SONY_VID } from '../ds5.js';
 import { clearBattery } from './battery.js';
 import { calTimeline, closeSaveChapter } from './calib-events.js';
 import { renderDeviceInfo, renderFirmwareWarning } from './device-card.js';
@@ -53,7 +53,7 @@ function onControllerPoisoned(controller, error) {
   if (!flashing) toast(POISONED_MESSAGE, 8000, { alert: true });
 }
 
-const isDualSense = device => device?.vendorId === 0x054c && device?.productId === 0x0ce6;
+const isDualSense = device => device?.vendorId === SONY_VID && device?.productId === DS5_PID;
 const isUsbDevice = device => !new DS5(device).isBluetooth();
 
 export async function connect() {

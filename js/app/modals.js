@@ -88,8 +88,7 @@ export const backgroundChanged = createSignal();
 export const allModalsClosed = createSignal();
 
 function updateBackgroundInert() {
-  const hasModal = [...document.querySelectorAll('.modal[aria-modal="true"]')]
-    .some(modal => !modal.classList.contains('hidden') && !modal.classList.contains('closing'));
+  const hasModal = !!activeModalEl();
   // Anche header e avviso telemetria: sono fuori da main, e senza inert Tab e
   // screen reader potevano raggiungerli sotto il backdrop del modale.
   document.querySelector('header')?.toggleAttribute('inert', hasModal);

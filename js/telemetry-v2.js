@@ -155,12 +155,12 @@ export function validateEventV2(event, schema = EVENTS_V2_SCHEMA) {
 /* ------------------------------ builders ------------------------------ */
 
 const BOARDS = new Set(['BDM-010', 'BDM-020', 'BDM-030', 'BDM-040', 'BDM-050', 'BDM-060R', 'BDM-060M', 'BDM-060X']);
-const round = (value, digits) => {
+export const round = (value, digits) => {
   const k = 10 ** digits;
   return Math.round(value * k) / k;
 };
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const isNum = value => typeof value === 'number' && Number.isFinite(value);
+export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+export const isNum = value => typeof value === 'number' && Number.isFinite(value);
 const pct = value => (isNum(value) ? round(clamp(value, 0, 200), 2) : null);
 const pair = result => {
   const off = result?.off;
@@ -177,8 +177,8 @@ const axesFromXY = xy => {
 const axes = result => axesFromXY(result?.xy);
 const seconds = ms => (isNum(ms) ? clamp(Math.round(ms / 1000), 0, 3600) : 0);
 const count = (value, max = 50) => (Number.isInteger(value) ? clamp(value, 0, max) : 0);
-const board = value => (BOARDS.has(value) ? value : null);
-const firmware = value => (Number.isInteger(value) && value >= 0 && value <= 0xffffffff ? value : null);
+export const board = value => (BOARDS.has(value) ? value : null);
+export const firmware = value => (Number.isInteger(value) && value >= 0 && value <= 0xffffffff ? value : null);
 
 function envelope(type, ctx) {
   return { v: 2, type, sid: ctx.sid, seq: ctx.seq, app: TELEMETRY_APP_BUILD };
@@ -283,7 +283,7 @@ export function buildRangeEvent(ctx, { outcome, committed, coverage, turns, allE
   };
 }
 
-const NV_STATUSES = new Set(['locked', 'unlocked', 'pending_reboot', 'unknown', 'error']);
+export const NV_STATUSES = new Set(['locked', 'unlocked', 'pending_reboot', 'unknown', 'error']);
 export const nvStatusFor = nv => (NV_STATUSES.has(nv?.status) ? nv.status : null);
 
 // Classe dell'esito di un flash, dall'errore di DS5.flash() (flashStage) e

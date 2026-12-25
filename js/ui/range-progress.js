@@ -1,12 +1,11 @@
 'use strict';
 
 import { rangeStatus, stickCoverageThreshold } from '../calib/range-coverage.js';
+import { escapeHtml as escape } from './outcome.js';
 
 // Presentazione soltanto: i requisiti vengono dal tracker e dalle sue soglie.
 // Nessun risultato di questo modulo decide Done, Finish anyway o Write.
 const compass = ['right', 'lower right', 'down', 'lower left', 'left', 'upper left', 'up', 'upper right'];
-const escape = value => String(value).replace(/[&<>"']/g, c =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function shortAreas(bins, total) {
   if (bins.length === total) return ['the whole edge'];

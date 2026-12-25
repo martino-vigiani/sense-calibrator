@@ -296,8 +296,6 @@ export function initSensitivityFinder(deps) {
   const scoreLive = $('sensitivity-live-score');
   const btnStart = $('btn-sensitivity-start');
   const btnExit = $('btn-sensitivity-exit');
-  const btnRetry = $('btn-sensitivity-retry');
-  const btnChange = $('btn-sensitivity-change');
   const gameButtons = [...document.querySelectorAll('[data-sensitivity-game]')];
 
   let selectedGame = 'general';
@@ -566,10 +564,6 @@ export function initSensitivityFinder(deps) {
     }
     lastTs = performance.now();
   });
-  // I riferimenti iniziali servono solo a documentare gli ID nel markup; dopo
-  // il primo report i bottoni sono ricreati dentro renderReport().
-  void btnRetry;
-  void btnChange;
   selectGame(selectedGame);
 
   return { open, close };

@@ -29,7 +29,7 @@
 // che si ferma lì: `settleMs` lungo è l'unico indizio, e si riporta senza
 // filtrare.
 
-import { DRIFT_MOVE_SPREAD } from './measure.js';
+import { DRIFT_MOVE_SPREAD, median as medianOf } from './measure.js';
 import { MAX_REPORT_GAP_MS, QUICK_STABLE_MS, QUICK_STABLE_SPREAD } from './sampling.js';
 import { QUICK_CENTER_RADIUS } from '../quick-center-guard.js';
 
@@ -195,12 +195,6 @@ export function createLandingDetector(options = {}) {
 
 // Rango più vicino su un array già ordinato.
 const rank = (sorted, q) => sorted[Math.max(0, Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1))];
-function medianOf(values) {
-  const s = [...values].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-
 const EMPTY_SUMMARY = Object.freeze({
   count: 0, median: null, medianPct: null,
   spreadLsb: null, spreadPct: null, driftLsb: null, driftPct: null, settleMs: null,

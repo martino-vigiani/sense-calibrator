@@ -229,8 +229,6 @@ export function createRangeTracker(params = {}) {
   };
 }
 
-const DIR_NAMES = { left: 'left', right: 'right', up: 'up', down: 'down' };
-
 // Stato complessivo per la UI e per la decisione di chiusura.
 //   complete     → "Done" (range valido)
 //   canFinish    → "Finish anyway" ammesso (dopo unlockMs, o rotationUnlockMs
@@ -247,7 +245,7 @@ export function rangeStatus(tracker, elapsedMs = 0) {
   const missingDirs = [];
   for (const [tag, st] of [['L', L], ['R', R]]) {
     if (st.coverage < tracker.params.minCoverage) missing.push(`${tag}: cover more of the edge`);
-    for (const d of st.missingDirs) missingDirs.push(`${tag} ${DIR_NAMES[d]}`);
+    for (const d of st.missingDirs) missingDirs.push(`${tag} ${d}`);
   }
   missing.push(...missingDirs);
   for (const [tag, st] of [['L', L], ['R', R]]) {

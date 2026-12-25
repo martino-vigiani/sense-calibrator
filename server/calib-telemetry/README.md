@@ -164,18 +164,10 @@ DATA_PATH=/tmp/calib-test.jsonl DATA_V2_PATH=/tmp/calib-v2.jsonl PORT=3040 node 
 npm test   # v1, v2 and diagnostics suites
 ```
 
-## PM2 / deploy
-
-```sh
-# On the VPS
-pm2 start ecosystem.config.js
-pm2 save
-```
+## Deploy
 
 Nginx upstream: `http://127.0.0.1:3040`  
 Deploy target and health URL are in `.deploy`.
-
-## Deploy
 
 The source lives in this repository (`server/calib-telemetry/`); until
 2026-09-27 it lived in the SubraLabs monorepo. Deploy from the repo root:

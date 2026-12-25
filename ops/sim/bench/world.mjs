@@ -115,7 +115,6 @@ export class World {
   // Spegnimento vero (Restart o tasto PS): la RAM torna a quella salvata.
   powerOff() {
     this.dev.powerCycle();
-    this.dev.lastPowerOff = this.now();
     this.unplug();
   }
   async restart() {

@@ -35,7 +35,6 @@ let rangeOpening = null; // begin inviato o in volo: anche un reload deve restar
 let rangeClosing = null; // rangeEnd in volo: pagehide/stacco deve emettere subito una sola uscita
 // Verifica dopo un rangeEnd riuscito: { tracker, result }. Nessun comando HID.
 let rangeCheck = null;
-let rangeOp = null; // token di ops: la sessione range occupa il controller fino a finishRange
 nameBusyTitle(() => (rangeSession ? 'Range calibration running…' : 'Calibrating… don’t touch'));
 const RANGE_MSG_HTML = $('range-msg').innerHTML;
 
@@ -171,7 +170,6 @@ export async function startRange() {
   const controller = ds5;
   const op = ops.beginOp();
   diagNote('start', { op: 'range' });
-  rangeOp = op;
   const key = deviceKey;
   const previousLock = rangeLocks.locks.get(key);
   // Centro prima del range, per il ricontrollo: solo un test drift stabile

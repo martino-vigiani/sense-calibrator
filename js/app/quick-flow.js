@@ -423,8 +423,7 @@ export async function quickCalibrate({ anyway = false } = {}) {
       if (ops.isCurrent(op)) quickHoldKnown = diag.reason !== 'settled';
       // Fermo fuori raggio su uno stick che il test drift ha visto centrato:
       // quasi certamente un pollice, e lo si dice con il dato.
-      const heldStill = diag.reason === 'off-center' && driftRestedInside(drift, diag.side);
-      blockedMessage = heldStill
+      blockedMessage = thumb
         ? `Calibration has not started: the ${diag.side === 'right' ? 'right' : 'left'} stick was held still at ${esc(formatOffset(diag.offset))} from center, but the last drift test found it centered. <b>Release both sticks</b>, then try again.`
         : diag.reason === 'moving'
         ? 'Calibration has not started: the sticks didn’t stay still and centered. <b>Release both sticks</b> and leave the controller flat on a table, then try again. If nobody is touching them and this repeats, use guided calibration.'
