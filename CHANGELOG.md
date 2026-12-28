@@ -2,7 +2,7 @@
 
 Notable changes to Sense Calibrator. Dates are ISO 8601.
 
-## Unreleased
+## 2026-12-28
 
 App build unchanged (20261219): no change to calibration, HID commands or shared data.
 
