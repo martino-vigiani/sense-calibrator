@@ -39,6 +39,7 @@ import { CIRCULARITY_NORMAL, RANGE_DEFAULTS, createRangeTracker } from './calib/
 import { GUIDED_ONLY_MIN, LSB_PCT, centerScoreFor, formatOffset, tierForOffset } from './calib/lattice.js';
 import { STICK_LSB } from './calib/sampling.js';
 import { QUICK_NOISE_WORN } from './calib/quick.js';
+import { localize } from './i18n.js';
 import { HANDS_OFF_LABELS, createHandsOffMeter, renderHandsOff } from './ui/hands-off.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -1228,7 +1229,7 @@ export function initGame(deps) {
   // Le regioni live (#game-instr, #game-why) si riscrivono solo quando il
   // testo cambia: la vista è ricalcolata a ogni frame, e riscrivere lo stesso
   // testo può farlo rileggere allo screen reader.
-  const setText = (el, value) => { if (el && el.textContent !== value) el.textContent = value; };
+  const setText = (el, value) => { if (el && el.textContent !== localize(value)) el.textContent = value; };
   const show = (el, on) => el?.classList.toggle('hidden', !on);
 
   /* ---------------- report HID → macchina a stati ---------------- */

@@ -1,7 +1,9 @@
 // Gli attrezzi minimi della pagina: elementi per id, registro in fondo alla
 // pagina, toast e scrittura delle regioni live. Nessuno stato proprio.
 
+import { isTranslating, localize } from '../i18n.js';
 import { escapeHtml } from '../ui/outcome.js';
+import { translateTree } from './translate-dom.js';
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const $ = id => document.getElementById(id);
@@ -28,7 +30,7 @@ export function toast(msg, ms = 3200, { alert = false } = {}) {
   }
   $('toasts').appendChild(el);
   setTimeout(() => {
-    if (alert && $('alerts').textContent === msg) $('alerts').textContent = '';
+    if (alert && $('alerts').textContent === localize(msg)) $('alerts').textContent = '';
     el.classList.add('out');
     setTimeout(() => el.remove(), 350);
   }, ms);
@@ -40,15 +42,17 @@ export function toast(msg, ms = 3200, { alert = false } = {}) {
 // evento di progresso. Il confronto è con il DOM, non con una cache: se altro
 // codice scrive l'elemento, il valore di riferimento resta quello vero. Per
 // l'HTML si serializza il nuovo valore con lo stesso parser del browser, così
-// entità e spazi non producono falsi "cambiato".
+// entità e spazi non producono falsi "cambiato". Si scrive sempre l'inglese e si
+// confronta con ciò che language.js ne ha fatto: in inglese è lo stesso testo.
 export function setLive(el, value, { html = false } = {}) {
   if (!el) return;
   if (!html) {
-    if (el.textContent !== value) el.textContent = value;
+    if (el.textContent !== localize(value)) el.textContent = value;
     return;
   }
   const probe = document.createElement('template');
   probe.innerHTML = value;
+  if (isTranslating()) translateTree(probe.content);
   const normalized = probe.innerHTML ?? value;
   if (el.innerHTML !== normalized) el.innerHTML = value;
 }

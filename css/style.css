@@ -218,6 +218,21 @@ main {
   .gh-chip:hover { text-decoration: underline; }
 }
 
+.language-select {
+  padding: 4px 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.language-select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .language-select:hover { text-decoration: underline; }
+}
+
 .dot {
   width: 9px;
   height: 9px;
@@ -1729,6 +1744,7 @@ main {
   .scale-table thead { display: none; }
   .scale-table tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 11px 0; border-top: 1px solid var(--line-2); }
   .scale-table tbody th, .scale-table td, .scale-table td:nth-child(2) { width: auto; padding: 0; border: 0; }
+  .scale-table tbody th { white-space: normal; }
   .scale-table td:nth-child(3) { grid-column: 1 / -1; padding-left: 28px; }
 
   .device-info { flex: 1 1 100%; }
@@ -1759,7 +1775,7 @@ main {
   .stick-head, .verdict, .verdict-detail { grid-column: 1 / -1; max-width: none; }
   .readout { display: block; margin: 0; }
   .readout > span { display: block; }
-  .readout > span:last-child { display: flex; margin-top: 8px; }
+  .readout > span:last-child { display: flex; min-width: 0; margin-top: 8px; white-space: normal; }
   .verdict { margin-top: 12px; }
 }
 
@@ -1933,7 +1949,7 @@ a.btn { text-decoration: none; }
 
 @media (pointer: coarse) {
   .btn, .btn-sm { min-height: 44px; padding-top: 11px; padding-bottom: 11px; }
-  .gh-chip { min-height: 44px; }
+  .gh-chip, .language-select { min-height: 44px; }
   /* la label è tutta cliccabile: si guadagna area senza ingrossare il quadratino */
   .telemetry-label { padding: 6px 0; }
   .telemetry-label input[type="checkbox"] { width: 18px; height: 18px; margin-top: 0; }
@@ -1993,9 +2009,10 @@ a.btn { text-decoration: none; }
 .outcome-title { margin: 0 0 14px; font-size: 26px; }
 .outcome-card[data-tone="bad"] .outcome-title { margin: -20px -22px 16px; padding: 12px 22px 13px; background: var(--stop); color: #fff; }
 .outcome-card p { margin: 10px 0 0; font-size: 15px; color: var(--ink-2); max-width: 66ch; }
-.outcome-sticks { margin: 0 0 14px; border-top: 1px solid var(--line); }
-.outcome-sticks > div { display: grid; grid-template-columns: 3.2em 1fr; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.outcome-sticks dt { color: var(--ink-3); }
+/* La prima colonna segue la parola più lunga: "Izquierdo" non sta in 3.2em. */
+.outcome-sticks { display: grid; grid-template-columns: minmax(3.2em, max-content) 1fr; margin: 0 0 14px; border-top: 1px solid var(--line); }
+.outcome-sticks > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.outcome-sticks dt { padding-right: 0.5em; color: var(--ink-3); }
 .outcome-sticks dd { margin: 0; font-variant-numeric: tabular-nums; }
 .outcome-sticks b { color: var(--read); }
 .outcome-before { color: var(--ink-3); }

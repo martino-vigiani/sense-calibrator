@@ -2,6 +2,13 @@
 
 Notable changes to Sense Calibrator. Dates are ISO 8601.
 
+## Unreleased
+
+App build unchanged (20261219): no change to calibration, HID commands or shared data.
+
+- **The page in German, Spanish, French and Italian.** Pick the language in the header; English stays the default and the choice is remembered in the browser. It can change with a controller connected. The dictionaries are part of the site: no text goes to a translation service. Guides and the HID log stay in English. See `docs/translations.md`.
+- Labels beside the live offset wrap on very narrow screens.
+
 ## 2026-12-23
 
 App build unchanged (20261219): no change to calibration, HID commands or shared data.

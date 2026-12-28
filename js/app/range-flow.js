@@ -6,6 +6,7 @@ import {
   CIRCULARITY_NORMAL, circularityRms, createRangeTracker, RANGE_DEFAULTS, rangeStatus,
 } from '../calib/range-coverage.js';
 import { rangeCompletion } from '../calib/range-diagnostics.js';
+import { localize } from '../i18n.js';
 import { buildRangeEvent } from '../telemetry-v2.js';
 import { rangeOutcomeView, rangeStartFailedView, stickTier } from '../ui/outcome.js';
 import { rangeProgress, rangeRequirementsHtml } from '../ui/range-progress.js';
@@ -91,7 +92,7 @@ function renderRangeProgress(view) {
     setLive($('range-state-' + side), stick.complete ? 'Complete' : 'In progress');
     setLive($('range-areas-' + side), stick.areasText);
     const canvas = $('dial-range-' + side);
-    if (canvas.getAttribute('aria-label') !== stick.dialLabel) canvas.setAttribute('aria-label', stick.dialLabel);
+    if (canvas.getAttribute('aria-label') !== localize(stick.dialLabel)) canvas.setAttribute('aria-label', stick.dialLabel);
     dial.shortBins = stick.shortBins;
   }
   setLive($('range-help'), view.help);
@@ -301,7 +302,7 @@ function updateRangeUI(ts) {
     // primo giro le quattro direzioni arrivano a ~0.4 s l'una dall'altra: il
     // testo intermedio si fonde nel successivo invece di accodare annunci.
     const el = $('range-hint');
-    if (el.textContent !== hint && (st.complete || ts - lastRangeHint >= RANGE_HINT_MIN_MS)) {
+    if (el.textContent !== localize(hint) && (st.complete || ts - lastRangeHint >= RANGE_HINT_MIN_MS)) {
       lastRangeHint = ts;
       setLive(el, hint);
     }
