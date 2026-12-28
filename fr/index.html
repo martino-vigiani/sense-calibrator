@@ -1,0 +1,868 @@
+<!doctype html>
+<!-- Generata da scripts/build-language-pages.mjs: non si modifica a mano. -->
+
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title data-en="0">Calibrer manette PS5 : test de drift et calibration</title>
+  <meta name="description" content="Test de manette PS5 : mesurez le drift des sticks et calibrez la DualSense. Gratuit, en USB, avec Chrome ou Edge sur ordinateur. DualSense standard seulement.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <link rel="canonical" href="https://martino-vigiani.github.io/sense-calibrator/fr/">
+  <link rel="alternate" hreflang="en" href="https://martino-vigiani.github.io/sense-calibrator/">
+  <link rel="alternate" hreflang="de" href="https://martino-vigiani.github.io/sense-calibrator/de/">
+  <link rel="alternate" hreflang="es" href="https://martino-vigiani.github.io/sense-calibrator/es/">
+  <link rel="alternate" hreflang="fr" href="https://martino-vigiani.github.io/sense-calibrator/fr/">
+  <link rel="alternate" hreflang="it" href="https://martino-vigiani.github.io/sense-calibrator/it/">
+  <link rel="alternate" hreflang="pt" href="https://martino-vigiani.github.io/sense-calibrator/pt/">
+  <link rel="alternate" hreflang="x-default" href="https://martino-vigiani.github.io/sense-calibrator/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sense Calibrator">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://martino-vigiani.github.io/sense-calibrator/fr/">
+  <meta property="og:title" content="Calibrer manette PS5 : test de drift et calibration">
+  <meta property="og:description" content="Test de manette PS5 : mesurez le drift des sticks et calibrez la DualSense. Gratuit, en USB, avec Chrome ou Edge sur ordinateur. DualSense standard seulement.">
+  <meta property="og:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Calibrer manette PS5 : test de drift et calibration">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Calibrer manette PS5 : test de drift et calibration">
+  <meta name="twitter:description" content="Test de manette PS5 : mesurez le drift des sticks et calibrez la DualSense. Gratuit, en USB, avec Chrome ou Edge sur ordinateur. DualSense standard seulement.">
+  <meta name="twitter:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
+  <meta name="twitter:image:alt" content="Calibrer manette PS5 : test de drift et calibration">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='black' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='black'/%3E%3C/svg%3E">
+  <link rel="preload" href="../css/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="modulepreload" href="../js/i18n/fr.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/aria-sync.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/battery.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/calib-events.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/connection.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/consent.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/controller-history.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/device-card.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/diag-log.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/diag-panel.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/dials.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/dom.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/drift-test.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/flash.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/guided-flow.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/guided-view.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/hands-off.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/hero.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/input-router.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/language.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/live-view.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/local-store.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/modals.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/motion.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/nv.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/observers.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/outcome-panel.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/power-cycle.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/previous-state.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/quick-flow.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/range-flow.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/save-step.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/session.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/signal.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/stick-dial.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/sticks.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/tab-flag.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/tab-title.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/telemetry.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/tools.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/translate-dom.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/app/write-lock.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/contact-fault.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/controller-locks.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/landing.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/lattice.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/measure.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/ops.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/quick-policy.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/quick.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/range-coverage.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/range-diagnostics.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/rest-noise.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/sampling.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/calib/wizard-gate.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/diag/diagnostics-schema.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/diag/offer.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/diag/recorder.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/diag/view.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/ds5.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/game.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/i18n.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/quick-center-guard.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/telemetry-timeline.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/telemetry-v2-schema.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/telemetry-v2.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/telemetry.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/ui/connect-help.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/ui/contact-fault-view.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/ui/hands-off.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/ui/outcome.js" fetchpriority="low">
+  <link rel="modulepreload" href="../js/ui/range-progress.js" fetchpriority="low">
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://martino-vigiani.github.io/sense-calibrator/#website",
+   "url": "https://martino-vigiani.github.io/sense-calibrator/",
+   "name": "Sense Calibrator"
+  },
+  {
+   "@type": "WebApplication",
+   "@id": "https://martino-vigiani.github.io/sense-calibrator/fr/#application",
+   "name": "Sense Calibrator",
+   "url": "https://martino-vigiani.github.io/sense-calibrator/fr/",
+   "description": "Test de manette PS5 : mesurez le drift des sticks et calibrez la DualSense. Gratuit, en USB, avec Chrome ou Edge sur ordinateur. DualSense standard seulement.",
+   "image": "https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png",
+   "isPartOf": {
+    "@id": "https://martino-vigiani.github.io/sense-calibrator/#website"
+   },
+   "applicationCategory": "UtilitiesApplication",
+   "operatingSystem": [
+    "Windows",
+    "macOS",
+    "Linux",
+    "ChromeOS"
+   ],
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "license": "https://github.com/martino-vigiani/sense-calibrator/blob/main/LICENSE",
+   "isBasedOn": "https://github.com/dualshock-tools/dualshock-tools.github.io",
+   "creator": {
+    "@type": "Organization",
+    "name": "SubraLabs",
+    "url": "https://subralabs.com/"
+   },
+   "sameAs": "https://github.com/martino-vigiani/sense-calibrator",
+   "inLanguage": "fr"
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://martino-vigiani.github.io/sense-calibrator/fr/#faq",
+   "isPartOf": {
+    "@id": "https://martino-vigiani.github.io/sense-calibrator/#website"
+   },
+   "about": {
+    "@id": "https://martino-vigiani.github.io/sense-calibrator/fr/#application"
+   },
+   "inLanguage": "fr",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Comment savoir si une DualSense a du drift ?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Connectez-la en USB dans Chrome ou Edge et ne touchez pas les sticks. La page montre à quelle distance du centre chacun s’arrête."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "D’où vient le drift des sticks PS5 ?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Une mauvaise calibration enregistrée dans la manette, ou un stick usé ou sale. La calibration peut corriger un décalage stable. Elle ne peut pas réparer l’usure."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "La calibration peut-elle corriger le drift définitivement ?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Parfois. Si la calibration enregistrée était mauvaise, la correction peut durer une fois que vous choisissez Écrire en mémoire. Si le stick est usé, le drift peut revenir."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Est-ce sans danger pour ma manette ?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Les tests ne font que lire. La calibration modifie la manette : avec la mémoire verrouillée, rien n’est enregistré tant que vous ne choisissez pas Écrire en mémoire. Nous n’avons pas encore confirmé que l’éteindre annule un changement non enregistré. C’est un outil non officiel."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Pourquoi faut-il un câble USB et Chrome ou Edge ?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "La calibration n’est fiable qu’en USB, et seuls les navigateurs Chromium comme Chrome et Edge peuvent communiquer avec la manette."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Est-ce que ça marche avec la DualSense Edge ou la DualShock 4 ?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Non. Seule la DualSense standard de la PS5 est prise en charge."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "C’est vraiment gratuit ?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Oui : open source, sans compte, sans publicité. Le partage anonyme des résultats est activé par défaut, mais rien n’est envoyé tant que vous n’avez pas répondu à l’avis de la première visite. Vous pouvez le désactiver à ce moment-là ou en bas de page."
+     }
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+<a class="skip-link" href="#main-content" data-en="1">Aller au contenu principal</a>
+<header class="topbar">
+  <a class="wordmark" href="#" translate="no">SENSE<span>CALIBRATOR</span></a>
+  <div class="topbar-status">
+    <select id="language-select" class="language-select" aria-label="Langue" autocomplete="off" translate="no" data-en="2">
+      <option value="en" lang="en">English</option>
+      <option value="de" lang="de">Deutsch</option>
+      <option value="es" lang="es">Español</option>
+      <option value="fr" lang="fr" selected>Français</option>
+      <option value="it" lang="it">Italiano</option>
+      <option value="pt" lang="pt">Português</option>
+    </select>
+    <a class="gh-chip" href="https://github.com/martino-vigiani/sense-calibrator" target="_blank" rel="noopener" aria-label="Voir le code source sur GitHub" data-en="3">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+      <span class="gh-label">GitHub</span>
+    </a>
+    <span id="chip-battery" class="chip hidden"></span>
+    <span id="chip-nvs" class="chip hidden" title="État de la mémoire permanente de la manette" data-en="4"></span>
+    <span id="chip-conn" class="chip"><i class="dot" id="conn-dot"></i><span id="chip-conn-text" data-en="5">Non connectée</span></span>
+  </div>
+</header>
+<main id="main-content" tabindex="-1">
+  <div id="banner-session" class="callout session-note hidden" role="status">
+    <p><b>A calibration from earlier in this tab may still be active.</b>
+      It was applied but not written to memory. If that controller hasn’t been turned off since, it may still be
+      using it. This page can’t tell which controller it was: run the drift test to check.</p>
+    <button id="btn-session-dismiss" class="btn btn-ghost btn-sm" type="button">Dismiss</button>
+  </div>
+  <section id="view-hero" class="view view-hero">
+    <div class="hero-main">
+      <div class="hero-text">
+        <h1 data-en="6">Calibrer une manette PS5 et tester le drift</h1>
+        <p class="lede" data-en="7">Branchez votre DualSense en USB. Les deux sticks sont recentrés, en général en moins de trente secondes.</p>
+        <div class="hero-cta">
+          <button id="btn-connect" class="btn btn-primary btn-lg" disabled data-en="8">Connecter la DualSense</button>
+          <p class="hint" data-en="9">Chrome ou Edge sur un ordinateur · Le test ne fait que lire</p>
+        </div>
+        <a class="hero-guide-link" href="../guides/ps5-stick-drift-fix/" data-en="10">Quand la calibration corrige-t-elle le drift&nbsp;? (en anglais)</a>
+      </div>
+      <figure class="hero-proof">
+        <div class="proof-pair">
+          <div class="proof-dial">
+          <svg class="proof-svg" viewBox="0 0 160 160" width="152" height="152" aria-hidden="true" focusable="false">
+            <defs><g id="proof-lattice"><circle cx="60.8" cy="60.8" r="1"/><circle cx="60.8" cy="66.3" r="1"/><circle cx="60.8" cy="71.8" r="1"/><circle cx="60.8" cy="77.3" r="1"/><circle cx="60.8" cy="82.7" r="1"/><circle cx="60.8" cy="88.2" r="1"/><circle cx="60.8" cy="93.7" r="1"/><circle cx="60.8" cy="99.2" r="1"/><circle cx="66.3" cy="60.8" r="1"/><circle cx="66.3" cy="66.3" r="1"/><circle cx="66.3" cy="71.8" r="1"/><circle cx="66.3" cy="77.3" r="1"/><circle cx="66.3" cy="82.7" r="1"/><circle cx="66.3" cy="88.2" r="1"/><circle cx="66.3" cy="93.7" r="1"/><circle cx="66.3" cy="99.2" r="1"/><circle cx="71.8" cy="60.8" r="1"/><circle cx="71.8" cy="66.3" r="1"/><circle cx="71.8" cy="71.8" r="1"/><circle cx="71.8" cy="77.3" r="1"/><circle cx="71.8" cy="82.7" r="1"/><circle cx="71.8" cy="88.2" r="1"/><circle cx="71.8" cy="93.7" r="1"/><circle cx="71.8" cy="99.2" r="1"/><circle cx="77.3" cy="60.8" r="1"/><circle cx="77.3" cy="66.3" r="1"/><circle cx="77.3" cy="71.8" r="1"/><circle cx="77.3" cy="77.3" r="1"/><circle cx="77.3" cy="82.7" r="1"/><circle cx="77.3" cy="88.2" r="1"/><circle cx="77.3" cy="93.7" r="1"/><circle cx="77.3" cy="99.2" r="1"/><circle cx="82.7" cy="60.8" r="1"/><circle cx="82.7" cy="66.3" r="1"/><circle cx="82.7" cy="71.8" r="1"/><circle cx="82.7" cy="77.3" r="1"/><circle cx="82.7" cy="82.7" r="1"/><circle cx="82.7" cy="88.2" r="1"/><circle cx="82.7" cy="93.7" r="1"/><circle cx="82.7" cy="99.2" r="1"/><circle cx="88.2" cy="60.8" r="1"/><circle cx="88.2" cy="66.3" r="1"/><circle cx="88.2" cy="71.8" r="1"/><circle cx="88.2" cy="77.3" r="1"/><circle cx="88.2" cy="82.7" r="1"/><circle cx="88.2" cy="88.2" r="1"/><circle cx="88.2" cy="93.7" r="1"/><circle cx="88.2" cy="99.2" r="1"/><circle cx="93.7" cy="60.8" r="1"/><circle cx="93.7" cy="66.3" r="1"/><circle cx="93.7" cy="71.8" r="1"/><circle cx="93.7" cy="77.3" r="1"/><circle cx="93.7" cy="82.7" r="1"/><circle cx="93.7" cy="88.2" r="1"/><circle cx="93.7" cy="93.7" r="1"/><circle cx="93.7" cy="99.2" r="1"/><circle cx="99.2" cy="60.8" r="1"/><circle cx="99.2" cy="66.3" r="1"/><circle cx="99.2" cy="71.8" r="1"/><circle cx="99.2" cy="77.3" r="1"/><circle cx="99.2" cy="82.7" r="1"/><circle cx="99.2" cy="88.2" r="1"/><circle cx="99.2" cy="93.7" r="1"/><circle cx="99.2" cy="99.2" r="1"/></g></defs>
+            <circle class="proof-face" cx="80" cy="80" r="70" fill="#fff" stroke="#14171a"/>
+            <circle class="proof-ticks" cx="80" cy="80" r="75" fill="none" stroke="#6f7579" stroke-width="4" stroke-dasharray="0.7 12.39" stroke-dashoffset="0.35"/>
+            <g class="proof-grid" fill="none" stroke="#d3d7d9"><circle cx="80" cy="80" r="35"/><path d="M10 80H150M80 10V150"/></g>
+            <use href="#proof-lattice" class="proof-lattice" fill="#6f7579"/>
+            <circle class="proof-ring" cx="80" cy="80" r="8.4" fill="none" stroke="#6f7579" stroke-dasharray="3 3"/>
+            <circle class="proof-dot" fill="#0046b8" cx="110.2" cy="77.3" r="5"/>
+          </svg>
+            <p class="proof-reading"><span class="proof-when" data-en="11">Avant</span> <span class="mono" data-en="12">4.3% · 5 pas</span></p>
+          </div>
+          <div class="proof-dial">
+          <svg class="proof-svg" viewBox="0 0 160 160" width="152" height="152" aria-hidden="true" focusable="false">
+            <circle class="proof-face" cx="80" cy="80" r="70" fill="#fff" stroke="#14171a"/>
+            <circle class="proof-ticks" cx="80" cy="80" r="75" fill="none" stroke="#6f7579" stroke-width="4" stroke-dasharray="0.7 12.39" stroke-dashoffset="0.35"/>
+            <g class="proof-grid" fill="none" stroke="#d3d7d9"><circle cx="80" cy="80" r="35"/><path d="M10 80H150M80 10V150"/></g>
+            <use href="#proof-lattice" class="proof-lattice" fill="#6f7579"/>
+            <circle class="proof-ring" cx="80" cy="80" r="8.4" fill="none" stroke="#6f7579" stroke-dasharray="3 3"/>
+            <path class="proof-move" d="M104.6 77.3H88.4" fill="none" stroke="#0046b8" stroke-width="1.2"/>
+            <circle class="proof-ghost" fill="none" stroke="#0046b8" cx="110.2" cy="77.3" r="5"/>
+            <circle class="proof-dot" fill="#0046b8" cx="82.7" cy="77.3" r="5"/>
+          </svg>
+            <p class="proof-reading"><span class="proof-when" data-en="13">Après la rapide</span> <span class="mono" data-en="14">0.6% · au minimum</span></p>
+          </div>
+        </div>
+        <figcaption class="proof-caption">
+          <svg class="proof-scale" viewBox="0 0 1000 40" width="100%" height="24" preserveAspectRatio="none" aria-hidden="true" focusable="false" fill="none" stroke-dasharray="4 6">
+            <path class="scale-centered" d="M3 20H793" stroke="#0046b8" stroke-width="40"/>
+            <path class="scale-step" d="M793 28H873" stroke="#0046b8" stroke-width="24"/>
+            <path class="scale-rest" d="M873 34H1003" stroke="#6f7579" stroke-width="12"/>
+          </svg>
+          <p class="proof-stat"><b>79%</b><span data-en="15">des calibrations rapides ont donné un centre parfait</span></p>
+          <p class="proof-stat"><b>87%</b><span data-en="16">à un pas maximum du centre (1.25%)</span></p>
+          <p class="hint proof-note" data-en="17">3,263 résultats partagés, sept.–déc. 2026. Départ typique, agrandi ×10. <a href="../guides/stick-drift-after-calibration/" data-en="18">Un stick usé peut se remettre à dériver.</a></p>
+        </figcaption>
+      </figure>
+    </div>
+    <div id="unsupported" class="unsupported hidden">
+      <h2 id="unsupported-title" class="unsupported-title" data-en="19">Ouvrez cette page sur un ordinateur</h2>
+      <p id="unsupported-msg" class="unsupported-msg" data-en="20">Les téléphones et les tablettes ne peuvent pas faire le test. Utilisez <b data-en="21">Chrome ou Edge sur un ordinateur</b> et un <b data-en="22">câble USB de données</b>.</p>
+      <div class="unsupported-actions">
+        <button id="btn-share-link" class="btn btn-primary" type="button" hidden data-en="23">Envoyer le lien à mon ordinateur</button>
+        <button id="btn-copy-link" class="btn btn-secondary" type="button" data-en="24">Copier le lien</button>
+        <input id="copy-link-url" class="copy-link-url" type="url" readonly aria-label="Lien de la page à ouvrir sur votre ordinateur" hidden data-en="25">
+      </div>
+      <p class="unsupported-address" data-en="26">Ou tapez <span class="mono">martino-vigiani.github.io/sense-calibrator</span></p>
+      <p class="unsupported-note" data-en="27">En attendant, lisez <a href="../guides/ps5-controller-stick-drift-test/" data-en="28">comment fonctionne le test de drift</a> (en anglais) ou la FAQ ci-dessous.</p>
+    </div>
+    <noscript>
+      <div class="callout">JavaScript est désactivé. Activez-le pour connecter une manette et lancer le test, qui ne fait que lire. Vous pouvez tout de même lire les guides ci-dessous.</div>
+    </noscript>
+    <div id="hero-error" class="callout hidden" role="alert"></div>
+    <div id="connect-help" class="callout connect-help hidden">
+      <b data-en="29">La manette n’apparaît pas&nbsp;?</b>
+      <p id="connect-help-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <ul id="connect-help-list"></ul>
+      <p><a href="../guides/ps5-controller-stick-drift-test/#connection-help" data-en="30">Suivez les vérifications de la connexion USB (en anglais)</a></p>
+    </div>
+    <section class="scale" aria-labelledby="scale-title">
+      <div class="scale-text">
+        <h2 id="scale-title" data-en="31">Ce que mesure le test de drift</h2>
+        <p data-en="32">À quelle distance du centre s’arrête chaque stick quand personne ne le touche.</p>
+      </div>
+      <div class="scale-rule" aria-hidden="true">
+        <span class="scale-zone" style="left:0;width:6.25%" data-en="33">Bien</span>
+        <span class="scale-zone" style="left:6.25%;width:11.25%" data-en="34">Léger</span>
+        <span class="scale-zone" style="left:17.5%;width:57.5%" data-en="35">Marqué</span>
+        <span class="scale-zone" style="left:75%;width:25%" data-en="36">Sévère</span>
+        <i class="scale-ok" style="width:6.25%"></i>
+        <i class="scale-ticks"></i>
+        <b style="left:0">0</b><b style="left:6.25%">1.25%</b><b style="left:17.5%">3.5%</b><b style="left:75%">15%</b><b style="left:100%">20%</b>
+      </div>
+      <table class="scale-table">
+        <thead><tr><th scope="col" data-en="37">Résultat</th><th scope="col" data-en="38">Au repos</th><th scope="col" data-en="39">Que faire</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" data-en="40"><i class="mark mark-ok" aria-hidden="true"></i>Centré</th><td data-en="41">moins de 1.2%</td><td data-en="42">Rien à corriger&nbsp;: la manette ne peut pas indiquer moins de 0.6%.</td></tr>
+          <tr><th scope="row" data-en="43"><i class="mark mark-ok" aria-hidden="true"></i>À 1 pas maximum</th><td data-en="44">jusqu’à 1.25%</td><td data-en="45">Vous pouvez jouer comme ça.</td></tr>
+          <tr><th scope="row" data-en="46"><i class="mark mark-mild" aria-hidden="true"></i>Drift léger</th><td data-en="47">moins de 3.5%</td><td data-en="48">Calibration rapide.</td></tr>
+          <tr><th scope="row" data-en="49"><i class="mark mark-bad" aria-hidden="true"></i>Drift marqué</th><td data-en="50">moins de 15%</td><td data-en="51">Calibration rapide. Si besoin, encore une fois.</td></tr>
+          <tr><th scope="row" data-en="52"><i class="mark mark-bad" aria-hidden="true"></i>Drift sévère</th><td data-en="53">15% ou plus</td><td data-en="54">Calibration guidée.</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="faq" aria-label="FAQ sur le drift des sticks PS5" data-en="55">
+      <h2 data-en="56">FAQ sur le drift des sticks PS5</h2>
+      <details>
+        <summary data-en="57">Comment savoir si une DualSense a du drift&nbsp;?</summary>
+        <p data-en="58">Connectez-la en USB dans Chrome ou Edge et ne touchez pas les sticks. La page montre à quelle distance du centre chacun s’arrête.</p>
+      </details>
+      <details>
+        <summary data-en="59">D’où vient le drift des sticks PS5&nbsp;?</summary>
+        <p data-en="60">Une mauvaise calibration enregistrée dans la manette, ou un stick usé ou sale. La calibration peut corriger un décalage stable. Elle ne peut pas réparer l’usure.</p>
+      </details>
+      <details>
+        <summary data-en="61">La calibration peut-elle corriger le drift définitivement&nbsp;?</summary>
+        <p data-en="62">Parfois. Si la calibration enregistrée était mauvaise, la correction peut durer une fois que vous choisissez Écrire en mémoire. Si le stick est usé, le drift peut revenir.</p>
+      </details>
+      <details>
+        <summary data-en="63">Est-ce sans danger pour ma manette&nbsp;?</summary>
+        <p data-en="64">Les tests ne font que lire. La calibration modifie la manette&nbsp;: avec la mémoire verrouillée, rien n’est enregistré tant que vous ne choisissez pas Écrire en mémoire. Nous n’avons pas encore confirmé que l’éteindre annule un changement non enregistré. C’est un outil non officiel.</p>
+      </details>
+      <details>
+        <summary data-en="65">Pourquoi faut-il un câble USB et Chrome ou Edge&nbsp;?</summary>
+        <p data-en="66">La calibration n’est fiable qu’en USB, et seuls les navigateurs Chromium comme Chrome et Edge peuvent communiquer avec la manette.</p>
+      </details>
+      <details>
+        <summary data-en="67">Est-ce que ça marche avec la DualSense Edge ou la DualShock 4&nbsp;?</summary>
+        <p data-en="68">Non. Seule la DualSense standard de la PS5 est prise en charge.</p>
+      </details>
+      <details>
+        <summary data-en="69">C’est vraiment gratuit&nbsp;?</summary>
+        <p data-en="70">Oui&nbsp;: open source, sans compte, sans publicité. Le partage anonyme des résultats est activé par défaut, mais rien n’est envoyé tant que vous n’avez pas répondu à l’avis de la première visite. Vous pouvez le désactiver à ce moment-là ou en bas de page.</p>
+      </details>
+    </section>
+    <section class="guides" aria-label="Guides (en anglais)" data-en="71">
+      <h2 data-en="72">Guides (en anglais)</h2>
+      <div class="guides-grid">
+        <a class="guide-card" href="../guides/ps5-stick-drift-fix/">
+          <b data-en="73">Drift PS5&nbsp;: calibration ou réparation&nbsp;?</b>
+        </a>
+        <a class="guide-card" href="../guides/ps5-controller-stick-drift-test/">
+          <b data-en="74">Test en ligne du drift de la manette PS5</b>
+        </a>
+        <a class="guide-card" href="../guides/dualsense-stick-drift-percentage/">
+          <b data-en="75">Quel niveau de drift est normal ?</b>
+        </a>
+        <a class="guide-card" href="../guides/calibrate-dualsense-controller/">
+          <b data-en="76">Comment calibrer une manette PS5</b>
+        </a>
+        <a class="guide-card" href="../guides/stick-drift-after-calibration/">
+          <b data-en="77">Le drift est revenu après la calibration</b>
+        </a>
+        <a class="guide-card" href="../guides/sense-calibrator-vs-dualshock-tools/">
+          <b data-en="78">Sense Calibrator ou dualshock-tools&nbsp;?</b>
+        </a>
+      </div>
+    </section>
+  </section>
+  <section id="view-device" class="view hidden" data-nosnippet>
+    <nav class="tool-switch" aria-label="Controller tools">
+      <button type="button" data-tool="calibration" class="active" aria-current="page">Calibrate</button>
+      <button type="button" data-tool="sensitivity" data-experimental hidden>Sensitivity</button>
+      <button type="button" data-tool="playtest" data-experimental hidden>Play test</button>
+    </nav>
+    <div class="card device-card">
+      <div class="device-id">
+        <h2>DualSense</h2>
+        <p id="device-sub" class="device-sub">...</p>
+        <button id="btn-serial" class="btn btn-ghost btn-sm serial-toggle hidden" type="button" aria-pressed="false">Show serial</button>
+      </div>
+      <dl id="device-info" class="device-info"></dl>
+      <div id="fw-warning" class="callout fw-warning hidden" role="status" aria-live="polite"></div>
+      <div class="device-actions">
+        <button id="btn-reboot" class="btn btn-ghost btn-sm" title="Restart the controller">Restart</button>
+        <button id="btn-disconnect" class="btn btn-ghost btn-sm">Disconnect</button>
+      </div>
+    </div>
+    <div class="bench">
+    <div id="drift-card" class="card drift-card" data-state="idle" tabindex="-1" aria-labelledby="drift-title">
+      <div class="drift-head">
+        <h3 id="drift-title">Drift test</h3>
+        <button id="btn-retest" class="btn btn-secondary btn-sm">Run again</button>
+      </div>
+      <p id="drift-status" class="drift-status" role="status" aria-live="polite" aria-atomic="true">Waiting…</p>
+      <div id="drift-progress" class="progress hidden" aria-hidden="true"><i></i></div>
+      <div id="contact-fault" class="callout contact-fault hidden"></div>
+      <p id="contact-fault-live" class="sr-only" role="status" aria-live="polite"></p>
+    </div>
+    <nav class="result-help" aria-label="Help with your controller results">
+      <a href="../guides/ps5-controller-stick-drift-test/#read-the-result" target="_blank" rel="noopener">Read the drift numbers</a>
+      <a href="../guides/calibrate-dualsense-controller/" target="_blank" rel="noopener">Calibration and saving</a>
+      <a href="../guides/stick-drift-after-calibration/" target="_blank" rel="noopener">Drift came back?</a>
+      <span class="result-help-note">Guides open in a new tab.</span>
+    </nav>
+    <div id="calib-outcome" class="card outcome-card hidden" role="status" aria-live="polite" data-tone="ok" data-save="off"></div>
+    <section id="banner-unsaved" class="banner save-step hidden" data-lock="allowed" tabindex="-1" aria-labelledby="save-step-title">
+      <div class="save-step-body">
+        <p id="save-step-kicker" class="save-step-kicker">Last step</p>
+        <h3 id="save-step-title" class="save-step-title">Save it to the controller</h3>
+        <p class="save-step-text">Until you save, it should be lost when the controller turns off. Unplugging the cable may lose it too (not confirmed).</p>
+        <p id="save-step-numbers" class="save-step-numbers hidden"></p>
+        <span id="banner-lock" class="banner-lock hidden"></span>
+      </div>
+      <button id="btn-flash" class="btn btn-primary btn-save" aria-describedby="banner-lock">Write to memory</button>
+    </section>
+    <p id="save-step-live" class="sr-only" role="status"></p>
+    <section id="diag-offer" class="callout diag-offer hidden" aria-labelledby="diag-offer-title">
+      <h3 id="diag-offer-title" class="diag-offer-title">Help us understand this result</h3>
+      <p id="diag-offer-text" class="diag-offer-text" role="status"></p>
+      <div id="diag-offer-actions" class="diag-offer-actions">
+        <button id="btn-diag-offer-send" class="btn btn-primary" type="button">Review and send</button>
+        <button id="btn-diag-offer-dismiss" class="btn btn-quiet" type="button">No thanks</button>
+      </div>
+    </section>
+    <div class="grid-sticks">
+      <div class="card stick-card">
+        <div class="stick-head">
+          <h3>Left stick</h3>
+          <button id="btn-zoom-l" class="btn btn-ghost btn-sm dial-zoom" type="button" aria-pressed="false" aria-controls="dial-l">Zoom ×10</button>
+        </div>
+        <canvas id="dial-l" role="img" width="300" height="300" aria-label="Left stick position"></canvas>
+        <div class="readout">
+          <span>LX <b id="ro-lx">+0.000</b></span>
+          <span>LY <b id="ro-ly">+0.000</b></span>
+          <span>offset now <b id="ro-lo">0.0%</b></span>
+        </div>
+        <div id="verdict-l" class="verdict hidden"></div>
+        <p id="verdict-l-detail" class="verdict-detail mono"></p>
+      </div>
+      <div class="card stick-card">
+        <div class="stick-head">
+          <h3>Right stick</h3>
+          <button id="btn-zoom-r" class="btn btn-ghost btn-sm dial-zoom" type="button" aria-pressed="false" aria-controls="dial-r">Zoom ×10</button>
+        </div>
+        <canvas id="dial-r" role="img" width="300" height="300" aria-label="Right stick position"></canvas>
+        <div class="readout">
+          <span>RX <b id="ro-rx">+0.000</b></span>
+          <span>RY <b id="ro-ry">+0.000</b></span>
+          <span>offset now <b id="ro-ro">0.0%</b></span>
+        </div>
+        <div id="verdict-r" class="verdict hidden"></div>
+        <p id="verdict-r-detail" class="verdict-detail mono"></p>
+      </div>
+    </div>
+    <div class="card actions-card">
+      <div class="action action-main">
+        <div>
+          <h4>Quick calibration</h4>
+          <p>Re-centers both sticks, usually in under half a minute.</p>
+        </div>
+        <button id="btn-quick" class="btn btn-primary">Start</button>
+      </div>
+      <div class="action">
+        <div>
+          <h4>Guided calibration</h4>
+          <p>For a stick that rests 15% or more off-center. Four steps by hand.</p>
+        </div>
+        <button id="btn-wizard" class="btn btn-secondary">Start</button>
+      </div>
+      <div class="action">
+        <div>
+          <h4>Range calibration</h4>
+          <p>Only if a stick doesn’t reach full travel or reads at the edge. It doesn’t fix drift.</p>
+        </div>
+        <button id="btn-range" class="btn btn-secondary">Start</button>
+      </div>
+      <div class="action">
+        <div>
+          <h4>Precision test</h4>
+          <p>Three short checks, about 15 seconds.</p>
+        </div>
+        <button id="btn-game" class="btn btn-secondary">Start</button>
+      </div>
+      <div class="action action-sensitivity" data-experimental hidden>
+        <div>
+          <h4>Sensitivity finder</h4>
+          <p>A local tracking test builds a universal aim profile, with optional scales for Fortnite, Warzone and Apex.</p>
+        </div>
+        <button id="btn-sensitivity" class="btn btn-signal">Find my sensitivity</button>
+      </div>
+      <div class="action action-playtest" data-experimental hidden>
+        <div>
+          <h4>Gameplay lab</h4>
+          <p>Move and aim together in an FPS-style arena, then compare tracking, USB report rate and frame pacing.</p>
+        </div>
+        <button id="btn-playtest" class="btn btn-primary">Open play test</button>
+      </div>
+    </div>
+    </div>
+    <div id="save-reminder" class="save-reminder hidden" role="region" aria-label="Unsaved calibration">
+      <span id="save-reminder-text" class="save-reminder-text">Calibration not saved yet</span>
+      <button id="btn-save-reminder" class="btn btn-sm" type="button">Write to memory</button>
+    </div>
+    <details class="log-panel">
+      <summary>HID command log</summary>
+      <pre id="log" aria-live="off" lang="en" translate="no"></pre>
+    </details>
+  </section>
+  <section id="diag-panel" class="card diag-panel hidden" tabindex="-1" aria-labelledby="diag-title" data-nosnippet>
+    <div class="diag-head">
+      <h3 id="diag-title">Diagnostic recording</h3>
+      <button id="btn-diag-close" class="btn btn-ghost btn-sm" type="button">Close</button>
+    </div>
+    <p class="diag-intro">For a stick that drifts again soon after calibrating. It starts by itself when you connect a controller. It stays in this tab. Nothing is sent unless you press Send and confirm.</p>
+    <p id="diag-status" class="diag-status" role="status">Not recording.</p>
+    <div class="diag-actions">
+      <button id="btn-diag-start" class="btn btn-primary btn-sm" type="button">Start recording</button>
+      <button id="btn-diag-stop" class="btn btn-secondary btn-sm hidden" type="button">Stop recording</button>
+      <button id="btn-diag-download" class="btn btn-ghost btn-sm" type="button" disabled>Download JSON</button>
+      <button id="btn-diag-send" class="btn btn-ghost btn-sm" type="button" disabled>Send to the developer</button>
+    </div>
+    <p id="diag-elapsed" class="hint diag-elapsed"></p>
+    <figure class="diag-figure">
+      <div id="diag-chart" class="diag-chart" role="img" aria-label="Resting offset over time: no data yet."></div>
+      <figcaption class="hint">Distance from center of each stick while it rests, one point per second: <span class="diag-key diag-key-left" aria-hidden="true"></span> left, <span class="diag-key diag-key-right" aria-hidden="true"></span> right; dots are releases. Letters: C connected, D disconnected, Q Quick, G Guided, R Range, W Write, X Restart, P power cycle needed.</figcaption>
+    </figure>
+    <div class="diag-table-wrap">
+      <table class="diag-table">
+        <caption>Last releases (where the stick stopped)</caption>
+        <thead><tr><th scope="col">Time</th><th scope="col">Stick</th><th scope="col">Stopped at (LSB)</th><th scope="col">Offset</th><th scope="col">Pushed to</th><th scope="col">Settled in</th></tr></thead>
+        <tbody id="diag-landings"></tbody>
+      </table>
+    </div>
+    <p id="diag-summary" class="hint"></p>
+    <div id="diag-sent" class="callout diag-sent hidden" tabindex="-1"></div>
+  </section>
+</main>
+<footer class="footer">
+  <span class="footer-languages" translate="no">
+    <a href="../" hreflang="en" lang="en">English</a>
+    <a href="../de/" hreflang="de" lang="de">Deutsch</a>
+    <a href="../es/" hreflang="es" lang="es">Español</a>
+    <a href="../fr/" hreflang="fr" lang="fr" aria-current="page">Français</a>
+    <a href="../it/" hreflang="it" lang="it">Italiano</a>
+    <a href="../pt/" hreflang="pt" lang="pt">Português</a>
+  </span>
+  <span data-en="79">Réalisé par <a href="https://subralabs.com" target="_blank" rel="noopener">SubraLabs</a></span>
+  <span data-en="80">Protocole de calibration dérivé de <a href="https://github.com/dualshock-tools/dualshock-tools.github.io" target="_blank" rel="noopener">dualshock-tools</a> (MIT).</span>
+  <span data-en="81">Outil non officiel · à utiliser à vos risques.</span>
+  <span><button id="btn-diag-open" class="footer-link" type="button" aria-controls="diag-panel" aria-expanded="false" data-en="82">Enregistrement de diagnostic</button></span>
+  <label class="telemetry-label" title="Résultats de calibration anonymes et lectures des sticks&nbsp;; aucun numéro de série ni identifiant de l’appareil" data-en="83">
+    <input type="checkbox" id="telemetry-consent-footer">
+    <span data-en="84">Partager anonymement les résultats de calibration et les lectures des sticks. Aucun numéro de série ni identifiant de l’appareil (activé par défaut&nbsp;; <a href="https://github.com/martino-vigiani/sense-calibrator#telemetry--privacy" target="_blank" rel="noopener" data-en="85">ce qui est envoyé et pourquoi</a>)</span>
+  </label>
+</footer>
+<div id="modal-quick" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="quick-title">
+  <div class="modal-panel modal-narrow" tabindex="-1">
+    <h3 id="quick-title">Quick calibration</h3>
+    <p id="quick-msg" role="status">Rest the controller on a stable surface and <b>don't touch the sticks</b>.</p>
+    <p id="quick-handsoff" class="handsoff" data-level="unknown">Waiting for the controller…</p>
+    <p id="quick-battery" class="hint battery-hint hidden"></p>
+    <div class="progress" role="progressbar" aria-label="Calibration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="quick-bar"></i></div>
+    <label class="telemetry-label" title="Anonymous calibration results and stick readings; no serial number or device ID">
+      <input type="checkbox" id="telemetry-consent">
+      <span>Share anonymous calibration results</span>
+    </label>
+    <div class="modal-actions">
+      <button id="btn-quick-cancel" class="btn btn-ghost">Cancel</button>
+      <button id="btn-quick-alt" class="btn btn-secondary hidden">Try Quick anyway</button>
+      <button id="btn-quick-go" class="btn btn-primary" data-autofocus>Calibrate now</button>
+    </div>
+  </div>
+</div>
+<div id="modal-wizard" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+  <div class="modal-panel" tabindex="-1">
+    <h3 id="wizard-title">Guided center calibration</h3>
+    <div class="wizard-dots" id="wizard-dots" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <p id="wizard-step" class="sr-only">Not started</p>
+    <div class="wizard-body">
+      <svg id="wizard-diagram" class="wizard-diagram hidden" viewBox="0 0 120 120" aria-hidden="true">
+        <rect x="8" y="8" width="104" height="104" rx="18" fill="none" stroke="currentColor" stroke-width="2" opacity="0.25"/>
+        <circle cx="60" cy="60" r="4" fill="currentColor" opacity="0.3"/>
+        <line id="wizard-line" x1="60" y1="60" x2="26" y2="26" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <circle id="wizard-target" cx="26" cy="26" r="9" fill="currentColor"/>
+      </svg>
+      <p id="wizard-msg" role="status">Keep this page open and the controller connected. <b>Stop</b> ends it without applying a partial calibration; the controller then needs a restart.</p>
+    </div>
+    <p id="wizard-handsoff" class="handsoff" data-level="unknown">Waiting for the controller…</p>
+    <p id="wizard-battery" class="hint battery-hint hidden"></p>
+    <div id="wizard-live" class="wizard-live hidden">
+      <figure>
+        <canvas id="dial-wiz-l" role="img" width="110" height="110" aria-label="Live left stick position"></canvas>
+        <figcaption>Left</figcaption>
+      </figure>
+      <figure>
+        <canvas id="dial-wiz-r" role="img" width="110" height="110" aria-label="Live right stick position"></canvas>
+        <figcaption>Right</figcaption>
+      </figure>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-wizard-cancel" class="btn btn-ghost">Cancel</button>
+      <button id="btn-wizard-escape" class="btn btn-ghost hidden">My stick doesn’t rest still</button>
+      <button id="btn-wizard-next" class="btn btn-primary" data-autofocus>Start</button>
+    </div>
+  </div>
+</div>
+<div id="modal-range" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="range-title">
+  <div class="modal-panel" tabindex="-1">
+    <h3 id="range-title">Range calibration</h3>
+    <div id="range-intro">
+      <p><b>Rotate both sticks slowly against the rim</b>: two full turns, then at least half a turn back.</p>
+      <p><b>Once it starts there is no Cancel.</b> The only way out without finishing is to turn the controller off (hold PS for 10 s).</p>
+      <p id="range-intro-pinned" class="hint hidden"></p>
+    </div>
+    <p id="range-msg" class="hidden">The controller is sampling. Keep each stick gently against the rim.</p>
+    <div id="range-live" class="hidden">
+    <p id="range-hint" class="range-hint" role="status">Slowly rotate both sticks against the rim.</p>
+    <div class="range-dials">
+      <figure class="range-stick">
+        <figcaption><b>Left stick</b><span id="range-state-l">In progress</span></figcaption>
+        <canvas id="dial-range-l" role="img" width="200" height="200" aria-label="Left stick coverage"></canvas>
+        <ul id="range-requirements-l" class="range-requirements" aria-label="Left stick requirements"></ul>
+        <p id="range-areas-l" class="range-areas"></p>
+      </figure>
+      <figure class="range-stick">
+        <figcaption><b>Right stick</b><span id="range-state-r">In progress</span></figcaption>
+        <canvas id="dial-range-r" role="img" width="200" height="200" aria-label="Right stick coverage"></canvas>
+        <ul id="range-requirements-r" class="range-requirements" aria-label="Right stick requirements"></ul>
+        <p id="range-areas-r" class="range-areas"></p>
+      </figure>
+    </div>
+    <p id="range-legend" class="range-legend">Dashed sectors need more reach.</p>
+    <p id="range-help" class="range-help" hidden></p>
+    <div class="range-minmax mono" id="range-minmax">
+      <span>LX</span><span>LY</span><span>RX</span><span>RY</span>
+    </div>
+    <div class="range-meta">
+      <span id="range-pct">Coverage 0%</span>
+      <span>Lowest stick coverage</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Range edge coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="range-bar"></i></div>
+    <p id="range-exit-hint" class="hint">There is no Cancel: to leave without finishing, turn the controller off (hold PS for 10 s).</p>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-range-cancel" class="btn btn-ghost">Cancel</button>
+      <button id="btn-range-start" class="btn btn-primary" data-autofocus>Start</button>
+      <button id="btn-range-done" class="btn btn-primary hidden" disabled>Done</button>
+    </div>
+  </div>
+</div>
+<div id="modal-flash" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="flash-title">
+  <div class="modal-panel modal-narrow" tabindex="-1">
+    <h3 id="flash-title">Write to the controller's memory?</h3>
+    <p>The calibration <b>stays active after the controller turns off</b>, on PS5, PC and anywhere else.</p>
+    <ul id="flash-numbers" class="flash-numbers mono hidden" aria-label="Current result"></ul>
+    <div id="flash-warning" class="flash-warning hidden">
+      <p id="flash-warning-text"></p>
+      <label class="flash-ack">
+        <input type="checkbox" id="flash-ack">
+        <span>I understand. Save this result anyway.</span>
+      </label>
+    </div>
+    <p class="hint">You can calibrate again and write a new result at any time.</p>
+    <div class="modal-actions">
+      <button id="btn-flash-cancel" class="btn btn-ghost">Cancel</button>
+      <button id="btn-flash-go" class="btn btn-primary">Write permanently</button>
+    </div>
+  </div>
+</div>
+<div id="modal-diag-send" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="diag-send-title" aria-describedby="diag-send-what">
+  <div class="modal-panel modal-narrow" tabindex="-1">
+    <h3 id="diag-send-title">Send the recording to the developer?</h3>
+    <p id="diag-send-what">Preparing…</p>
+    <ul class="diag-send-list">
+      <li>Times counted from the start of the recording, never the time of day.</li>
+      <li>Controller board and firmware version, memory status, each calibration’s result and stick positions, each Write and Restart.</li>
+      <li>Where each stick stopped after each release, and its resting position once per second.</li>
+      <li>No serial number, device ID, raw stick reports or typed text.</li>
+    </ul>
+    <p class="hint">Only this report is sent, only now. If you also share telemetry, the report can be matched to this visit’s telemetry. Reports are kept for 180 days, then deleted.</p>
+    <p id="diag-send-msg" class="diag-send-msg" role="status"></p>
+    <div class="modal-actions">
+      <button id="btn-diag-send-cancel" class="btn btn-ghost" type="button" data-autofocus>Cancel</button>
+      <button id="btn-diag-send-go" class="btn btn-primary" type="button">Send report</button>
+    </div>
+  </div>
+</div>
+<div id="modal-game" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="game-dialog-title">
+  <div class="modal-panel modal-wide" tabindex="-1">
+    <h2 id="game-dialog-title" class="sr-only">Precision test</h2>
+    <div class="game-head">
+      <h3 id="game-phase">Precision test</h3>
+      <button id="btn-game-exit" class="btn btn-ghost btn-sm">Exit</button>
+    </div>
+    <ol id="game-steps" class="game-steps hidden">
+      <li data-state="todo">Center</li>
+      <li data-state="todo">Return</li>
+      <li data-state="todo">Range</li>
+    </ol>
+    <p id="game-instr" class="game-instr" role="status">Three short checks, about 15 seconds. Press Start, then let go of the sticks.</p>
+    <p id="game-why" class="game-why" role="status"></p>
+    <div id="game-dials" class="game-dials">
+      <figure>
+        <canvas id="game-dial-l" role="img" width="220" height="220" aria-label="Left stick game dial"></canvas>
+        <figcaption>Left</figcaption>
+      </figure>
+      <figure>
+        <canvas id="game-dial-r" role="img" width="220" height="220" aria-label="Right stick game dial"></canvas>
+        <figcaption>Right</figcaption>
+      </figure>
+    </div>
+    <p id="game-handsoff" class="handsoff game-handsoff hidden" data-level="unknown">Waiting for the controller…</p>
+    <div id="game-progress" class="progress hidden" role="progressbar" aria-label="Check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+    <div id="game-run-actions" class="modal-actions game-run-actions hidden">
+      <button id="btn-game-resume" class="btn btn-primary btn-sm hidden">Retry</button>
+      <button id="btn-game-skip" class="btn btn-secondary btn-sm hidden">Skip this check</button>
+    </div>
+    <div id="game-intro" class="game-intro">
+      <ol class="game-trials">
+        <li><b>Center:</b> hands off while each stick’s resting point is measured. This is what calibration can fix.</li>
+        <li><b>Return:</b> flick both sticks toward the lit mark and let go, four times. For information.</li>
+        <li><b>Range:</b> roll both sticks around the edge until the rings are full. For information.</li>
+      </ol>
+      <p id="game-last" class="game-last"></p>
+      <div class="modal-actions">
+        <button id="btn-game-start" class="btn btn-primary" data-autofocus>Start</button>
+      </div>
+    </div>
+    <div id="game-report" class="game-report hidden"></div>
+    <div id="game-report-actions" class="modal-actions hidden">
+      <button id="btn-game-retry" class="btn btn-secondary btn-sm">Run test again</button>
+    </div>
+  </div>
+</div>
+<div id="modal-sensitivity" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sensitivity-title" data-experimental hidden data-nosnippet>
+  <div class="modal-panel modal-sensitivity" tabindex="-1">
+    <nav class="tool-switch tool-switch-modal" aria-label="Controller tools">
+      <button type="button" data-tool="calibration">Calibrate</button>
+      <button type="button" data-tool="sensitivity" class="active" aria-current="page">Sensitivity</button>
+      <button type="button" data-tool="playtest">Play test</button>
+    </nav>
+    <div class="game-head">
+      <h3 id="sensitivity-title">Find your sensitivity</h3>
+      <button id="btn-sensitivity-exit" class="btn btn-ghost btn-sm">Exit</button>
+    </div>
+    <div id="sensitivity-setup">
+      <p>Track the target with the <b>right stick</b>. Three short rounds produce a universal aim profile. The analysis stays in this browser.</p>
+      <div class="sensitivity-games" role="radiogroup" aria-label="Choose an output format">
+        <button type="button" data-sensitivity-game="general" role="radio" aria-checked="true"><b>Any shooter</b><span>Universal profile</span></button>
+        <details class="sensitivity-presets">
+          <summary>Use a game-specific scale <span>Optional</span></summary>
+          <div class="sensitivity-game-options">
+            <button type="button" data-sensitivity-game="fortnite" role="radio" aria-checked="false"><b>Fortnite</b><span>Percent settings</span></button>
+            <button type="button" data-sensitivity-game="warzone" role="radio" aria-checked="false"><b>Warzone</b><span>Stick + ADS</span></button>
+            <button type="button" data-sensitivity-game="apex" role="radio" aria-checked="false"><b>Apex Legends</b><span>Look + response</span></button>
+          </div>
+        </details>
+      </div>
+      <p class="sensitivity-method">Measures tracking error, correction direction and stick effort.</p>
+      <p class="sensitivity-private">About 35 seconds.</p>
+      <div class="modal-actions">
+        <button id="btn-sensitivity-start" class="btn btn-signal">Start aim analysis</button>
+      </div>
+    </div>
+    <div id="sensitivity-run" class="hidden">
+      <div class="sensitivity-run-meta">
+        <span id="sensitivity-status">Round 1 of 3</span>
+        <span>Live fit <b id="sensitivity-live-score">—</b></span>
+      </div>
+      <canvas id="sensitivity-canvas" width="760" height="400" aria-label="Aim tracking field with a moving target and your reticle"></canvas>
+      <div id="sensitivity-progress" class="progress sensitivity-progress"><i></i></div>
+      <p class="sensitivity-tip">Use the right stick only. Accuracy matters more than speed.</p>
+    </div>
+    <div id="sensitivity-report" class="hidden">
+    </div>
+  </div>
+</div>
+<div id="modal-playtest" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="playtest-title" data-experimental hidden data-nosnippet>
+  <div class="modal-panel modal-playtest" tabindex="-1">
+    <nav class="tool-switch tool-switch-modal" aria-label="Controller tools">
+      <button type="button" data-tool="calibration">Calibrate</button>
+      <button type="button" data-tool="sensitivity">Sensitivity</button>
+      <button type="button" data-tool="playtest" class="active" aria-current="page">Play test</button>
+    </nav>
+    <div class="game-head playtest-head">
+      <div>
+        <p class="eyebrow">FPS controller lab</p>
+        <h3 id="playtest-title">Move and aim, together.</h3>
+      </div>
+      <button id="btn-playtest-exit" class="btn btn-ghost btn-sm">Exit</button>
+    </div>
+    <div class="playtest-live" aria-live="polite">
+      <span id="playtest-status">Free play is live. Start a run when you are comfortable.</span>
+      <b id="playtest-timer">FREE</b>
+    </div>
+    <canvas id="playtest-canvas" width="960" height="520" aria-label="FPS-style arena: left stick moves the square, right stick moves the reticle toward the green target"></canvas>
+    <div id="playtest-progress" class="progress playtest-progress"><i></i></div>
+    <p class="playtest-instruction">Left stick moves the square. Right stick controls the reticle. Keep the reticle on the green target while changing direction.</p>
+    <p id="playtest-pause-note" class="playtest-warning hidden">Backgrounding the tab changes browser timing, so that run was discarded.</p>
+    <div id="playtest-report" class="hidden"></div>
+    <div class="modal-actions playtest-actions">
+      <p>Free play never records a score.</p>
+      <button id="btn-playtest-start" class="btn btn-signal">Start 30s run</button>
+    </div>
+  </div>
+</div>
+<div id="telemetry-notice" class="notice hidden" role="dialog" aria-modal="false" aria-labelledby="notice-title" tabindex="-1">
+  <div class="notice-body">
+    <h4 id="notice-title">Help improve the calibration</h4>
+    <p id="notice-changed" class="hidden"><b>What’s shared has changed.</b></p>
+    <p>
+      Sharing sends anonymous calibration results: signed axis positions, Quick stability, missing Range checks, saving, resting stick noise, where sticks stop after release and time since calibration. No serial number or device ID. <b>On by default</b>; nothing from this visit has been sent yet.
+      <a href="https://github.com/martino-vigiani/sense-calibrator#telemetry--privacy" target="_blank" rel="noopener">Details</a>
+    </p>
+  </div>
+  <div class="notice-actions">
+    <button id="btn-notice-optout" class="btn btn-quiet">Don’t share</button>
+    <button id="btn-notice-ok" class="btn btn-primary btn-sm">Keep sharing</button>
+  </div>
+</div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="alerts" class="sr-only" role="alert"></div>
+<script type="module" src="../js/app.js"></script>
+<script id="page-english" type="application/json">[{"text":[["Sense Calibrator: PS5 Stick Drift Test & DualSense Calibration","Calibrer manette PS5 : test de drift et calibration"]]},{"text":[["Skip to main content","Aller au contenu principal"]]},{"attributes":[["aria-label","Language","Langue"]]},{"attributes":[["aria-label","View source on GitHub","Voir le code source sur GitHub"]]},{"attributes":[["title","State of the controller's non-volatile memory","État de la mémoire permanente de la manette"]]},{"text":[["Not connected","Non connectée"]]},{"text":[["PS5 controller calibration and stick drift test","Calibrer une manette PS5 et tester le drift"]]},{"text":[["Plug in your DualSense by USB. Both sticks are re-centered, usually in under half a minute.","Branchez votre DualSense en USB. Les deux sticks sont recentrés, en général en moins de trente secondes."]]},{"text":[["Connect DualSense","Connecter la DualSense"]]},{"text":[["Chrome or Edge on a computer · The test only reads","Chrome ou Edge sur un ordinateur · Le test ne fait que lire"]]},{"text":[["When does calibration fix drift?","Quand la calibration corrige-t-elle le drift ? (en anglais)"]]},{"text":[["Before","Avant"]]},{"text":[["4.3% · 5 steps","4.3% · 5 pas"]]},{"text":[["After Quick","Après la rapide"]]},{"text":[["0.6% · at floor","0.6% · au minimum"]]},{"text":[["of Quick calibrations ended fully centered","des calibrations rapides ont donné un centre parfait"]]},{"text":[["within one step of center (1.25%)","à un pas maximum du centre (1.25%)"]]},{"text":[["3,263 shared results, Sep–Dec 2026. Typical start, zoomed ×10. ","3,263 résultats partagés, sept.–déc. 2026. Départ typique, agrandi ×10. "],0]},{"text":[["A worn stick can drift back.","Un stick usé peut se remettre à dériver."]]},{"text":[["Open this page on a computer","Ouvrez cette page sur un ordinateur"]]},{"text":[["Phones and tablets can’t run the test. Use ","Les téléphones et les tablettes ne peuvent pas faire le test. Utilisez "],0,[" and a "," et un "],0,[".","."]]},{"text":[["desktop Chrome or Edge","Chrome ou Edge sur un ordinateur"]]},{"text":[["USB data cable","câble USB de données"]]},{"text":[["Send link to my computer","Envoyer le lien à mon ordinateur"]]},{"text":[["Copy link","Copier le lien"]]},{"attributes":[["aria-label","Page link to open on your computer","Lien de la page à ouvrir sur votre ordinateur"]]},{"text":[["Or type ","Ou tapez "],0]},{"text":[["Meanwhile, read ","En attendant, lisez "],0,[" or the FAQ below."," (en anglais) ou la FAQ ci-dessous."]]},{"text":[["how the drift test works","comment fonctionne le test de drift"]]},{"text":[["Controller not showing up?","La manette n’apparaît pas ?"]]},{"text":[["Follow the USB connection checks","Suivez les vérifications de la connexion USB (en anglais)"]]},{"text":[["What the drift test reads","Ce que mesure le test de drift"]]},{"text":[["How far each stick rests from center when nobody touches it.","À quelle distance du centre s’arrête chaque stick quand personne ne le touche."]]},{"text":[["Fine","Bien"]]},{"text":[["Mild","Léger"]]},{"text":[["Marked","Marqué"]]},{"text":[["Severe","Sévère"]]},{"text":[["Result","Résultat"]]},{"text":[["Rests","Au repos"]]},{"text":[["What to do","Que faire"]]},{"text":[0,["Centered","Centré"]]},{"text":[["below 1.2%","moins de 1.2%"]]},{"text":[["Nothing to fix: the controller can’t report less than 0.6%.","Rien à corriger : la manette ne peut pas indiquer moins de 0.6%."]]},{"text":[0,["Within 1 step","À 1 pas maximum"]]},{"text":[["up to 1.25%","jusqu’à 1.25%"]]},{"text":[["Fine to use as it is.","Vous pouvez jouer comme ça."]]},{"text":[0,["Mild drift","Drift léger"]]},{"text":[["below 3.5%","moins de 3.5%"]]},{"text":[["Quick calibration.","Calibration rapide."]]},{"text":[0,["Marked drift","Drift marqué"]]},{"text":[["below 15%","moins de 15%"]]},{"text":[["Quick calibration. If needed, once more.","Calibration rapide. Si besoin, encore une fois."]]},{"text":[0,["Severe drift","Drift sévère"]]},{"text":[["15% or more","15% ou plus"]]},{"text":[["Guided calibration.","Calibration guidée."]]},{"attributes":[["aria-label","PS5 stick drift FAQ","FAQ sur le drift des sticks PS5"]]},{"text":[["PS5 stick drift FAQ","FAQ sur le drift des sticks PS5"]]},{"text":[["How do I test a DualSense for stick drift?","Comment savoir si une DualSense a du drift ?"]]},{"text":[["Connect it by USB in Chrome or Edge and leave both sticks alone. The page shows how far each one rests from center.","Connectez-la en USB dans Chrome ou Edge et ne touchez pas les sticks. La page montre à quelle distance du centre chacun s’arrête."]]},{"text":[["What causes PS5 stick drift?","D’où vient le drift des sticks PS5 ?"]]},{"text":[["A wrong calibration stored in the controller, or a worn or dirty stick. Calibration can correct a steady offset. It can't repair wear.","Une mauvaise calibration enregistrée dans la manette, ou un stick usé ou sale. La calibration peut corriger un décalage stable. Elle ne peut pas réparer l’usure."]]},{"text":[["Can calibration permanently fix stick drift?","La calibration peut-elle corriger le drift définitivement ?"]]},{"text":[["Sometimes. If the stored calibration was off, the fix can last once you choose Write to memory. If the stick is worn, drift can come back.","Parfois. Si la calibration enregistrée était mauvaise, la correction peut durer une fois que vous choisissez Écrire en mémoire. Si le stick est usé, le drift peut revenir."]]},{"text":[["Is it safe for my controller?","Est-ce sans danger pour ma manette ?"]]},{"text":[["The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. We haven't confirmed yet that turning it off undoes an unsaved change. This is an unofficial tool.","Les tests ne font que lire. La calibration modifie la manette : avec la mémoire verrouillée, rien n’est enregistré tant que vous ne choisissez pas Écrire en mémoire. Nous n’avons pas encore confirmé que l’éteindre annule un changement non enregistré. C’est un outil non officiel."]]},{"text":[["Why do I need a USB cable and Chrome or Edge?","Pourquoi faut-il un câble USB et Chrome ou Edge ?"]]},{"text":[["Calibration is only reliable over USB, and only Chromium browsers such as Chrome and Edge can talk to the controller.","La calibration n’est fiable qu’en USB, et seuls les navigateurs Chromium comme Chrome et Edge peuvent communiquer avec la manette."]]},{"text":[["Does it work with DualSense Edge or DualShock 4?","Est-ce que ça marche avec la DualSense Edge ou la DualShock 4 ?"]]},{"text":[["No. Only the standard PS5 DualSense is supported.","Non. Seule la DualSense standard de la PS5 est prise en charge."]]},{"text":[["Is it really free?","C’est vraiment gratuit ?"]]},{"text":[["Yes: open source, no account, no ads. Sharing anonymous results is on by default, but nothing is sent until you answer the notice on your first visit. You can turn it off there or in the footer.","Oui : open source, sans compte, sans publicité. Le partage anonyme des résultats est activé par défaut, mais rien n’est envoyé tant que vous n’avez pas répondu à l’avis de la première visite. Vous pouvez le désactiver à ce moment-là ou en bas de page."]]},{"attributes":[["aria-label","Guides","Guides (en anglais)"]]},{"text":[["Guides","Guides (en anglais)"]]},{"text":[["PS5 stick drift fix: calibration or repair?","Drift PS5 : calibration ou réparation ?"]]},{"text":[["PS5 controller stick drift test online","Test en ligne du drift de la manette PS5"]]},{"text":[["How much stick drift is normal?","Quel niveau de drift est normal ?"]]},{"text":[["How to calibrate a PS5 controller","Comment calibrer une manette PS5"]]},{"text":[["Drift came back after calibrating","Le drift est revenu après la calibration"]]},{"text":[["Sense Calibrator vs dualshock-tools","Sense Calibrator ou dualshock-tools ?"]]},{"text":[["Built by ","Réalisé par "],0]},{"text":[["Calibration protocol derived from ","Protocole de calibration dérivé de "],0,[" (MIT)."," (MIT)."]]},{"text":[["Unofficial tool · use at your own risk.","Outil non officiel · à utiliser à vos risques."]]},{"text":[["Diagnostic recording","Enregistrement de diagnostic"]]},{"attributes":[["title","Anonymous calibration results and stick readings; no serial number or device ID","Résultats de calibration anonymes et lectures des sticks ; aucun numéro de série ni identifiant de l’appareil"]]},{"text":[["Share anonymous calibration results and stick readings. No serial number or device ID (on by default; ","Partager anonymement les résultats de calibration et les lectures des sticks. Aucun numéro de série ni identifiant de l’appareil (activé par défaut ; "],0,[")",")"]]},{"text":[["what’s sent & why","ce qui est envoyé et pourquoi"]]}]</script>
+</body>
+</html>

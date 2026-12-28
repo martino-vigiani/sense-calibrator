@@ -15,7 +15,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT);
 const { mkdir } = await import('node:fs/promises');
 const { join } = await import('node:path');
 if (shotDir) await mkdir(shotDir, { recursive: true });
-const langs = (process.env.I18N_LANGS ?? 'pseudo,de,es,fr,it').split(',');
+const langs = (process.env.I18N_LANGS ?? 'pseudo,de,es,fr,it,pt').split(',');
 const widths = JSON.parse(process.env.I18N_WIDTHS ?? '[[320,640],[1280,900]]');
 const failures = [];
 function check(condition, expected, obtained = '') {
@@ -86,6 +86,31 @@ function brokenLayout() {
   return out;
 }
 
+// La pagina con il suo indirizzo (/de/) mostra lo stesso testo della home con la
+// lingua scelta dal menu, e da lì si torna all'inglese senza ricaricare.
+async function ownAddress(page, code, name, english) {
+  const text = () => page.evaluate(() => document.body.innerText);
+  await page.selectOption('#language-select', code);
+  await page.waitForFunction(c => document.documentElement.lang === c, code);
+  const chosen = await text();
+  await page.evaluate(() => localStorage.removeItem('sense-language'));
+  await page.goto(new URL(`${code}/`, `${base}/`).href);
+  await page.waitForTimeout(300);
+  check(await text() === chosen, `${name}: /${code}/ reads like the home page in that language`);
+  check(await page.inputValue('#language-select') === code, `${name}: /${code}/ selects its language in the menu`);
+  const title = await page.title();
+  await page.selectOption('#language-select', 'en');
+  await page.waitForFunction(() => document.documentElement.lang === 'en');
+  check(await text() === english, `${name}: /${code}/ goes back to the original English`);
+  check(await page.title() !== title, `${name}: /${code}/ title goes back to English too`);
+  await page.selectOption('#language-select', code);
+  await page.waitForFunction(c => document.documentElement.lang === c, code);
+  await page.click('.footer-languages a[hreflang="en"]');
+  await page.waitForLoadState();
+  await page.waitForTimeout(300);
+  check(await text() === english, `${name}: the English link opens the page in English`);
+}
+
 async function run(browser, lang, [width, height]) {
   const context = await browser.newContext({ viewport: { width, height } });
   await context.route('**/*', async route => {
@@ -118,6 +143,7 @@ async function run(browser, lang, [width, height]) {
     }
   };
   const english = await page.evaluate(() => document.body.innerText);
+  if (lang !== 'pseudo') await ownAddress(page, code, name, english);
   await page.selectOption('#language-select', code);
   try { await page.waitForFunction(c => document.documentElement.lang === c, code); } catch {
     throw new Error(`the language did not change: ${JSON.stringify({ errors, toast: await page.textContent('#toasts') })}`);

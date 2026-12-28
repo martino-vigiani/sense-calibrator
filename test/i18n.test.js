@@ -55,6 +55,7 @@ test('no translation turns an unconfirmed claim into a promise', () => {
     es: { should: /debería/i, unconfirmed: /(no|sin)\b[^.]*confirma/i },
     fr: { should: /devrai/i, unconfirmed: /(pas|non|jamais)\b[^.]*confirm/i },
     it: { should: /dovrebbe/i, unconfirmed: /non\b[^.]*conferma/i },
+    pt: { should: /deveriam?\b/i, unconfirmed: /(não|sem)\b[^.]*confirm/i },
   };
   for (const code of codes) for (const [key, out] of Object.entries(dictionaries[code])) {
     if (/\bshould\b/.test(key)) assert.match(out, doubt[code].should, `${code}: "${key}"`);

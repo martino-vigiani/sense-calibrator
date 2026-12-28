@@ -72,12 +72,19 @@ export function watchLanguage() {
     if (await choose(code)) storageWrite(LANGUAGE_KEY, code);
     else toast('That language could not be loaded. Check the connection and try again.', 5000, { alert: true });
   });
-  // Solo la scelta fatta a mano: le traduzioni non riviste da un madrelingua
-  // non si impongono a chi non le ha chieste.
-  const saved = storageRead(LANGUAGE_KEY);
-  if (saved && saved !== 'en' && LANGUAGES.some(l => l.code === saved)) {
-    select.value = saved;
-    choose(saved);
+  // I collegamenti in fondo alla pagina valgono come il menu: chi torna alla
+  // home da /de/ con «English» non deve ritrovarla in tedesco.
+  for (const link of document.querySelectorAll('.footer-languages a'))
+    link.addEventListener('click', () => storageWrite(LANGUAGE_KEY, link.getAttribute('hreflang')));
+  // Una pagina con il suo indirizzo (/de/) è già in quella lingua. Sulla home
+  // vale solo la scelta fatta a mano: le traduzioni non riviste da un
+  // madrelingua non si impongono a chi non le ha chieste.
+  const known = code => code && code !== 'en' && LANGUAGES.some(l => l.code === code);
+  const page = document.documentElement?.lang;
+  const start = known(page) ? page : storageRead(LANGUAGE_KEY);
+  if (known(start)) {
+    select.value = start;
+    choose(start);
   } else select.value = 'en'; // Firefox e il ritorno indietro ricordano il valore del campo
 }
 

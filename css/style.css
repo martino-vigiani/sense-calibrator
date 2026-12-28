@@ -1218,6 +1218,8 @@ main {
 }
 .footer::before { content: ""; flex: 1 1 100%; height: 0; border-top: 1px solid var(--ink); margin-bottom: 10px; }
 .footer > span { min-width: 0; }
+.footer > .footer-languages { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.footer-languages a[aria-current] { color: var(--ink); text-decoration: none; }
 /* La dichiarazione di telemetria è lunga (nomina ogni categoria): resta in
    una colonna da ~80 caratteri. */
 .footer > .telemetry-label { flex: 1 1 100%; max-width: 78ch; margin: 10px 0 0; font-size: 14px; }
