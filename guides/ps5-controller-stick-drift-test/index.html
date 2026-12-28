@@ -77,39 +77,39 @@
         },
         "inLanguage": "en",
         "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "Can I test PS5 stick drift online without installing anything?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. Sense Calibrator runs in desktop Chrome or Edge through WebHID, with no install or account. Connect a standard DualSense with a USB data cable, choose Connect DualSense and leave both sticks untouched while the automatic test runs."
+            {
+              "@type": "Question",
+              "name": "Can I test PS5 stick drift online without installing anything?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. It runs in desktop Chrome or Edge, with no install and no account."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I run the stick drift test on my phone?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Phone browsers can't reach the controller. You need a computer and a USB data cable."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does the drift test change my controller?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. It only reads the sticks, so there is nothing to save or undo."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What result counts as stick drift?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Below 1.2% offset is Centered and up to 1.25% is Within 1 step. Larger offsets are labeled Mild drift (below 3.5%), Marked drift (below 15%) or Severe drift (15% or more). These are this tool's bands, not a hardware diagnosis."
+              }
             }
-          },
-          {
-            "@type": "Question",
-            "name": "Can I run the stick drift test on my phone?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. Phone browsers do not provide WebHID, so the test needs a computer with desktop Chrome or Edge and a USB data cable. You can read this guide on a phone and open the tool later on a computer."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Does the drift test change my controller?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. The automatic drift test only reads input reports. It sends no calibration or memory-write command, so there is nothing to save or undo."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "What result counts as stick drift?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "The tool reports each stick's resting offset and noise. Below 1.2% offset reads as Centered and up to 1.25% as Within 1 step. Larger offsets are labeled Mild drift (below 3.5%), Marked drift (below 15%) or Severe drift (15% or more), and Moving or Pinned take precedence. These are measurement bands, not a hardware diagnosis: repeat the test before changing anything."
-            }
-          }
-        ]
+          ]
       }
     ]
   }
@@ -139,7 +139,7 @@
   <article class="guide">
     <header class="guide-hero">
       <h1>PS5 controller stick drift test online</h1>
-      <p class="guide-lede">To test PS5 stick drift, connect a standard DualSense by USB in desktop Chrome or Edge, release both sticks and open Sense Calibrator. The automatic test measures resting offset and signal noise without calibrating or writing to memory.</p>
+      <p class="guide-lede">Connect a standard DualSense by USB in desktop Chrome or Edge and leave both sticks alone. The test shows how far each stick rests from center, and changes nothing on the controller.</p>
       <p class="guide-cta"><a class="btn btn-primary" href="../../">Open Sense Calibrator</a> <span class="hint">Desktop Chrome or Edge &middot; USB data cable &middot; standard DualSense</span></p>
     </header>
 
@@ -148,75 +148,53 @@
       <ul>
         <li><a href="#check-on-ps5">Check on a PS5</a></li>
         <li><a href="#requirements">What you need</a></li>
-        <li><a href="#connection-help">Controller not detected</a></li>
         <li><a href="#run-the-test">Run the test</a></li>
+        <li><a href="#connection-help">Controller not detected</a></li>
         <li><a href="#read-the-result">Read the result</a></li>
-        <li><a href="#test-limits">Test limits</a></li>
-        <li><a href="#next-steps">Choose the next step</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul>
     </nav>
 
     <div class="guide-body">
-
       <h2 id="check-on-ps5">How to check for stick drift on a PS5</h2>
-      <p>On the console, let go of both sticks on the home screen or in a game. If the selection, camera or character keeps moving on its own, the controller probably has stick drift. Small drift can go unnoticed, because many games ignore slight stick movement (the deadzone).</p>
-      <p>To measure it, connect the DualSense by USB to a computer, open <a href="../../">Sense Calibrator</a> in Chrome or Edge and leave both sticks untouched. A resting offset below 1.2% is <b>Centered</b>; from 3.5% it is <b>Marked drift</b>, and from 15% <b>Severe drift</b>.</p>
+      <p>Let go of both sticks on the home screen or in a game. If the selection, camera or character keeps moving, the controller probably has stick drift. Small drift can go unnoticed, because many games ignore slight stick movement (the deadzone).</p>
+      <p>To measure it, connect the DualSense by USB to a computer and open <a href="../../">Sense Calibrator</a>. A resting offset below 1.2% is <b>Centered</b>; from 3.5% it is <b>Marked drift</b>, and from 15% <b>Severe drift</b>.</p>
 
       <h2 id="stick-drift">What stick drift is</h2>
-      <p>Stick drift is unwanted input when you have released the stick. In a game, it can appear as a creeping camera or a character moving on its own. A small non-zero reading alone is not proof of a fault: the controller reports positions in discrete steps.</p>
-      <p>Two shapes matter when you test:</p>
+      <p>The controller reports movement when nobody touches the stick. The test tells two kinds apart:</p>
       <ul>
-        <li><b>A stable offset.</b> Samples settle away from center, and a similar value and direction reappear from one test to the next.</li>
-        <li><b>An unstable or noisy signal.</b> The value wanders even while the stick is at rest, so no single resting position explains it.</li>
+        <li><b>A stable offset:</b> the stick rests off-center, at about the same point every time. Calibration may correct it.</li>
+        <li><b>A noisy signal:</b> the value wanders while the stick is at rest. Calibration can't steady it.</li>
       </ul>
-      <p>Offset and noise describe different parts of the signal. Neither figure identifies the physical cause by itself, so the test reports them separately.</p>
 
       <h2 id="requirements">What you need</h2>
       <ul>
-        <li><b>A desktop computer.</b> Windows, macOS, Linux or ChromeOS. Phones are not supported.</li>
-        <li><b>The standard PS5 DualSense.</b> DualSense Edge and DualShock 4 are not supported.</li>
-        <li><b>A USB data cable.</b> Some cables only carry power. If the controller never appears in the browser prompt, try another cable before anything else. On Linux the browser also needs permission to open the controller, usually a udev rule for its hidraw device.</li>
-        <li><b>Desktop Chrome or Edge.</b> The browser talks to the controller through WebHID, which Chromium browsers provide and Safari and Firefox do not.</li>
+        <li><b>A computer</b> with desktop Chrome or Edge. Phones, Safari and Firefox can't reach the controller.</li>
+        <li><b>A standard PS5 DualSense.</b> DualSense Edge and DualShock 4 are not supported.</li>
+        <li><b>A USB data cable.</b> Some cables only charge.</li>
       </ul>
-      <p>The calibration side of the tool rejects Bluetooth, so USB is required for the full workflow. If the controller is paired wirelessly, plug it in with the cable and connect again.</p>
-
-      <h2 id="connection-help">DualSense not detected in the browser?</h2>
-      <p>An empty or cancelled browser prompt means no controller was selected. It does not identify the cause. If your DualSense was missing, try these checks:</p>
-      <ol>
-        <li>Use desktop Chrome or Edge and a standard DualSense. Phones, DualSense Edge and DualShock 4 are outside this tool's supported setup.</li>
-        <li>Try a USB data cable and another USB port. A controller charging does not prove that the cable carries data.</li>
-        <li>Close other tabs or apps using the controller, such as Steam or DS4Windows, then choose <b>Connect DualSense</b> again. If a calibration is already running, finish it or follow its Stop instructions first.</li>
-        <li>If the browser says access was blocked, review the site's device permission before retrying. On Linux, the operating system must also allow the browser to open the controller's hidraw device; see <a href="https://developer.chrome.com/docs/capabilities/hid#dev-tips" target="_blank" rel="noopener">Chrome's WebHID permission guidance</a>.</li>
-      </ol>
-      <p>After a successful connection, the automatic drift test only reads stick positions. It does not start calibration or write to memory. If input readings stop, check the USB connection before interpreting the result as a stick problem.</p>
 
       <h2 id="run-the-test">How to run the PS5 stick drift test</h2>
       <ol>
-        <li>Plug the DualSense into the computer with the USB data cable.</li>
-        <li>Open <a href="../../">Sense Calibrator</a> in Chrome or Edge.</li>
-        <li>Put the controller on a stable surface and release both sticks.</li>
-        <li>Select <b>Connect DualSense</b>.</li>
-        <li>Approve the browser prompt and pick the controller from the list.</li>
-        <li>Keep the page visible and the sticks untouched while the automatic test runs. Read the result for each stick, then choose <b>Run again</b> to confirm it.</li>
+        <li>Plug in the DualSense and put it on a table.</li>
+        <li>Open <a href="../../">Sense Calibrator</a>, select <b>Connect DualSense</b> and pick the controller.</li>
+        <li>Leave both sticks alone while the test runs, about three seconds.</li>
+        <li>Choose <b>Run again</b> to see if the result repeats.</li>
       </ol>
 
-      <h2 id="measurement">How the automatic test measures drift</h2>
-      <p>The test collects about three seconds of input reports, discards initial settling samples and checks the signal spread in short windows. Windows with too much movement are excluded. If too little stable data remains, it retries; repeated instability produces a <b>Moving</b> result rather than a reliable resting offset. Missing or interrupted reports produce a connection warning.</p>
-      <p>From the samples that remain, it reports two numbers per stick:</p>
-      <ul>
-        <li><b>Resting offset:</b> the distance of the median stick position from center, as a percentage of the full range.</li>
-        <li><b>Noise:</b> the distance within which 95% of the measured samples fall around that median.</li>
-      </ul>
-      <p>The test cannot see your hand. A stick held still can produce a stable signal, so you must release it yourself. Movement or noise can have several causes and does not prove wear. The measurement logic is available in the <a href="https://github.com/martino-vigiani/sense-calibrator" target="_blank" rel="noopener">GitHub repository</a>.</p>
+      <h2 id="connection-help">DualSense not detected in the browser?</h2>
+      <ol>
+        <li>Try another USB data cable and another port. A controller that charges can still be on a charge-only cable.</li>
+        <li>Close other tabs and apps that use the controller, such as Steam or DS4Windows. If a calibration is running, finish it or follow its Stop instructions first.</li>
+        <li>If access was blocked, check the site's device permission. On Linux the browser also needs access to the hidraw device: see <a href="https://developer.chrome.com/docs/capabilities/hid#dev-tips" target="_blank" rel="noopener">Chrome's WebHID guidance</a>.</li>
+      </ol>
 
       <h2 id="read-the-result">How to read the result</h2>
-      <p><b>Centered</b> is below 1.2% offset. <b>Within 1 step</b> is the next band, up to 1.25%. <b>Mild drift</b> is below 3.5%, and <b>Marked drift</b> is below 15%; at 15% or more it is <b>Severe drift</b> and the tool recommends Guided. These are the tool's measurement and routing bands, not a hardware diagnosis. <b>Moving</b> and <b>Pinned</b> take precedence over an offset label. <a href="../dualsense-stick-drift-percentage/">How much stick drift is normal</a> shows where these numbers come from.</p>
       <table>
         <thead>
           <tr>
-            <th scope="col">Reading</th>
-            <th scope="col">What the numbers show</th>
+            <th scope="col">Label</th>
+            <th scope="col">What it means</th>
             <th scope="col">Next step</th>
           </tr>
         </thead>
@@ -224,65 +202,57 @@
           <tr>
             <th scope="row">Centered</th>
             <td>Offset below 1.2%.</td>
-            <td>There is no center offset to correct. Check noise separately if a problem remains.</td>
+            <td>Nothing to correct.</td>
           </tr>
           <tr>
-            <th scope="row">Stable offset</th>
-            <td>An offset that repeats closely on a second test, with little variation.</td>
-            <td>Calibration may help. Follow the tool's Quick or Guided recommendation.</td>
+            <th scope="row">Within 1 step</th>
+            <td>Up to 1.25%.</td>
+            <td>Fine to use as it is.</td>
           </tr>
           <tr>
-            <th scope="row">Noisy signal</th>
-            <td>The reported position varies around its median.</td>
-            <td>Repeat on a stable surface. Persistent variation needs further investigation.</td>
+            <th scope="row">Mild or Marked drift</th>
+            <td>Below 3.5%, or below 15%.</td>
+            <td>If it repeats, run Quick calibration.</td>
+          </tr>
+          <tr>
+            <th scope="row">Severe drift</th>
+            <td>15% or more.</td>
+            <td>Guided calibration. Check the stick for a physical problem.</td>
+          </tr>
+          <tr>
+            <th scope="row">Moving</th>
+            <td>The reading never settled.</td>
+            <td>Repeat on a table with both sticks released.</td>
           </tr>
           <tr>
             <th scope="row">Pinned</th>
-            <td>An axis reads at the edge with very little variation.</td>
-            <td>Read the warning before starting Range. A stick that cannot leave the edge may never complete it. After Range, the tool measures the center again: follow its Quick or Guided recommendation if a stick is off-center.</td>
+            <td>An axis is stuck at the edge.</td>
+            <td>Read the warning first: Range calibration may help, but may be impossible to finish.</td>
           </tr>
         </tbody>
       </table>
-      <p>Read both sticks' offset and noise together and repeat the test before changing anything. A noisy reading does not establish that a sensor is worn or dirty; the test does not inspect the mechanism.</p>
-
-      <h2 id="read-only">Why the test is read-only</h2>
-      <p>The automatic drift measurement reads input reports without sending calibration or memory-write commands. It does not create a calibration to save or undo.</p>
-      <p class="guide-note"><b>Read-only by design.</b> Choose calibration separately after reviewing the measurements. Writing its result to controller memory is another explicit action.</p>
-
-      <h2 id="test-limits">What a resting test cannot tell you</h2>
-      <p>A quiet signal at rest does not prove that the stick module is healthy. A resting test cannot reproduce every in-game condition or assess the stick's full travel. If the problem persists with a centered reading, record when it happens and investigate further rather than assuming another center calibration will fix it.</p>
-
-      <h2 id="next-steps">What to do after the result</h2>
-      <ul>
-        <li><b>Centered and quiet:</b> further center calibration is usually unnecessary. If a game still shows unwanted movement, the resting test alone has not explained it.</li>
-        <li><b>A repeatable offset:</b> read how to <a href="../calibrate-dualsense-controller/">calibrate a DualSense controller</a>, then review both sticks' results before saving.</li>
-        <li><b>A noisy or pinned signal:</b> follow the tool's warning and review the limits of calibration before starting a procedure.</li>
-      </ul>
-      <p>The <a href="../ps5-stick-drift-fix/">PS5 stick drift fix guide</a> helps you choose between calibration, a game dead-zone adjustment and further hardware checks. Compare the readings again after any change.</p>
-      <p><a class="btn btn-primary" href="../../">Open Sense Calibrator</a></p>
+      <p>Noise is how much the reading varies at rest. It doesn't prove wear, and a quiet reading doesn't prove the stick is healthy. See also <a href="../dualsense-stick-drift-percentage/">how much drift is normal</a>.</p>
+      <p>Next: <a href="../calibrate-dualsense-controller/">how to calibrate a DualSense</a>, or <a href="../ps5-stick-drift-fix/">calibration or repair?</a></p>
 
       <h2 id="faq">Stick drift test FAQ</h2>
       <h3>Can I test PS5 stick drift online without installing anything?</h3>
-      <p>Yes. Sense Calibrator runs in desktop Chrome or Edge through WebHID, with no install or account. Connect a standard DualSense with a USB data cable, choose Connect DualSense and leave both sticks untouched while the automatic test runs.</p>
+      <p>Yes. It runs in desktop Chrome or Edge, with no install and no account.</p>
       <h3>Can I run the stick drift test on my phone?</h3>
-      <p>No. Phone browsers do not provide WebHID, so the test needs a computer with desktop Chrome or Edge and a USB data cable. You can read this guide on a phone and open the tool later on a computer.</p>
+      <p>No. Phone browsers can't reach the controller. You need a computer and a USB data cable.</p>
       <h3>Does the drift test change my controller?</h3>
-      <p>No. The automatic drift test only reads input reports. It sends no calibration or memory-write command, so there is nothing to save or undo.</p>
+      <p>No. It only reads the sticks, so there is nothing to save or undo.</p>
       <h3>What result counts as stick drift?</h3>
-      <p>The tool reports each stick's resting offset and noise. Below 1.2% offset reads as Centered and up to 1.25% as Within 1 step. Larger offsets are labeled Mild drift (below 3.5%), Marked drift (below 15%) or Severe drift (15% or more), and Moving or Pinned take precedence. These are measurement bands, not a hardware diagnosis: repeat the test before changing anything.</p>
+      <p>Below 1.2% offset is Centered and up to 1.25% is Within 1 step. Larger offsets are labeled Mild drift (below 3.5%), Marked drift (below 15%) or Severe drift (15% or more). These are this tool's bands, not a hardware diagnosis.</p>
+
+      <p><a class="btn btn-primary" href="../../">Run the drift test</a></p>
 
       <aside class="guide-next">
         <b>Next step</b>
         <a href="../calibrate-dualsense-controller/">DualSense calibration online</a>
-        <span>Choose a procedure and understand what Write to memory changes.</span>
         <a href="../ps5-stick-drift-fix/">PS5 stick drift fix: calibration or repair?</a>
-        <span>When calibration helps and when to consider service.</span>
         <a href="../sense-calibrator-vs-dualshock-tools/">Sense Calibrator vs dualshock-tools</a>
-        <span>Another browser tool, with wider controller support.</span>
         <a href="../dualsense-stick-drift-percentage/">DualSense stick drift percentage: how much is normal?</a>
-        <span>What each reading means and why a resting stick does not read 0%.</span>
         <a href="../stick-drift-after-calibration/">Stick drift came back after calibrating</a>
-        <span>Saving, release points and other things to check.</span>
       </aside>
 
     </div>

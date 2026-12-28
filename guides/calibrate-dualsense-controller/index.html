@@ -77,39 +77,39 @@
         },
         "inLanguage": "en",
         "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "Can I calibrate a DualSense online without installing software?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. Sense Calibrator is a free, open-source page that runs in desktop Chrome or Edge and talks to the controller through WebHID. Connect a standard DualSense with a USB data cable; no install, account or PS5 console is needed."
+            {
+              "@type": "Question",
+              "name": "Can I calibrate a DualSense online without installing software?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes, in desktop Chrome or Edge with a USB data cable. It is free and open source, with no install, no account and no PS5 needed."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Is there a DualSense calibration tool with a graphical interface?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Sense Calibrator shows both sticks on live dials and works with buttons, not commands. dualshock-tools is another one, with wider controller support: see the comparison."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Is the calibration saved on the controller?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Only when you choose Write to memory. If the tool can't confirm that the memory is locked, a change may not be temporary."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can calibration fix stick drift permanently?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "It can correct a stable offset, and Write to memory keeps the correction. A worn stick can drift again."
+              }
             }
-          },
-          {
-            "@type": "Question",
-            "name": "Is there a DualSense calibration tool with a graphical interface?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. Sense Calibrator shows both sticks on live dials, measures them, and walks you through Quick, Guided or Range calibration with buttons rather than commands. dualshock-tools is another browser tool with wider controller support; the comparison guide explains the differences."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Is the calibration saved on the controller?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Only when you choose Write to memory. With controller memory confirmed locked, a calibration is applied to working memory first so you can test it. If the tool cannot confirm the memory state, changes may not be temporary. Whether an unsaved calibration is discarded at power-off has not yet been confirmed on hardware."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Can calibration fix stick drift permanently?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Calibration can correct a stable resting offset, and Write to memory keeps that correction. It does not clean or repair a worn stick, so it cannot guarantee a permanent fix. Repeat the drift test after calibrating and before saving."
-            }
-          }
-        ]
+          ]
       }
     ]
   }
@@ -139,93 +139,68 @@
   <article class="guide">
     <header class="guide-hero">
       <h1>DualSense calibration online: how to calibrate the sticks</h1>
-      <p class="guide-lede">To calibrate a standard PS5 DualSense, connect it by USB in desktop Chrome or Edge, test the resting signal, then choose Quick or Guided in Sense Calibrator. Calibration may reduce a repeatable offset; it does not repair physical damage.</p>
+      <p class="guide-lede">Connect a standard PS5 DualSense by USB in desktop Chrome or Edge, run the drift test, then choose Quick or Guided. Calibration can correct a steady offset. It can't repair a worn stick.</p>
       <p class="guide-cta"><a class="btn btn-primary" href="../../">Open Sense Calibrator</a> <span class="hint">Desktop Chrome or Edge &middot; USB data cable &middot; standard DualSense</span></p>
     </header>
 
     <nav class="guide-toc" aria-label="On this page">
       <b>On this page</b>
       <ul>
-        <li><a href="#when-to-calibrate">When calibration can help</a></li>
+        <li><a href="#when-to-calibrate">When to calibrate</a></li>
         <li><a href="#choose-calibration">Quick, Guided or Range</a></li>
-        <li><a href="#write-to-memory">Saving and power-off</a></li>
-        <li><a href="#review-the-result">Review the result</a></li>
-        <li><a href="#compatibility">Compatibility</a></li>
+        <li><a href="#write-to-memory">Saving</a></li>
+        <li><a href="#compatibility">What you need</a></li>
         <li><a href="#faq">FAQ</a></li>
       </ul>
     </nav>
 
     <div class="guide-body">
+      <h2 id="when-to-calibrate">When to calibrate</h2>
+      <p>Run the <a href="../ps5-controller-stick-drift-test/">drift test</a> twice with both sticks released. Calibrate if a stick rests off-center at about the same point each time.</p>
+      <p>Don't calibrate sticks that already read <b>Centered</b>: another pass can make them worse. If the reading is noisy or stuck at the edge, see <a href="../ps5-stick-drift-fix/">calibration or repair?</a></p>
+      <p>You don't need a PS5. Sony's <a href="https://www.playstation.com/en-us/support/hardware/troubleshoot-dualsense/" target="_blank" rel="noopener">DualSense troubleshooting page</a> lists a reset and the route to repairs, not a stick calibration.</p>
 
-      <h2 id="when-to-calibrate">When calibration can help</h2>
-      <p>A repeatable resting offset is a reason to evaluate center calibration. Start with the read-only <a href="../ps5-controller-stick-drift-test/">PS5 controller stick drift test</a>: release both sticks, compare their offset and noise, and repeat the measurement. Calibration can change the reported center, but improvement must be measured afterward.</p>
-      <p>You do not need a PS5 for this. Sony's <a href="https://www.playstation.com/en-us/support/hardware/troubleshoot-dualsense/" target="_blank" rel="noopener">DualSense troubleshooting page</a> lists a reset and the route to repairs, not a stick calibration step.</p>
-      <p>If both sticks are already centered, another center pass may make the reading worse. If the signal is noisy or pinned at the edge, review the tool's warning first. The <a href="../ps5-stick-drift-fix/">PS5 stick drift fix guide</a> explains how calibration fits alongside game settings and further hardware checks.</p>
-
-      <h2 id="offset-and-noise">Offset and noise are different measurements</h2>
-      <p>Offset is the distance from center; noise describes variation around the resting position. A steady signal can still be off-center, and a centered median can still have noise. Neither stability nor noise proves whether a sensor is worn or dirty.</p>
-      <p>Calibration does not physically clean or repair a stick. It may change its reported offset, but a lower offset is not proof that the underlying problem is resolved. Repeat the test and check the behavior that brought you here.</p>
-
-      <h2 id="choose-calibration">Quick calibration versus Guided calibration</h2>
-      <p>Sense Calibrator offers two center procedures and a separate Range procedure. Follow the recommendation shown for your measured result.</p>
+      <h2 id="choose-calibration">Quick, Guided or Range</h2>
       <h3 id="quick-calibration">Quick calibration</h3>
-      <p>Quick is automatic: leave both sticks released while the tool collects samples, applies a center calibration and measures the result. It may use more than one pass within its safety limits; it does not guarantee convergence or a better result.</p>
-      <p>Before starting a pass, both sticks must give fresh, stable readings within 15% of center for a 300 ms hold. If the initial check fails, calibration has not started. Release the sticks and retry, or follow the Guided recommendation if a released stick rests too far from center. A later interruption can leave a session open, so follow any instruction to turn the controller off.</p>
+      <p>For a stick that rests within 15% of center. Leave both sticks alone: the tool does the rest and measures the result.</p>
       <h3 id="guided-calibration">Guided calibration</h3>
-      <p>Guided asks you to move both sticks to four prescribed corners, one step at a time. <b>Release both sticks after each movement, then press Continue.</b> The calibration sample is taken after release, not at the corner.</p>
-      <p>The tool checks that both sticks reached the requested corner and then settled near a resting reference captured after the calibration session opened. A timed-out wait sends no sample. Guided is for a resting offset too large for Quick to start (15% or more). Closer to center Quick usually does better, because Guided takes its samples where the stick stops after each release, and that point can vary by a few steps.</p>
-      <p>Keep the page open and the controller connected once you start. If a step fails, <b>Stop and turn off controller</b> appears: after one failed wait at the same step, or after the same corner cannot be reached twice. It ends the incomplete session without committing it. The controller must be turned off before another calibration. If readings stop or a rest check fails, no calibration sample is sent; follow the tool's recovery instructions. Disconnecting or reloading the page is not a substitute for a required power-off.</p>
+      <p>For a stick that rests 15% or more off-center. Push both sticks to four corners, one at a time. <b>Release both sticks after each corner, then press Continue.</b></p>
+      <p>Keep the page open and the controller connected. If a step keeps failing, choose <b>Stop and turn off controller</b>: nothing from that run is applied, but the controller must be turned off before you calibrate again. Unplugging it or reloading the page is not enough.</p>
       <h3 id="range-calibration">Range calibration</h3>
-      <p>Range is separate from center calibration. Rotate both sticks around the full edge and change direction as instructed; the tool tracks coverage before enabling Done. Its intro sends no calibration command and explains the consequences before Start.</p>
-      <p>After Start, the session must be finished or the controller turned off. A pinned stick may never complete the required travel. An incomplete range cannot be written to memory, and a range procedure is not a guaranteed repair for a faulty or replaced module.</p>
-      <p>Range can leave the resting center off. Whether it moves the center has not been confirmed on physical hardware, but in shared results the center was off after most Range calibrations. After a complete range the tool runs the drift test again before you save: if a stick now rests off-center it recommends Quick calibration and asks for a second confirmation before writing the result as it is. From 15% off-center it recommends Guided, and Write stays off.</p>
+      <p>Only for a stick that doesn't reach full travel or reads at the edge. It doesn't fix drift. Rotate both sticks around the full edge, then back the other way.</p>
+      <p>Once started, you either finish it or turn the controller off. In shared results the center was off after most Range calibrations (not confirmed on hardware), so the tool runs the drift test again before you save.</p>
 
-      <h2 id="release-the-sticks">Release the sticks for resting measurements</h2>
-      <p>Put the controller on a stable surface and release both sticks whenever the tool asks for a resting reading. Its checks can detect movement and reject unsuitable samples, but a stick held still can also look stable. A green movement meter does not prove that your hands are off.</p>
+      <h2 id="write-to-memory">Saving with Write to memory</h2>
+      <p>Compare before and after for <b>both</b> sticks, then choose <b>Write to memory</b>. The calibration then stays in the controller, on PS5, PC and anywhere else.</p>
+      <p class="guide-note"><b>There is no undo.</b> The page can't restore an earlier calibration, and writing replaces the saved one. We haven't confirmed that turning the controller off or unplugging it removes an unsaved calibration.</p>
+      <p>Write is off when the result looks unsafe, for example at 15% or more from center. If the drift returns after saving, see <a href="../stick-drift-after-calibration/">what to check</a>.</p>
 
-      <h2 id="write-to-memory">Applied calibration and Write to memory</h2>
-      <p>With controller memory confirmed locked, calibration is applied to working memory so you can test it before saving. <b>Write to memory</b> is a separate action that saves the active calibration to non-volatile memory. If the tool cannot verify the memory state, changes may not be temporary: review its warning before starting a procedure. To keep a result, write it before you unplug the cable or turn the controller off.</p>
-      <p>Whether an unsaved calibration is discarded when the controller powers off has not yet been confirmed on physical hardware, and neither has what happens after a USB unplug alone. Treat neither as a rollback method. The tool cannot restore a previous calibration pass.</p>
-      <p class="guide-note"><b>Before saving.</b> Do not write a result you want to undo. Writing to memory replaces the saved calibration; this tool does not offer a backup or restore of those saved values. If the tool requires a power-off to clear an open session, follow that instruction before continuing.</p>
-
-      <h2 id="review-the-result">Compare both sticks before saving</h2>
-      <p>The result panel keeps each stick's before and after offset on the page. Review both, then repeat the read-only drift test and check noise. A lower worst-stick figure alone can hide a regression on the other stick. If a saved result does not last, see <a href="../stick-drift-after-calibration/">what to check when drift comes back</a>.</p>
-      <p>Write is disabled for unsafe or incomplete states, including a residual of 15% or more, a pinned axis, an open session requiring power-off and an incomplete range. Other concerning results can require a warning and second confirmation. These controls do not establish a physical repair: keep testing the behavior that matters to you before deciding to save.</p>
-
-      <h2 id="calibration-limits">What calibration cannot do</h2>
-      <p>Calibration is not a guaranteed PS5 stick drift fix. It does not inspect or repair the mechanism, and it cannot guarantee a lasting result after cleaning, repair or a module replacement. If unwanted input persists, use the <a href="../ps5-stick-drift-fix/">PS5 stick drift fix guide</a> to review the next checks.</p>
-      <p>Sense Calibrator is an unofficial project and is not affiliated with Sony. Its source is available in the <a href="https://github.com/martino-vigiani/sense-calibrator" target="_blank" rel="noopener">GitHub repository</a>, and the protocol is described in the <a href="https://subralabs.com/lab/sense-calibrator.html" target="_blank" rel="noopener">SubraLabs technical write-up</a>.</p>
-
-      <h2 id="compatibility">Compatibility</h2>
-      <p>Only the standard PS5 DualSense, USB vendor/product IDs 054C:0CE6, is supported. DualSense Edge and DualShock 4 are not supported. Calibration needs desktop Chrome or Edge and a USB data cable; the tool rejects Bluetooth for calibration.</p>
-      <p class="guide-note"><b>Before you start.</b> Use a USB data cable rather than a charge-only cable, and open the tool on a desktop in Chrome or Edge. Safari and Firefox do not provide WebHID, so calibration cannot run there.</p>
+      <h2 id="compatibility">What you need</h2>
+      <ul>
+        <li><b>A standard PS5 DualSense.</b> DualSense Edge and DualShock 4 are not supported.</li>
+        <li><b>Desktop Chrome or Edge.</b> Safari and Firefox can't reach the controller.</li>
+        <li><b>A USB data cable.</b> The tool rejects Bluetooth for calibration.</li>
+      </ul>
 
       <h2 id="faq">DualSense calibration FAQ</h2>
       <h3>Can I calibrate a DualSense online without installing software?</h3>
-      <p>Yes. Sense Calibrator is a free, open-source page that runs in desktop Chrome or Edge and talks to the controller through WebHID. Connect a standard DualSense with a USB data cable; no install, account or PS5 console is needed.</p>
+      <p>Yes, in desktop Chrome or Edge with a USB data cable. It is free and open source, with no install, no account and no PS5 needed.</p>
       <h3>Is there a DualSense calibration tool with a graphical interface?</h3>
-      <p>Yes. Sense Calibrator shows both sticks on live dials, measures them, and walks you through Quick, Guided or Range calibration with buttons rather than commands. dualshock-tools is another browser tool with wider controller support; the <a href="../sense-calibrator-vs-dualshock-tools/">comparison guide</a> explains the differences.</p>
+      <p>Yes. Sense Calibrator shows both sticks on live dials and works with buttons, not commands. dualshock-tools is another one, with wider controller support: see <a href="../sense-calibrator-vs-dualshock-tools/">the comparison</a>.</p>
       <h3>Is the calibration saved on the controller?</h3>
-      <p>Only when you choose Write to memory. With controller memory confirmed locked, a calibration is applied to working memory first so you can test it. If the tool cannot confirm the memory state, changes may not be temporary. Whether an unsaved calibration is discarded at power-off has not yet been confirmed on hardware.</p>
+      <p>Only when you choose Write to memory. If the tool can't confirm that the memory is locked, a change may not be temporary.</p>
       <h3>Can calibration fix stick drift permanently?</h3>
-      <p>Calibration can correct a stable resting offset, and Write to memory keeps that correction. It does not clean or repair a worn stick, so it cannot guarantee a permanent fix. Repeat the drift test after calibrating and before saving.</p>
+      <p>It can correct a stable offset, and Write to memory keeps the correction. A worn stick can drift again.</p>
 
-      <h2 id="start-with-a-test">Start with a read-only test</h2>
-      <p>Connect your DualSense over USB, release both sticks and measure the resting signal before deciding to calibrate. The test itself sends no calibration or memory-write command.</p>
-      <p><a class="btn btn-primary" href="../../">Open Sense Calibrator</a></p>
+      <p><a class="btn btn-primary" href="../../">Run the drift test</a></p>
 
       <aside class="guide-next">
         <b>Start here</b>
         <a href="../ps5-controller-stick-drift-test/">PS5 controller stick drift test online</a>
-        <span>Measure resting offset and noise before changing calibration.</span>
         <a href="../ps5-stick-drift-fix/">PS5 stick drift fix: calibration or repair?</a>
-        <span>When calibration helps and when to consider service.</span>
         <a href="../sense-calibrator-vs-dualshock-tools/">Sense Calibrator vs dualshock-tools</a>
-        <span>Another browser tool, with wider controller support.</span>
         <a href="../dualsense-stick-drift-percentage/">DualSense stick drift percentage: how much is normal?</a>
-        <span>What each reading means and why a resting stick does not read 0%.</span>
         <a href="../stick-drift-after-calibration/">Stick drift came back after calibrating</a>
-        <span>Saving, release points and other things to check.</span>
       </aside>
 
     </div>

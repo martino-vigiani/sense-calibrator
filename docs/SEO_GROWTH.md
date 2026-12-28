@@ -124,6 +124,10 @@ A custom domain would also give the site its own host, but it changes every URL.
 - Add `modulepreload` links for the imported modules once the module layout stops changing.
 - Judge the new pages and title only after Search Console shows 28 complete days following the crawl.
 
+## 2026-12-28: shorter guides
+
+The six guides were cut to about half their length. Titles, descriptions, H1s, URLs and links between guides did not change. If a guide loses impressions over the 28 days after Google recrawls it, compare its text with the version before this date first.
+
 ## Search queries to watch
 
 | Query group | What the visitor wants |
