@@ -6,6 +6,9 @@ Notable changes to Sense Calibrator. Dates are ISO 8601.
 
 App build unchanged (20261219): no change to calibration, HID commands or shared data.
 
+- **An address for each language.** `/de/`, `/es/`, `/fr/`, `/it/` and `/pt/` open the tool already translated, so people searching in their language can find it. The footer links to all of them. Nobody is redirected.
+- **Brazilian Portuguese.**
+- **Clearer calibration guide.** "How to calibrate a PS5 controller" now starts with six steps.
 - **The page in German, Spanish, French and Italian.** Pick the language in the header; English stays the default and the choice is remembered in the browser. It can change with a controller connected. The dictionaries are part of the site: no text goes to a translation service. Guides and the HID log stay in English. See `docs/translations.md`.
 - **Shorter texts.** The home page, the FAQ, the result messages and the calibration dialogs say the same things in far fewer words. Guide cards show only their titles. Warnings that protect the controller stay, and what is not confirmed on hardware still says so. The consent notice is unchanged; the sharing label in the footer is shorter and links to the full list.
 - **Shorter guides.** The six guides are about half as long. Titles, addresses and FAQ topics people search for stay the same.

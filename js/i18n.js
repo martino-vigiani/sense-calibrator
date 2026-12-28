@@ -22,6 +22,7 @@ export const LANGUAGES = Object.freeze([
   { code: 'es', name: 'Español' },
   { code: 'fr', name: 'Français' },
   { code: 'it', name: 'Italiano' },
+  { code: 'pt', name: 'Português' },
 ]);
 
 const CACHE_MAX = 2000; // i testi con le percentuali cambiano di continuo

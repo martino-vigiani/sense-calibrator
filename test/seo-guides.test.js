@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { LANGUAGES } from '../js/i18n.js';
 
 const rootUrl = new URL('..', import.meta.url);
 const rootPath = fileURLToPath(rootUrl);
@@ -25,11 +26,11 @@ const GUIDES = [
   {
     path: 'guides/calibrate-dualsense-controller/index.html',
     url: 'https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/',
-    title: 'PS5 Controller Calibration Online for DualSense | Sense Calibrator',
+    title: 'How to Calibrate a PS5 Controller: DualSense Sticks, on PC',
     description:
-      'Calibrate a standard PS5 DualSense online in desktop Chrome or Edge over USB. When calibration can correct stick drift, Quick vs Guided, and how saving works.',
-    h1: 'DualSense calibration online: how to calibrate the sticks',
-    card: 'DualSense calibration online',
+      'How to calibrate a PS5 controller (standard DualSense) on a computer: connect it by USB, measure the drift in Chrome or Edge, calibrate, compare, then save.',
+    h1: 'How to calibrate a PS5 controller',
+    card: 'How to calibrate a PS5 controller',
     faq: true,
   },
   {
@@ -61,7 +62,7 @@ const GUIDES = [
     description:
       'Why a resting DualSense stick does not read 0%, what each drift percentage means in the test, and which readings are worth calibrating.',
     h1: 'DualSense stick drift percentage: how much is normal?',
-    card: 'DualSense stick drift percentage',
+    card: 'How much stick drift is normal?',
     faq: true,
   },
   {
@@ -171,7 +172,7 @@ test('the homepage title and core positioning stay as decided', async () => {
     'https://martino-vigiani.github.io/sense-calibrator/',
   );
   // 19/12/2026: titolo descrittivo su una riga al posto dello slogan su due.
-  assert.match(html, /<h1>Test and recalibrate PS5 stick drift<\/h1>/);
+  assert.match(html, /<h1>PS5 controller calibration and stick drift test<\/h1>/);
   for (const tag of ['og:title', 'twitter:title']) {
     const attr = tag.startsWith('og:') ? 'property' : 'name';
     assert.match(html, new RegExp(`<meta ${attr}="${tag}" content="${HOMEPAGE_TITLE}">`), tag);
@@ -180,7 +181,7 @@ test('the homepage title and core positioning stay as decided', async () => {
   assert.match(html, /<script type="module" src="js\/app\.js"><\/script>/);
   // 19/12: la descrizione porta la cifra pubblicata (FIX_RATE), per i clic da Google.
   const { FIX_RATE } = await import('../js/ui/outcome.js');
-  const description = `Free PS5 stick drift test and DualSense calibration in Chrome or Edge over USB. ${Math.round(FIX_RATE.centered * 100)}% of shared Quick calibrations end fully centered. Open source, no install.`;
+  const description = `Free PS5 stick drift test and DualSense calibration in Chrome or Edge over USB. ${Math.round(FIX_RATE.centered * 100)}% of shared Quick calibrations end fully centered. Open source on GitHub.`;
   assert.ok(description.length <= 160, `description ${description.length} chars`);
   for (const [attr, name] of [['name', 'description'], ['property', 'og:description'], ['name', 'twitter:description']])
     assert.ok(html.includes(`<meta ${attr}="${name}" content="${description}">`), name);
@@ -372,10 +373,10 @@ test('the 404 page is noindex, styled, links home and to every guide, and stays 
 // Le pagine senza scheda in home devono comunque essere raggiungibili da link
 // statici (test sopra: ogni guida linka tutte le altre) e la sitemap non deve
 // elencare URL senza file.
-test('the sitemap lists exactly the homepage and the guides', async () => {
+test('the sitemap lists exactly the homepage in each language and the guides', async () => {
   const sitemap = await readFile(new URL('sitemap.xml', rootUrl), 'utf8');
   const locs = matchAll(sitemap, /<loc>([^<]+)<\/loc>/g).sort();
-  const expected = ['https://martino-vigiani.github.io/sense-calibrator/', ...GUIDES.map((g) => g.url)].sort();
+  const expected = [...LANGUAGES.map((l) => `https://martino-vigiani.github.io/sense-calibrator/${l.code === 'en' ? '' : `${l.code}/`}`), ...GUIDES.map((g) => g.url)].sort();
   assert.deepEqual(locs, expected);
 });
 

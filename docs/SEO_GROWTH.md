@@ -1,6 +1,6 @@
 # SEO and GitHub growth
 
-Updated: 2026-12-22
+Updated: 2026-12-28
 Site: https://martino-vigiani.github.io/sense-calibrator/
 Repository: https://github.com/martino-vigiani/sense-calibrator
 
@@ -110,9 +110,9 @@ The homepage cards for the two new guides belong to the homepage body and are no
 
 ### Off-site actions, in order
 
-1. After publishing, submit the sitemap again in Search Console, then inspect and request indexing for the homepage and the six guides.
+1. After publishing, submit the sitemap again in Search Console, then inspect and request indexing once for the homepage, the five language pages and the six guides (there is a daily limit).
 2. Create the `martino-vigiani.github.io` repository with a small root page that links to the tool. Google sets [favicons](https://developers.google.com/search/docs/appearance/favicon-in-search) and [site names](https://developers.google.com/search/docs/appearance/site-names) per host, not per subfolder, and `robots.txt` only works at the root. Give that page a square PNG favicon of at least 48 px.
-3. Link the guides from pages you already control: the SubraLabs write-up, your profile README and the repository README, with descriptive link text.
+3. Link the guides from pages you already control: [subralabs.com/developers.html](https://subralabs.com/developers.html) (the old write-up was removed on 2026-12-28), your profile README and the repository README, with descriptive link text.
 4. Publish one real before and after case with board, firmware and one limitation, then share it where the rules allow, saying you made the tool (see "How to grow it").
 5. Add the property to Bing Webmaster Tools. It can import from Search Console, and Bing already appears among the referrers.
 6. Regenerate the social card once the homepage redesign is final. The current one shows an older headline.
@@ -126,12 +126,50 @@ A custom domain would also give the site its own host, but it changes every URL.
 
 ## 2026-12-28: shorter guides
 
-The six guides were cut to about half their length. Titles, descriptions, H1s, URLs and links between guides did not change. If a guide loses impressions over the 28 days after Google recrawls it, compare its text with the version before this date first.
+The six guides were cut to about half their length. Titles, descriptions, H1s, URLs and links between guides did not change, except for the calibration guide (below). If a guide loses impressions over the 28 days after Google recrawls it, compare its text with the version before this date first.
+
+## Search Console on 2026-12-28
+
+Period 2026-11-28 to 2026-12-26, compared with the 28 days before.
+
+| Signal | Now | Before |
+|---|---:|---:|
+| Clicks | about 389 | about 400 |
+| Impressions | about 12,100 | about 8,700 |
+
+| Page | Clicks | Impressions | Position |
+|---|---:|---:|---:|
+| Homepage | 313 | 4,290 | 10.5 |
+| `sense-calibrator-vs-dualshock-tools/` | 67 | 7,600 | 8.8 |
+| `ps5-controller-stick-drift-test/` | 12 | 937 | 20.5 |
+
+- `sense calibrator` alone brings 165 clicks from 273 impressions. Clicks have been flat at about 100 a week since mid November.
+- Most new impressions are people typing the address of dualshock-tools. They want that site: a low CTR there is normal and not worth chasing.
+- Generic queries (`ps5 controller calibration`, `stick drift test`) sit between positions 32 and 80, so they bring nothing yet.
+- Queries in other languages had 1 to 3 impressions each and no clicks, because the translated page had no address of its own.
+- `calibrate-dualsense-controller/` and `ps5-stick-drift-fix/` are "Crawled, currently not indexed" (last crawl 18 October). The two guides of 22 December are not known to Google yet. The sitemap has been pending since 18 October.
+
+### Changed on 2026-12-28
+
+- **One page per language**: `/de/`, `/es/`, `/fr/`, `/it/`, `/pt/`, each with the whole tool. See [translations.md](translations.md). In several of these countries a translated tool page ranks first for the local query, and searches are many (monthly estimates: Germany 2,900 for `ps5 controller kalibrieren`, Brazil 1,900 for `calibrar controle ps5`, France 720, Spain 590). Portuguese is new.
+- The homepage H1 is "PS5 controller calibration and stick drift test". The page never said "PS5 controller calibration" in its visible text. The title stays, because the brand query brings most clicks. The description says "Open source on GitHub", which about 1,300 impressions a month ask for.
+- The calibration guide is now "How to calibrate a PS5 controller", starts with six steps and links to the tool with descriptive text. The homepage cards say what people ask.
+
+### What to expect
+
+No source gives a growth rate for a site like this. Flat is the base case. The language pages are the only change with room for a real gain, and it takes months.
+
+Judge 28 full days after Google recrawls a page, against the numbers above. With 389 clicks, a change under 20% is noise; week against week, under 40%. For the language pages look at impressions and position of the local queries first, clicks later. A Google core update is announced for January 2027: wait a week after it ends, and leave the homepage and the comparison guide alone meanwhile.
+
+### Decided against
+
+Pages generated for every query, an `llms.txt`, FAQ or HowTo markup added for snippets, the Indexing API, bought or exchanged links, listing sites, automatic posts on Reddit or X, and a custom domain for now (locks and choices are stored per address, so everyone would lose them). None had evidence of a gain here, and some break Google's rules.
 
 ## Search queries to watch
 
 | Query group | What the visitor wants |
 |---|---|
+| `ps5 controller kalibrieren`, `calibrar controle ps5`, `calibrer manette ps5`, `calibrar mando ps5`, `test controller ps5` | The tool, in their language |
 | `ps5 stick drift test`, `dualsense drift test online` | Check whether a stick moves at rest |
 | `dualsense calibration online`, `ps5 controller calibration browser` | Recalibrate a standard DualSense |
 | `can calibration fix dualsense drift`, `calibration vs repair` | Decide between calibration and repair |

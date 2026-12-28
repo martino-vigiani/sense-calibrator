@@ -4,24 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <title>PS5 Controller Calibration Online for DualSense | Sense Calibrator</title>
-  <meta name="description" content="Calibrate a standard PS5 DualSense online in desktop Chrome or Edge over USB. When calibration can correct stick drift, Quick vs Guided, and how saving works.">
+  <title>How to Calibrate a PS5 Controller: DualSense Sticks, on PC</title>
+  <meta name="description" content="How to calibrate a PS5 controller (standard DualSense) on a computer: connect it by USB, measure the drift in Chrome or Edge, calibrate, compare, then save.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Sense Calibrator">
   <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/">
-  <meta property="og:title" content="PS5 Controller Calibration Online for DualSense | Sense Calibrator">
-  <meta property="og:description" content="Calibrate a standard PS5 DualSense online in desktop Chrome or Edge over USB. When calibration can correct stick drift, Quick vs Guided, and how saving works.">
+  <meta property="og:title" content="How to Calibrate a PS5 Controller: DualSense Sticks, on PC">
+  <meta property="og:description" content="How to calibrate a PS5 controller (standard DualSense) on a computer: connect it by USB, measure the drift in Chrome or Edge, calibrate, compare, then save.">
   <meta property="og:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Sense Calibrator browser utility for DualSense stick drift testing and calibration">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="PS5 Controller Calibration Online for DualSense | Sense Calibrator">
-  <meta name="twitter:description" content="Calibrate a standard PS5 DualSense online in desktop Chrome or Edge over USB. When calibration can correct stick drift, Quick vs Guided, and how saving works.">
+  <meta name="twitter:title" content="How to Calibrate a PS5 Controller: DualSense Sticks, on PC">
+  <meta name="twitter:description" content="How to calibrate a PS5 controller (standard DualSense) on a computer: connect it by USB, measure the drift in Chrome or Edge, calibrate, compare, then save.">
   <meta name="twitter:image" content="https://martino-vigiani.github.io/sense-calibrator/paper/assets/social-card-v2.png">
   <meta name="twitter:image:alt" content="Sense Calibrator browser utility for DualSense stick drift testing and calibration">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='black' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='5' fill='black'/%3E%3C/svg%3E">
@@ -41,8 +41,8 @@
         "@type": "WebPage",
         "@id": "https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/#page",
         "url": "https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/",
-        "name": "PS5 Controller Calibration Online for DualSense | Sense Calibrator",
-        "description": "Calibrate a standard PS5 DualSense online in desktop Chrome or Edge over USB. When calibration can correct stick drift, Quick vs Guided, and how saving works.",
+        "name": "How to Calibrate a PS5 Controller: DualSense Sticks, on PC",
+        "description": "How to calibrate a PS5 controller (standard DualSense) on a computer: connect it by USB, measure the drift in Chrome or Edge, calibrate, compare, then save.",
         "inLanguage": "en",
         "isPartOf": {
           "@id": "https://martino-vigiani.github.io/sense-calibrator/#website"
@@ -64,7 +64,7 @@
           {
             "@type": "ListItem",
             "position": 2,
-            "name": "DualSense calibration online",
+            "name": "How to calibrate a PS5 controller",
             "item": "https://martino-vigiani.github.io/sense-calibrator/guides/calibrate-dualsense-controller/"
           }
         ]
@@ -132,20 +132,21 @@
   <nav class="guide-breadcrumb" aria-label="Breadcrumb">
     <ol>
       <li><a href="../../">Sense Calibrator</a></li>
-      <li aria-current="page">DualSense calibration online</li>
+      <li aria-current="page">How to calibrate a PS5 controller</li>
     </ol>
   </nav>
 
   <article class="guide">
     <header class="guide-hero">
-      <h1>DualSense calibration online: how to calibrate the sticks</h1>
-      <p class="guide-lede">Connect a standard PS5 DualSense by USB in desktop Chrome or Edge, run the drift test, then choose Quick or Guided. Calibration can correct a steady offset. It can't repair a worn stick.</p>
+      <h1>How to calibrate a PS5 controller</h1>
+      <p class="guide-lede">Connect a standard DualSense to a computer by USB and open the <a href="../../">PS5 controller calibration tool</a> in Chrome or Edge. Calibration can correct a steady offset. It can't repair a worn stick.</p>
       <p class="guide-cta"><a class="btn btn-primary" href="../../">Open Sense Calibrator</a> <span class="hint">Desktop Chrome or Edge &middot; USB data cable &middot; standard DualSense</span></p>
     </header>
 
     <nav class="guide-toc" aria-label="On this page">
       <b>On this page</b>
       <ul>
+        <li><a href="#steps">Step by step</a></li>
         <li><a href="#when-to-calibrate">When to calibrate</a></li>
         <li><a href="#choose-calibration">Quick, Guided or Range</a></li>
         <li><a href="#write-to-memory">Saving</a></li>
@@ -155,10 +156,22 @@
     </nav>
 
     <div class="guide-body">
+      <h2 id="steps">Calibrate a DualSense step by step</h2>
+      <ol>
+        <li>Plug the controller into a computer with a USB data cable and put it on a table.</li>
+        <li>Open <a href="../../">Sense Calibrator</a> in desktop Chrome or Edge, select <b>Connect DualSense</b> and pick the controller.</li>
+        <li>Leave both sticks alone. The drift test runs by itself. Run it again to see if the result repeats.</li>
+        <li>If a stick rests off-center, choose <b>Quick calibration</b> and don't touch the sticks until it finishes. From 15%, choose <b>Guided calibration</b>.</li>
+        <li>Compare before and after for both sticks.</li>
+        <li>If both rest close to center, choose <b>Write to memory</b>. If one got worse, don't save: <a href="#write-to-memory">there is no undo</a>.</li>
+      </ol>
+
       <h2 id="when-to-calibrate">When to calibrate</h2>
       <p>Run the <a href="../ps5-controller-stick-drift-test/">drift test</a> twice with both sticks released. Calibrate if a stick rests off-center at about the same point each time.</p>
       <p>Don't calibrate sticks that already read <b>Centered</b>: another pass can make them worse. If the reading is noisy or stuck at the edge, see <a href="../ps5-stick-drift-fix/">calibration or repair?</a></p>
-      <p>You don't need a PS5. Sony's <a href="https://www.playstation.com/en-us/support/hardware/troubleshoot-dualsense/" target="_blank" rel="noopener">DualSense troubleshooting page</a> lists a reset and the route to repairs, not a stick calibration.</p>
+
+      <h2 id="on-ps5">Can you calibrate it on the PS5?</h2>
+      <p>Sony's <a href="https://www.playstation.com/en-us/support/hardware/troubleshoot-dualsense/" target="_blank" rel="noopener">DualSense troubleshooting page</a> lists a reset and the route to repairs, not a stick calibration. On a computer you can calibrate it, and you don't need a PS5.</p>
 
       <h2 id="choose-calibration">Quick, Guided or Range</h2>
       <h3 id="quick-calibration">Quick calibration</h3>
@@ -208,7 +221,7 @@
 </main>
 
 <footer class="footer">
-  <span>Built by <a href="https://subralabs.com" target="_blank" rel="noopener">SubraLabs</a> &middot; <a href="https://subralabs.com/lab/sense-calibrator.html" target="_blank" rel="noopener">read the technical write-up</a></span>
+  <span>Built by <a href="https://subralabs.com" target="_blank" rel="noopener">SubraLabs</a></span>
   <span>Calibration protocol derived from <a href="https://github.com/dualshock-tools/dualshock-tools.github.io" target="_blank" rel="noopener">dualshock-tools</a> (MIT).</span>
   <span>Unofficial tool &middot; use at your own risk.</span>
 </footer>

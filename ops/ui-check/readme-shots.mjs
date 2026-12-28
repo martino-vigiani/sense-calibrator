@@ -112,7 +112,7 @@ try {
       <div style="width:1280px;height:640px;box-sizing:border-box;padding:0 64px;display:flex;align-items:center;gap:56px;background:var(--bg)">
         <div style="width:440px;flex:none">
           <p style="margin:0 0 20px;font-size:20px;letter-spacing:.08em;font-weight:600;color:var(--ink-3)">SENSE CALIBRATOR</p>
-          <h1 style="margin:0 0 24px;font-size:50px;line-height:1.12;color:var(--ink)">Test and recalibrate PS5 stick drift</h1>
+          <h1 style="margin:0 0 24px;font-size:50px;line-height:1.12;color:var(--ink)">PS5 controller calibration and stick drift test</h1>
           <p style="margin:0;font-size:23px;line-height:1.45;color:var(--ink-2)">DualSense over USB, in desktop Chrome or Edge. Free and open source.</p>
         </div>
         <figure style="margin:0;flex:1;min-width:0;text-align:center">

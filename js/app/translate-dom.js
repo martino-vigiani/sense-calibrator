@@ -16,6 +16,32 @@ const isText = node => node.nodeType === 3;
 export const isElement = node => node.nodeType === 1;
 const skipped = el => SKIPPED.has(el.tagName.toUpperCase()) || el.getAttribute('translate') === 'no';
 
+// Una pagina pubblicata già tradotta (de/index.html e le altre, scritte da
+// scripts/build-language-pages.mjs) porta con sé l'inglese dei suoi testi: così
+// può cambiare lingua come le altre. Si legge al caricamento del modulo, prima
+// che un flusso scriva qualcosa. `text` ha una voce per figlio: [inglese,
+// mostrato], o 0 per un elemento.
+export function rememberEnglish(root, records) {
+  for (const el of root.querySelectorAll('[data-en]')) {
+    const { text = [], attributes = [] } = records[el.getAttribute('data-en')];
+    let next = el.firstChild;
+    for (const entry of text) {
+      if (!entry) { next = next?.nextSibling ?? null; continue; }
+      const [en, shown] = entry;
+      let node = next;
+      if (node && isText(node)) next = node.nextSibling;
+      else { // un testo che la traduzione lascia vuoto non sopravvive nel file
+        node = document.createTextNode('');
+        el.insertBefore(node, next);
+      }
+      if (en !== shown) englishText.set(node, { en, shown });
+    }
+    if (attributes.length) englishAttributes.set(el, Object.fromEntries(attributes.map(([name, en, shown]) => [name, { en, shown }])));
+  }
+}
+const saved = document.querySelector('script#page-english')?.textContent;
+if (saved) rememberEnglish(document, JSON.parse(saved));
+
 function sourceOf(node) {
   const known = englishText.get(node);
   return known && known.shown === node.data ? known.en : node.data;

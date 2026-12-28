@@ -3,7 +3,8 @@
 import { toast } from './dom.js';
 import { ops } from './session.js';
 
-const BASE_TITLE = document.title;
+// Scritto qui, non letto dalla pagina: su /de/ il titolo è già tradotto.
+const BASE_TITLE = 'Sense Calibrator: PS5 Stick Drift Test & DualSense Calibration';
 let awayDuringOp = false;
 // Il range dice la sua: chi lo possiede registra qui come si chiama.
 let busyTitle = () => 'Calibrating… don’t touch';
