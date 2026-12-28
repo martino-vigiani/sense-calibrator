@@ -441,6 +441,5 @@ test('a precision check that never settles explains the failed measurement witho
   assert.equal(engine.result(), null);
   assert.match(view.instr, /couldn['’]t measure|unable to measure/i);
   assert.match(view.why, /never.*rest|moving|unstable|jitter/i);
-  assert.doesNotMatch(view.why, /wear or dirt|worn sensor/i);
-  assert.match(view.why, /not a diagnosis|cannot (?:diagnos|determine)|can['’]t (?:diagnos|determine)|cause.*(?:unknown|unconfirmed|not)|does not (?:identify|diagnos|determine)|doesn['’]t (?:identify|diagnos|determine)/i);
+  assert.doesNotMatch(view.why, /wear|dirt|worn/i);
 });

@@ -29,7 +29,7 @@ export function wizardShowCorner(i, note = '') {
   $('wizard-target').setAttribute('cx', c.x);
   $('wizard-target').setAttribute('cy', c.y);
   $('wizard-msg').innerHTML = (note ? `${note}<br>` : '')
-    + `Push <b>both sticks ${c.label}</b>, all the way into the corner (diagonally, not just sideways or up/down), then release them.<br>`
+    + `Push <b>both sticks ${c.label}</b>, all the way into the corner, then release them.<br>`
     + 'When they’ve returned to the center, press <b>Continue</b>.';
   // mini quadranti live: l'utente vede dove sta puntando davvero,
   // anche con la calibrazione attuale sballata
@@ -66,7 +66,7 @@ export function wizardResultHtml(cmp, escaped) {
       + (lastNvStatus === 'locked' ? ': turn the controller off (hold PS for 10 s), which should discard it.' : '.');
   } else if (cmp.stickWorse?.length) {
     const changes = cmp.stickWorse.map(s => `${esc(s.name.toLowerCase())} stick ${esc(s.beforeLabel)} → ${esc(s.afterLabel)}`).join(', ');
-    tail = `<b>Per-stick change: ${changes}.</b> The worst stick improved; check this change with the drift test before saving.`;
+    tail = `<b>Per-stick change: ${changes}.</b> Check it with the drift test before saving.`;
   } else if (cmp.axisWorse?.length) {
     // Il raggio può migliorare mentre un asse peggiora: va detto per nome.
     const axes = cmp.axisWorse.map(w => `${esc(w.stick.toLowerCase())} ${w.axis}`).join(', ');

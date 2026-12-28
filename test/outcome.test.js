@@ -6,7 +6,7 @@ import { QUICK_DEFAULTS } from '../js/calib/quick.js';
 import {
   FAR_RESTART_FIRST, FIX_RATE, FIX_RATE_WORDS, LOCK_REASONS, QUICK_VS_GUIDED, QUICK_VS_GUIDED_WORDS, guidedQuickZoneCopy, QUICK_NEAR_LIMIT_PCT, guidedFarStartCopy, quickEntryRoute, quickPreflightCheckRoute, REPAIR_STEPS, UNPLUG_UNKNOWN, describeTier, driftMessage, flashSummary,
   guidedOutcomeView, outcomeHtml, outcomeLogLine, pinnedFromSummary, powerCycleReminderView, quickOutcomeView, quickPreflightRoute, rangeOutcomeView, rangeStartFailedView, render,
-  RANGE_MOVES_CENTER, PINNED_HELD_CHECK, RANGE_THEN_CENTER, rangeRecheckView, revertAdvice, saveCtaFor, stickRows, stuckAxes, writeLockFor,
+  PINNED_HELD_CHECK, rangeRecheckView, revertAdvice, saveCtaFor, stickRows, stuckAxes, writeLockFor,
 } from '../js/ui/outcome.js';
 import { replayOutcomes } from '../ops/sim/replay-telemetry.mjs';
 import { loadApp, makeDevice } from './helpers/app-harness.mjs';
@@ -169,7 +169,7 @@ test('the Moving and Pinned overrides route the user, and never show a percentag
   assert.equal(moving.tier, 'moving');
   assert.match(moving.text, /kept moving/);
   // Regressione: una misura instabile veniva presentata come usura del sensore.
-  assertNoiseIsObservation(moving.text);
+  assert.doesNotMatch(moving.text, /worn|wear|dirt/i);
   assert.doesNotMatch(moving.text, /4\.0%/);
   assert.equal(describeTier('moving').recommendation, TIER_OVERRIDES.moving.recommendation);
 
@@ -179,7 +179,7 @@ test('the Moving and Pinned overrides route the user, and never show a percentag
   });
   assert.equal(pinned.tier, 'pinned');
   assert.equal(pinned.recommendation, 'range-then-guided');
-  assert.match(pinned.text, /Range calibration first\. Afterwards the page measures the center again: if a stick rests off-center, run Quick calibration \(or Guided from 15%\)/);
+  assert.match(pinned.text, /try Range calibration first\. If it stays at the edge, the stick is likely faulty/);
 });
 
 // Review 2: dopo una calibrazione non salvata il test drift non dice "No
@@ -336,11 +336,11 @@ test('outcome-specific copy: within 1 step, Quick can’t get closer, lost groun
   assert.doesNotMatch(textOf(det), /Guided/);
 
   // Riprovare è incoraggiato dove il risultato non è ancora al pavimento.
-  assert.match(textOf(within), /as many times as you like/);
+  assert.match(textOf(within), /You can run it again: about 4 in 10/);
   assert.deepEqual(within.actions.map(a => a.id), ['quick']);
   for (const outcome of ['lost-ground', 'unstable', 'not-centered']) {
     const v = quickOutcomeView({ outcome, worst: 3.1, beforeWorst: 5, bestWorst: 1.24 });
-    assert.match(textOf(v), /Nothing is permanent until you write it to memory/, outcome);
+    assert.doesNotMatch(textOf(v), SUCCESS, outcome);
   }
   assert.doesNotMatch(textOf(quickOutcomeView({ outcome: 'centered', worst: 0.555, beforeWorst: 3 })), /as many times/);
 
@@ -438,9 +438,6 @@ test('pinned after calibration disables Write and routes to Range, then Guided',
     assert.ok(text.indexOf(PINNED_HELD_CHECK) < text.indexOf('Range calibration'), 'let go and retest come before Range');
   }
   assert.deepEqual(guided.actions.map(a => a.id), ['range', 'guided']);
-  assert.ok(textOf(guided).includes(RANGE_THEN_CENTER), 'after Range, recheck the center and use Quick');
-  assert.ok(textOf(guided).includes(RANGE_MOVES_CENTER), 'the telemetry hint, hedged');
-  assert.match(RANGE_MOVES_CENTER, /isn’t confirmed on hardware/);
   assert.equal(stickRows(null, summary([99.2, 0.555], { xy: [[99.2, 0], [0.4, 0.4]] }))[0].after, 'Pinned at the edge');
 });
 
@@ -475,7 +472,6 @@ test('a complete range keeps Write guarded until the center is measured again, w
   assert.deepEqual(lock.reasons.map(r => r.code), ['range-center-unchecked']);
   assert.equal(saveCtaFor({ view: pending, unsaved: true, lockMode: lock.mode }), false);
   assert.match(textOf(pending), /drift test measures the center again/);
-  assert.ok(pending.lines.includes(RANGE_MOVES_CENTER));
   // Il flag non sopravvive a un esito che non è un range completo.
   assert.equal(rangeOutcomeView({ incomplete: true, checking: true }).range.centerUnchecked, undefined);
   assert.equal(rangeOutcomeView({ alreadyClosed: true, checking: true }).range.centerUnchecked, undefined);
@@ -946,7 +942,7 @@ test('the far-start confirmation names the offset, the restart and says when it 
   const text = one.lines.join(' ');
   assert.match(text, /rarely finishes/);
   assert.match(text, /must be restarted/);
-  assert.match(text, /nothing is pressing the stick[\s\S]*L3\/R3[\s\S]*hold PS for about 10 s[\s\S]*drift test again/);
+  assert.match(text, /nothing is pressing the stick[\s\S]*hold PS for 10 s[\s\S]*drift test again/);
   assert.doesNotMatch(text, /already failed/);
   const both = guidedFarStartCopy({ far: [{ side: 'left', offset: 60 }, { side: 'right', offset: 55 }], repeat: true });
   assert.match(both.lead, /Both sticks rest far from center \(60\.0% and 55\.0%\)/);
@@ -974,8 +970,8 @@ test('E: the off-center check speaks up when the drift test had the stick restin
   assert.equal(quickPreflightCheckRoute(diag, drift(11.9)), null);
   const near = quickPreflightCheckRoute(diag, drift(QUICK_NEAR_LIMIT_PCT));
   assert.equal(near.action.id, 'guided');
-  assert.match(near.text, /a thumb on the stick, or a stick that sometimes stops just past 15%/);
-  assert.match(near.text, /18\.0%[\s\S]*12\.0%/);
+  assert.match(near.text, /Release both sticks and try Quick again; if it repeats with nobody touching it, use Guided/);
+  assert.match(near.text, /18\.0%[\s\S]*15%/);
 });
 
 // Telemetria v2 (build 20261019): da 1,25–15% Quick finisce entro un passo 83
@@ -996,7 +992,7 @@ test('below 15% no result view offers Guided, and Quick is the next step', () =>
   const severe = quickOutcomeView({ outcome: 'catastrophic', worst: 22, beforeWorst: 5 });
   assert.ok(severe.actions.some(a => a.id === 'guided'));
   assert.doesNotMatch(describeTier('marked').advice, /can’t get closer, use Guided/);
-  assert.match(describeTier('marked').advice, /Guided is for sticks that rest 15% or more/);
+  assert.match(describeTier('marked').advice, /Quick calibration/);
 });
 
 test('the Quick-vs-Guided words match their figures', () => {

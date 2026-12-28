@@ -131,9 +131,8 @@ export function openRange() {
   rangeIntro = { controller: ds5 };
   const pinned = $('range-intro-pinned');
   pinned.textContent = knownPinned()
-    ? 'An axis reads at the very edge. A stick stuck there may never reach the opposite side, so this may be '
-      + 'impossible to finish, and turning the controller off would then be the only way out. We haven’t '
-      + 'confirmed yet whether Range helps a stick like this: if you are not sure, use Guided calibration instead.'
+    ? 'An axis reads at the very edge, so this may be impossible to finish: turning the controller off would then be '
+      + 'the only way out. If you are not sure, use Guided calibration instead.'
     : '';
   pinned.classList.toggle('hidden', !knownPinned());
   setRangeIntro(true);
@@ -459,7 +458,7 @@ export async function finishRange() {
 // che l'unica uscita è spegnere il controller. Nel controllo successivo è
 // falsa due volte (c'è "Skip check", e spegnere ora butterebbe il range appena
 // applicato), quindi si sostituisce e startRange la rimette.
-const RANGE_EXIT_HINT_SESSION = 'There is no Cancel. Complete every check on both sticks, or turn the controller off (hold PS for 10 s) to leave without finishing.';
+const RANGE_EXIT_HINT_SESSION = 'There is no Cancel: to leave without finishing, turn the controller off (hold PS for 10 s).';
 const RANGE_EXIT_HINT_CHECK = 'Nothing is sent to the controller now: rotate once to check, or press Skip check.';
 
 function startRangeCheck() {

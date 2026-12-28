@@ -62,7 +62,7 @@ function scheduleDiagRender() {
 diagChanged.on(scheduleDiagRender);
 
 function diagStatusText() {
-  if (diag.active && diagAuto) return 'Recording automatically since you connected. It stays on this computer and starts over every 30 minutes.';
+  if (diag.active && diagAuto) return 'Recording automatically since you connected. It stays on this computer.';
   if (diag.active) return 'Recording. It stops by itself after 30 minutes.';
   if (!diag.started) return 'Not recording.';
   const minutes = Math.max(1, Math.round(diag.elapsed(performance.now()) / 60_000));
@@ -202,7 +202,7 @@ function offerDiag(reason) {
   diagOffer = { reason, state: 'shown' };
   const el = $('diag-offer');
   el.classList.remove('hidden');
-  setLive($('diag-offer-text'), 'This page has been recording what the sticks did since you connected. It stays on this computer. Sending it lets the developer see what happened here.');
+  setLive($('diag-offer-text'), 'This page has been recording what the sticks did since you connected. It stays on this computer. Sending it helps the developer see what happened.');
   recordEvent('diag-offer', { reason, action: 'shown' });
   log('Diagnostic recording: offered to send it.');
 }

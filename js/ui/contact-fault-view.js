@@ -30,12 +30,12 @@ export function contactFaultView(findings) {
   const where = one ? 'this stick' : 'these sticks';
   const html = `<h4 class="contact-fault-title">${title}</h4>`
     + findings.map(line).join('')
-    + '<p>Drift slides gradually; this jumps. That pattern usually means a dirty or worn contact inside the stick’s potentiometer. Calibration sets the center, so it can’t stop these jumps.</p>'
+    + '<p>This usually means a dirty or worn contact inside the stick. Calibration sets the center, so it can’t stop these jumps.</p>'
     + '<ul class="contact-fault-steps">'
     + `<li>Set a deadzone of at least ${dz}% on ${where} in your games, or in Steam Input on a PC.</li>`
     + '<li>Cleaning the stick’s potentiometer with contact cleaner can help for a while.</li>'
     + '<li>The lasting fix is replacing the stick module, which is soldered to the board: a job for a repair shop.</li>'
     + '</ul>'
-    + '<p class="contact-fault-note">Measured from the controller’s own readings while it was connected and untouched. The jumps come and go, so they may not show in every test.</p>';
+    + '<p class="contact-fault-note">The jumps come and go, so they may not show in every test.</p>';
   return { title, html, deadzone: dz };
 }

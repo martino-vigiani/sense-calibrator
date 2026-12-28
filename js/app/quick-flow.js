@@ -158,7 +158,7 @@ function quickProgressHtml({ phase, pass, worst, side, offset }) {
   if (phase === 'preflight') return 'Release both sticks. Waiting for centered, stable readings…';
   if (phase === 'settled') return 'Readings are still and centered. Measuring the starting point… <b>Don’t touch the sticks.</b>';
   if (phase === 'off-center') return `The ${side === 'right' ? 'right' : 'left'} stick is still but reads ${formatOffset(offset)} from center. <b>If you’re touching it, let go.</b> Quick only starts within ${GUIDED_ONLY_MIN}%.`;
-  if (phase === 'noisy') return 'The readings are jumping around. <b>Let go of both sticks</b> and keep the controller flat on the table. If nobody is touching them, repeat the test to check the signal at rest.';
+  if (phase === 'noisy') return 'The readings are jumping around. <b>Let go of both sticks</b>.';
   if (phase === 'held') return 'Hold detected: <b>let go of the sticks.</b> A held stick would be saved as the new center.';
   if (phase === 'pass' || phase === 'resumed') return `Pass ${pass}: calibrating. <b>Don’t touch the sticks.</b>`;
   if (phase === 'unstable') return `Pass ${pass}: unstable signal. <b>Don’t touch the sticks.</b>`;
@@ -347,7 +347,7 @@ export async function quickCalibrate({ anyway = false } = {}) {
     if (outcome === 'already-centered') {
       recordSessionOnce(session);
       offerCalibrateAnyway();
-      blockedMessage = 'Both sticks are already centered, at the measurement limit. <b>Nothing was sent to the controller.</b> Another pass can only keep them there or make them worse.';
+      blockedMessage = 'Both sticks are already centered, at the measurement limit. <b>Nothing was sent to the controller.</b>';
       showOutcome(quickOutcomeView(run, { nvStatus: lastNvStatus }));
       return;
     }
@@ -426,8 +426,8 @@ export async function quickCalibrate({ anyway = false } = {}) {
       blockedMessage = thumb
         ? `Calibration has not started: the ${diag.side === 'right' ? 'right' : 'left'} stick was held still at ${esc(formatOffset(diag.offset))} from center, but the last drift test found it centered. <b>Release both sticks</b>, then try again.`
         : diag.reason === 'moving'
-        ? 'Calibration has not started: the sticks didn’t stay still and centered. <b>Release both sticks</b> and leave the controller flat on a table, then try again. If nobody is touching them and this repeats, use guided calibration.'
-        : 'Calibration has not started. <b>Release both sticks</b> and keep the controller still, then try again. Check the USB connection if readings have stopped. If a released stick stays far from center, use guided calibration.';
+        ? 'Calibration has not started: the sticks didn’t stay still and centered. <b>Release both sticks</b>, then try again. If this repeats, use Guided calibration.'
+        : 'Calibration has not started. <b>Release both sticks</b>, then try again. If this repeats, use Guided calibration.';
       log('Quick calibration not started: centered, stable stick readings are required.');
       return;
     }

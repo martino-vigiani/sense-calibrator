@@ -343,14 +343,14 @@ export function headlineSentence(res) {
   const guided = tierForOffset(calStick.offset)?.id === 'guided-only';
   const jitter = `±${hwStick.noise.toFixed(1)}%`;
   if (calIssue && hwIssue) {
-    return `The ${calSide} stick rests ${formatOffset(calStick.offset)} off center; ${guided ? 'Guided calibration' : 'calibration'} may correct the offset. The ${hwSide} stick jitters by ${jitter}; this test does not determine the cause.`;
+    return `The ${calSide} stick rests ${formatOffset(calStick.offset)} off center; ${guided ? 'Guided calibration' : 'calibration'} may correct the offset. The ${hwSide} stick jitters by ${jitter}, cause unknown.`;
   }
   if (calIssue) {
-    return `The ${calSide} stick rests ${formatOffset(calStick.offset)} off center: ${guided ? 'too far for Quick calibration; consider Guided calibration and compare the result' : 'a Quick calibration may correct the offset; compare the result before saving'}.`;
+    return `The ${calSide} stick rests ${formatOffset(calStick.offset)} off center: ${guided ? 'Guided calibration may correct it' : 'Quick calibration may correct it'}.`;
   }
-  if (hwIssue) return `Both sticks rest centered, but the ${hwSide} stick jitters by ${jitter}. Retest with both sticks released; this test does not determine the cause.`;
-  if (res.calibration >= 100) return 'Both sticks rest at the measurement limit with a steady signal: center calibration is not needed.';
-  return 'Both sticks rest within one step of center with a steady signal: center calibration is not needed.';
+  if (hwIssue) return `Both sticks rest centered, but the ${hwSide} stick jitters by ${jitter}, cause unknown. Retest with both sticks released.`;
+  if (res.calibration >= 100) return 'Both sticks rest centered with a steady signal: no calibration needed.';
+  return 'Both sticks rest within one step of center with a steady signal: no calibration needed.';
 }
 
 /* ---------------- macchina a stati (pura) ---------------- */
@@ -845,7 +845,7 @@ export function createPrecisionTest(params = {}) {
         v.title = 'Center';
         v.instr = 'Couldn’t measure the center: the sticks kept moving. Rest the controller on a table, then press Try again.';
         v.why = st.reason === 'never-still'
-          ? `The sticks never came to rest in ${Math.round(P.readyTimeoutMs / 1000)} seconds. Release both sticks and repeat the test. If the signal still jitters, this test does not determine its cause.`
+          ? `The sticks never came to rest in ${Math.round(P.readyTimeoutMs / 1000)} seconds. Release both sticks and repeat the test.`
           : `Movement was detected in ${P.centerMaxRetries + 1} runs in a row, and a touched run never gets a score.`;
         v.retry = 'Try again';
         break;
@@ -960,7 +960,7 @@ export function comparisonHtml(prev, res, { unidentified = false, now = Date.now
   return `<div class="game-compare">
       <p>Previous result ${agoText(prev.ts, now)}${who}: Calibration ${prev.calibration} &rarr; ${res.calibration}, Stability ${prev.hardware} &rarr; ${res.hardware}</p>
       <ul class="game-compare-list">${rows}</ul>
-      <p class="game-compare-rule">A change counts only when a stick moved by at least one full step of 128; smaller differences are measurement noise.</p>
+      <p class="game-compare-rule">Differences under one step are measurement noise.</p>
     </div>`;
 }
 
@@ -1414,7 +1414,7 @@ export function initGame(deps) {
         ${col('Left', res.L)}
         ${col('Right', res.R)}
       </div>
-      <p class="game-formula">Calibration is the lower Center score: 100 at the measurement limit, 90 one step of 128 off, 60 at 3.5%. Stability is the lower signal-noise score; it does not diagnose the condition of the hardware. Return and Range are for information only.</p>
+      <p class="game-formula">Calibration: 100 at the measurement limit, 90 one step off, 60 at 3.5%. Stability measures signal noise, not the condition of the hardware.</p>
     `;
   }
 
