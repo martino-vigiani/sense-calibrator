@@ -1,4 +1,4 @@
-import { $ } from './dom.js';
+import { $, setLive } from './dom.js';
 
 // Stato annunciabile derivato dal DOM visivo, in un punto solo: chi aggiorna
 // le barre (rapida, range, gioco) e i pallini del wizard continua a scrivere
@@ -18,8 +18,7 @@ function syncWizardStep() {
   const dots = [...$('wizard-dots').children];
   const active = dots.findIndex(dot => dot.classList.contains('active'));
   const text = active <= 0 ? 'Not started' : `Step ${Math.min(active, WIZARD_STEPS)} of ${WIZARD_STEPS}`;
-  const el = $('wizard-step');
-  if (el.textContent !== text) el.textContent = text;
+  setLive($('wizard-step'), text);
 }
 
 export function watchA11yState() {

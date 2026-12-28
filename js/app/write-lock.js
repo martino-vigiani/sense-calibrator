@@ -96,7 +96,7 @@ export function rangeLockMessage(reason) {
     ? ' Turning the controller off (hold PS for 10 s) should discard the stored range, but Write stays disabled until a complete range calibration.'
     : '';
   if (reason === 'closed') {
-    return 'Writing to memory is disabled: the range session had already closed, so the stored range is unknown. '
+    return 'Writing to memory is disabled: the stored range is unknown. '
       + `Repeat the range calibration first.${off}`;
   }
   if (reason === 'error') {

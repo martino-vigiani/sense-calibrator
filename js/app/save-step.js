@@ -93,7 +93,7 @@ function revealSaveStep() {
     saveAnnounced = true;
     setLive($('save-step-live'), lock.mode === 'disabled'
       ? 'Calibration not saved. Write is off for this result.'
-      : 'Last step: write the calibration to the controller memory. Until you save, it should be lost when the controller turns off.');
+      : 'Last step: write the calibration to the controller memory.');
   }
 }
 

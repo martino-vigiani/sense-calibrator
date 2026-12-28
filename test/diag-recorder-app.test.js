@@ -41,7 +41,7 @@ async function openAndStart(h) {
   // Il primo rilascio si riconosce solo dopo un primo punto fermo (300 ms).
   await h.advance(500);
 }
-const AUTO_STATUS = 'Recording automatically since you connected. It stays on this computer and starts over every 30 minutes.';
+const AUTO_STATUS = 'Recording automatically since you connected. It stays on this computer.';
 // Conta le scritture di testo su un elemento (per le regioni live).
 function countWrites(el) {
   const writes = [];

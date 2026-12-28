@@ -194,7 +194,7 @@ test('save copy stays honest: power-off "should", unplugging only as unconfirmed
   // "unplug" compare solo nella frase che dice che non è confermato.
   const unplugSentences = text => text.split(/(?<=[.:;])\s+/).filter(s => /unplug/i.test(s));
   for (const s of unplugSentences(SAVE_CTA_TEXT)) assert.match(s, /not confirmed|haven’t confirmed/, s);
-  assert.match(SAVE_CTA_TEXT, /turning the controller off should discard it/);
+  assert.match(SAVE_CTA_TEXT, /Not saved yet/); // il perché sta nel blocco di salvataggio, subito sotto
   assert.doesNotMatch(SAVE_CTA_TEXT, /will (be )?(lost|discard)/i);
   const lost = unsavedLostView();
   for (const line of lost.lines) for (const s of unplugSentences(line)) assert.match(s, /haven’t confirmed/, s);

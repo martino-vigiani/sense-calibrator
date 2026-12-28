@@ -413,10 +413,9 @@ export async function wizardNext() {
         log(`Guided calibration: sticks already ${floor ? 'centered' : 'within one step'}; nothing sent.`);
         $('wizard-msg').innerHTML = floor
           ? `<b>Already centered: nothing was sent.</b> Both sticks read ${esc(formatOffset(startWorst))}, `
-            + 'the measurement limit. Guided calibration can only keep them there or move them off-center.'
+            + 'the measurement limit.'
           : `<b>Already within one step of center: nothing was sent.</b> The worst stick reads ${esc(formatOffset(startWorst))}. `
-            + 'Guided calibration is for sticks that are far off-center and often makes a nearly centered stick worse. '
-            + 'For the last step, close this and run <b>Quick calibration</b> again.';
+            + 'This close to center Guided often makes it worse: run <b>Quick calibration</b> instead.';
         return;
       }
       // "Calibrate anyway" ha già confermato Guided su uno stick quasi centrato:
@@ -607,9 +606,8 @@ function clearWizardFarForce(w) {
 export function wizardEscape() {
   const w = wizard;
   if (!w || w.escaped || w.running || w.timeouts < WIZARD_DEFAULTS.escapeAfter) return;
-  const go = confirm('Continue with a looser check of where the sticks rest? Use this only if your stick never '
-    + 'settles at exactly the same point. Each sample still waits for the sticks to be still and close to where they '
-    + 'rested, so keep your hands off them, but the result may be less precise.');
+  const go = confirm('Continue with a looser check? Use this only if your stick never stops at the same point. '
+    + 'Keep your hands off the sticks: the result may be less precise.');
   if (!go) return;
   w.escaped = true;
   $('btn-wizard-escape').classList.add('hidden');
@@ -671,7 +669,7 @@ export function openWizard() {
   wizardHideLive();
   $('wizard-diagram').classList.add('hidden');
   $('btn-wizard-escape').classList.add('hidden');
-  $('wizard-msg').innerHTML = 'This re-centers the sticks by measuring where they rest after each move. Once it starts, keep this page open and the controller connected. If a step keeps failing, <b>Stop</b> ends it without applying a partial calibration; the controller then needs a restart.';
+  $('wizard-msg').innerHTML = 'Keep this page open and the controller connected. <b>Stop</b> ends it without applying a partial calibration; the controller then needs a restart.';
   $('btn-wizard-next').textContent = 'Start';
   $('btn-wizard-cancel').classList.remove('hidden');
   $('btn-wizard-cancel').textContent = 'Cancel';

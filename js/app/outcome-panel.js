@@ -5,6 +5,7 @@
 
 import { outcomeHtml } from '../ui/outcome.js';
 import { $ } from './dom.js';
+import { flushTranslations } from './language.js';
 import { growBlock, motionMs, reduceMotion } from './motion.js';
 import { writeLockChanged } from './power-cycle.js';
 import { createSignal } from './signal.js';
@@ -24,6 +25,7 @@ export function showOutcome(view) {
   for (const anim of el.getAnimations?.() ?? []) anim.cancel();
   el.dataset.tone = view.tone;
   el.innerHTML = outcomeHtml(view);
+  flushTranslations(); // l'altezza si misura sul testo che si leggerà
   el.classList.remove('hidden');
   el.scrollIntoView?.({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   // Un pannello più alto dello spazio libero (su telefono, con l'avviso

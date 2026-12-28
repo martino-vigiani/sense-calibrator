@@ -20,6 +20,7 @@ import {
   cancelWizard, interruptWizard, openWizard, wizardEscape, wizardNext, wizardOffersQuick,
 } from './app/guided-flow.js';
 import { copyLink, shareLink } from './app/hero.js';
+import { watchLanguage } from './app/language.js';
 import { CALIB_STORE_KEY, storageRead } from './app/local-store.js';
 import { closeModal, trapTab } from './app/modals.js';
 import { calibrationAllowed } from './app/nv.js';
@@ -182,6 +183,7 @@ watchDials();
 watchA11yState();
 watchSaveStep();
 watchConsentBoxes();
+watchLanguage();
 showNoticeIfNeeded();
 boot();
 

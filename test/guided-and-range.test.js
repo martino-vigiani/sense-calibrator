@@ -666,7 +666,7 @@ test('a pinned stick is warned on the Range intro that the range may never compl
   h.eval('centerState = { outcome: "centered", worst: 1, pinned: true, committed: true }');
   await h.run(h.click('btn-range'));
   assert.equal(h.visible('range-intro-pinned'), true);
-  assert.match(h.$('range-intro-pinned').textContent, /may never reach the opposite side/);
+  assert.match(h.$('range-intro-pinned').textContent, /may be impossible to finish/);
   assert.match(h.$('range-intro-pinned').textContent, /Guided/);
   assert.equal(A.counts.range, 0);
 });
@@ -1040,7 +1040,7 @@ test('with the escape confirmed, a thumb held still at the corner is never sampl
   h.window.confirm = msg => { asked = msg; return true; };
   await h.click('btn-wizard-escape');
   assert.equal(h.peek().wizard.escaped, true);
-  assert.match(asked, /still waits for the sticks to be still and close to where they rested/);
+  assert.match(asked, /Keep your hands off the sticks/);
   await h.run(h.click('btn-wizard-next'));
   assert.equal(A.counts.sample, 0, 'no sample with a thumb held at the corner, escape or not');
   release(h, thumb);
@@ -1292,7 +1292,6 @@ test('Range moves the center: the recheck after the drift test says so, offers Q
   const html = h.$('calib-outcome').innerHTML;
   assert.match(html, /Range applied, but the center moved/);
   assert.match(html, /The left stick moved off-center after the Range calibration\. Run Quick calibration now, before saving/);
-  assert.match(html, /isn’t confirmed on hardware/);
   assert.match(html, /data-outcome-action="quick">Quick calibration</);
   assert.equal(h.$('calib-outcome').dataset.tone, 'warn');
   assert.equal(h.$('calib-outcome').dataset.save, 'off');

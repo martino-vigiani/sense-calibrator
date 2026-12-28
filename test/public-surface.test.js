@@ -290,7 +290,7 @@ test('the home proof figure shows the published rate and a lattice-true example'
   // Le cifre in pagina sono quelle di FIX_RATE: si aggiornano insieme.
   const stats = [...figure.matchAll(/<p class="proof-stat"><b>(\d+)%<\/b>/g)].map((m) => Number(m[1]));
   assert.deepEqual(stats, [Math.round(FIX_RATE.centered * 100), Math.round(FIX_RATE.withinOneStep * 100)]);
-  assert.match(figure, new RegExp(`${FIX_RATE.n.toLocaleString('en-US')} results shared from this page`));
+  assert.match(figure, new RegExp(`${FIX_RATE.n.toLocaleString('en-US')} shared results`));
   // L'esempio sta sul reticolo del byte (5.5 e 0.5 LSB) e usa l'unico formatter.
   const before = formatOffset(Math.hypot(5.5 * LSB_PCT, 0.5 * LSB_PCT));
   const after = formatOffset(Math.hypot(0.5 * LSB_PCT, 0.5 * LSB_PCT));

@@ -1,0 +1,76 @@
+# Translations
+
+The page speaks English, German, Spanish, French and Italian. The person picks the language in the header; the choice stays in `localStorage` (`sense-language`). Nothing about the language is sent anywhere, and no text goes to a translation service: the dictionaries are files of this repository.
+
+## How it works
+
+- The code keeps writing English. No module reads a translated text to decide anything, and no calibration module knows the language.
+- `js/i18n.js` (pure) turns an English sentence into the chosen language with a dictionary from `js/i18n/<code>.js`, loaded only when needed.
+- `js/app/language.js` watches the page with a `MutationObserver` and replaces new text before the browser paints. In English the observer doesn't exist and the page behaves as if there were no translations.
+- `js/app/translate-dom.js` rewrites text nodes, `aria-label` and `title`. It remembers the English of each one, so the language can change with a controller connected.
+- A sentence without a translation stays in English.
+
+Not translated: the HID command log, raw HID errors, controller colour names, the guides, the diagnostic report file, Sensitivity Finder and Gameplay Lab. Mark other untranslatable text with `translate="no"`.
+
+## The dictionaries
+
+Keys are English sentences, one per sentence, not one per paragraph.
+
+- `{n}`, `{n2}`: a number. Any name that starts with `n` matches only numbers.
+- `{side}`, `{who}`, `{where}`…: words. If the dictionary has keys like `side:left`, the hole accepts only those words and uses that translation, so each language can decline them.
+- `{list}`, `{o}`, `{msg}`…: any text up to the end of the sentence, translated in turn.
+- Tags stay in the same order as in English (`<b>`, `<a>`, `<code>`, `<br>`), because only the text around them is rewritten.
+- Straight and curly apostrophes are the same in keys. Translations use the curly one.
+
+When you change an English sentence, change its key in every dictionary. `test/i18n.test.js` finds old keys, missing sentences, lost holes or tags, and characters the fonts don't have. It can't find a new sentence that nobody added: run `ops/ui-check/i18n-check.mjs` for that.
+
+## Rules for the text
+
+1. **A translation never promises more than the English.** "Should", "may" and "not confirmed" stay a doubt. A test checks the first and the last.
+2. Safety instructions stay complete: hands off, hold PS for 10 s, don't write, don't unplug.
+3. Address the person directly and informally: *tu*, *du*, *tú*; French uses *vous*.
+4. Short sentences and the words players use. Don't translate word for word.
+5. A button is named in the text exactly as on the button.
+6. Decimals keep the point (`4.0%`), like the numbers the page measures.
+7. A link to a guide says that the guide is in English.
+
+## Glossary
+
+| English | Deutsch | Español | Français | Italiano |
+|---|---|---|---|---|
+| stick | Stick | stick | stick | stick |
+| drift | Drift | drift | drift | drift |
+| drift test | Drift-Test | prueba de drift | test de drift | test del drift |
+| Quick calibration / Quick | Schnellkalibrierung | calibración rápida / la rápida | calibration rapide / la rapide | calibrazione rapida / la rapida |
+| Guided calibration / Guided | geführte Kalibrierung | calibración guiada / la guiada | calibration guidée / la guidée | calibrazione guidata / la guidata |
+| Range calibration / Range | Bereichskalibrierung | calibración del recorrido | calibration de la course | calibrazione della corsa |
+| precision test | Präzisionstest | prueba de precisión | test de précision | test di precisione |
+| Write to memory (button) | In den Speicher schreiben | Escribir en la memoria | Écrire en mémoire | Scrivi in memoria |
+| Write is off | Schreiben ist gesperrt | La escritura está desactivada | L’écriture est désactivée | La scrittura è disattivata |
+| Restart (button) | Neu starten | Reiniciar | Redémarrer | Riavvia |
+| Done (button) | Fertig | Listo | Terminé | Fine |
+| Continue (button) | Weiter | Continuar | Continuer | Continua |
+| Start (button) | Start | Empezar | Démarrer | Inizia |
+| hold PS for 10 s | PS 10 s gedrückt halten | mantén pulsado PS 10 s | maintenez PS 10 s | tieni premuto PS per 10 s |
+| let go of both sticks | lass beide Sticks los | suelta los dos sticks | lâchez les deux sticks | lascia entrambi gli stick |
+| hands off | Hände weg | no toques el mando | ne touchez pas la manette | non toccare |
+| controller | Controller | mando | manette | controller |
+| center / off-center | Mitte / neben der Mitte | centro / descentrado | centre / décentré | centro / fuori centro |
+| rest (a stick rests) | in Ruhe stehen | quedar en reposo | au repos | fermarsi |
+| step (unit of the reading) | Schritt | paso | pas | passo |
+| at floor | am Minimum | en el mínimo | au minimum | al minimo |
+| offset | Abweichung | desviación | écart | scarto |
+| pass | Durchgang | pasada | passe | passata |
+| rim / edge | Rand | borde | bord | bordo |
+| dead zone | Deadzone | zona muerta | zone morte | zona morta |
+| temporary / not saved | vorübergehend / nicht gespeichert | temporal / sin guardar | temporaire / non enregistré | temporanea / non salvata |
+
+## Adding a language
+
+1. Copy `js/i18n/it.js` to `js/i18n/<code>.js` and translate the values. Keep the keys.
+2. Add the language to `LANGUAGES` in `js/i18n.js` and to the menu in `index.html`.
+3. Add its "should" and "not confirmed" words to `test/i18n.test.js`, and a column to the glossary.
+4. The fonts cover Latin-1. Other scripts need a font, and right-to-left ones need layout work.
+5. Ask a native speaker who has used the page to read it before a release.
+
+German, Spanish and French have not been read by a native speaker yet.

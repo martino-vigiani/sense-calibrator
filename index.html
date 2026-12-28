@@ -47,6 +47,7 @@
   <link rel="modulepreload" href="js/app/hands-off.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/hero.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/input-router.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/app/language.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/live-view.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/local-store.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/modals.js" fetchpriority="low">
@@ -67,6 +68,7 @@
   <link rel="modulepreload" href="js/app/tab-title.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/telemetry.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/tools.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/app/translate-dom.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/write-lock.js" fetchpriority="low">
   <link rel="modulepreload" href="js/calib/contact-fault.js" fetchpriority="low">
   <link rel="modulepreload" href="js/calib/controller-locks.js" fetchpriority="low">
@@ -87,6 +89,7 @@
   <link rel="modulepreload" href="js/diag/view.js" fetchpriority="low">
   <link rel="modulepreload" href="js/ds5.js" fetchpriority="low">
   <link rel="modulepreload" href="js/game.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/i18n.js" fetchpriority="low">
   <link rel="modulepreload" href="js/quick-center-guard.js" fetchpriority="low">
   <link rel="modulepreload" href="js/telemetry-timeline.js" fetchpriority="low">
   <link rel="modulepreload" href="js/telemetry-v2-schema.js" fetchpriority="low">
@@ -147,27 +150,27 @@
           {
             "@type": "Question",
             "name": "How do I test a DualSense for stick drift?",
-            "acceptedAnswer": { "@type": "Answer", "text": "On a computer, open this page in Chrome or Edge, plug in a standard DualSense with a USB data cable and choose Connect DualSense. Leave both sticks alone while the test measures them. It shows how far each stick rests from center and how much its signal jitters. To compare, run the precision test before and after you calibrate." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Connect it by USB in Chrome or Edge and leave both sticks alone. The page shows how far each one rests from center." }
           },
           {
             "@type": "Question",
             "name": "What causes PS5 stick drift?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Drift means a stick's resting signal is off-center or unsteady. Possible causes are a calibration offset stored in the controller, worn or dirty stick sensors, and a stick that doesn't spring back to center. Calibration can correct a steady offset. It can't repair wear." }
+            "acceptedAnswer": { "@type": "Answer", "text": "A wrong calibration stored in the controller, or a worn or dirty stick. Calibration can correct a steady offset. It can't repair wear." }
           },
           {
             "@type": "Question",
             "name": "Can calibration permanently fix stick drift?",
-            "acceptedAnswer": { "@type": "Answer", "text": "If the cause is a steady calibration offset, a correction can last once you choose Write to memory. Calibration can't guarantee a permanent repair, and it can't fix worn, dirty or damaged hardware. Compare the drift and precision tests before and after. If the signal stays noisy or off-center, the controller may need a repair." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Sometimes. If the stored calibration was off, the fix can last once you choose Write to memory. If the stick is worn, drift can come back." }
           },
           {
             "@type": "Question",
             "name": "Is it safe for my controller?",
-            "acceptedAnswer": { "@type": "Answer", "text": "The drift and precision tests only read from the controller. Calibration changes values on it. When the controller's memory shows as locked, nothing is saved until you choose Write to memory. Whether turning the controller off discards an unsaved change hasn't been confirmed on hardware yet. If the memory state is unknown, a change may not be temporary. This is an unofficial tool: check the result and any memory warning before you save." }
+            "acceptedAnswer": { "@type": "Answer", "text": "The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. We haven't confirmed yet that turning it off undoes an unsaved change. This is an unofficial tool." }
           },
           {
             "@type": "Question",
             "name": "Why do I need a USB cable and Chrome or Edge?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Calibration commands are only reliable over USB. The page talks to the controller through WebHID, which only Chromium browsers such as Chrome and Edge support. Safari and Firefox don't." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Calibration is only reliable over USB, and only Chromium browsers such as Chrome and Edge can talk to the controller." }
           },
           {
             "@type": "Question",
@@ -177,7 +180,7 @@
           {
             "@type": "Question",
             "name": "Is it really free?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. It's free and open source (MIT License), with no account and no ads. Anonymous sharing is on by default, but nothing is sent until you answer the notice on your first visit. You can turn it off there or in the footer." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes: open source, no account, no ads. Sharing anonymous results is on by default, but nothing is sent until you answer the notice on your first visit. You can turn it off there or in the footer." }
           }
         ]
       }
@@ -190,8 +193,15 @@
 <a class="skip-link" href="#main-content">Skip to main content</a>
 
 <header class="topbar">
-  <a class="wordmark" href="#">SENSE<span>CALIBRATOR</span></a>
+  <a class="wordmark" href="#" translate="no">SENSE<span>CALIBRATOR</span></a>
   <div class="topbar-status">
+    <select id="language-select" class="language-select" aria-label="Language" autocomplete="off" translate="no">
+      <option value="en" lang="en">English</option>
+      <option value="de" lang="de">Deutsch</option>
+      <option value="es" lang="es">Español</option>
+      <option value="fr" lang="fr">Français</option>
+      <option value="it" lang="it">Italiano</option>
+    </select>
     <a class="gh-chip" href="https://github.com/martino-vigiani/sense-calibrator" target="_blank" rel="noopener" aria-label="View source on GitHub">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
       <span class="gh-label">GitHub</span>
@@ -218,10 +228,10 @@
     <div class="hero-main">
       <div class="hero-text">
         <h1>Test and recalibrate PS5 stick drift</h1>
-        <p class="lede">Plug your DualSense into a computer by USB. The page measures where each stick rests and re-centers it, usually in under half a minute.</p>
+        <p class="lede">Plug in your DualSense by USB. Both sticks are re-centered, usually in under half a minute.</p>
         <div class="hero-cta">
           <button id="btn-connect" class="btn btn-primary btn-lg" disabled>Connect DualSense</button>
-          <p class="hint">Chrome or Edge on a computer &middot; The test only reads; you decide what to save.</p>
+          <p class="hint">Chrome or Edge on a computer &middot; The test only reads</p>
         </div>
         <a class="hero-guide-link" href="guides/ps5-stick-drift-fix/">When does calibration fix drift?</a>
       </div>
@@ -269,7 +279,7 @@
           </svg>
           <p class="proof-stat"><b>79%</b><span>of Quick calibrations ended fully centered</span></p>
           <p class="proof-stat"><b>87%</b><span>within one step of center (1.25%)</span></p>
-          <p class="hint proof-note">3,263 results shared from this page, Sep–Dec 2026. Typical start, center zoomed ×10. <a href="guides/stick-drift-after-calibration/">A worn stick can drift back.</a></p>
+          <p class="hint proof-note">3,263 shared results, Sep–Dec 2026. Typical start, zoomed ×10. <a href="guides/stick-drift-after-calibration/">A worn stick can drift back.</a></p>
         </figcaption>
       </figure>
     </div>
@@ -278,9 +288,7 @@
          Non nasconde il resto della pagina: la landing e la FAQ restano leggibili. -->
     <div id="unsupported" class="unsupported hidden">
       <h2 id="unsupported-title" class="unsupported-title">Open this page on a computer</h2>
-      <p id="unsupported-msg" class="unsupported-msg">Phones and tablets can’t run the test. It needs a computer
-        with <b>desktop Chrome or Edge</b> and your DualSense plugged in with a <b>USB data cable</b>.
-        Send yourself the link, then open it there to run the read-only drift test.</p>
+      <p id="unsupported-msg" class="unsupported-msg">Phones and tablets can’t run the test. Use <b>desktop Chrome or Edge</b> and a <b>USB data cable</b>.</p>
       <div class="unsupported-actions">
         <button id="btn-share-link" class="btn btn-primary" type="button" hidden>Send link to my computer</button>
         <button id="btn-copy-link" class="btn btn-secondary" type="button">Copy link</button>
@@ -311,7 +319,7 @@
     <section class="scale" aria-labelledby="scale-title">
       <div class="scale-text">
         <h2 id="scale-title">What the drift test reads</h2>
-        <p>How far each stick rests from center when nobody touches it. Each tick on the scale is one step of the controller’s own reading: it can’t report anything finer.</p>
+        <p>How far each stick rests from center when nobody touches it.</p>
       </div>
       <div class="scale-rule" aria-hidden="true">
         <span class="scale-zone" style="left:0;width:6.25%">Fine</span>
@@ -325,11 +333,11 @@
       <table class="scale-table">
         <thead><tr><th scope="col">Result</th><th scope="col">Rests</th><th scope="col">What to do</th></tr></thead>
         <tbody>
-          <tr><th scope="row"><i class="mark mark-ok" aria-hidden="true"></i>Centered</th><td>below 1.2%</td><td>Nothing left to fix: 0.6% is the closest to center the controller can report.</td></tr>
+          <tr><th scope="row"><i class="mark mark-ok" aria-hidden="true"></i>Centered</th><td>below 1.2%</td><td>Nothing to fix: the controller can’t report less than 0.6%.</td></tr>
           <tr><th scope="row"><i class="mark mark-ok" aria-hidden="true"></i>Within 1 step</th><td>up to 1.25%</td><td>Fine to use as it is.</td></tr>
           <tr><th scope="row"><i class="mark mark-mild" aria-hidden="true"></i>Mild drift</th><td>below 3.5%</td><td>Quick calibration.</td></tr>
-          <tr><th scope="row"><i class="mark mark-bad" aria-hidden="true"></i>Marked drift</th><td>below 15%</td><td>Quick calibration. If it doesn’t get there, try once more; repeating it further rarely helps.</td></tr>
-          <tr><th scope="row"><i class="mark mark-bad" aria-hidden="true"></i>Severe drift</th><td>15% or more</td><td>Guided calibration: Quick only starts within 15%.</td></tr>
+          <tr><th scope="row"><i class="mark mark-bad" aria-hidden="true"></i>Marked drift</th><td>below 15%</td><td>Quick calibration. If needed, once more.</td></tr>
+          <tr><th scope="row"><i class="mark mark-bad" aria-hidden="true"></i>Severe drift</th><td>15% or more</td><td>Guided calibration.</td></tr>
         </tbody>
       </table>
     </section>
@@ -338,23 +346,23 @@
       <h2>PS5 stick drift FAQ</h2>
       <details>
         <summary>How do I test a DualSense for stick drift?</summary>
-        <p>On a computer, open this page in Chrome or Edge, plug in a standard DualSense with a USB data cable and choose Connect DualSense. Leave both sticks alone while the test measures them. It shows how far each stick rests from center and how much its signal jitters. To compare, run the precision test before and after you calibrate.</p>
+        <p>Connect it by USB in Chrome or Edge and leave both sticks alone. The page shows how far each one rests from center.</p>
       </details>
       <details>
         <summary>What causes PS5 stick drift?</summary>
-        <p>Drift means a stick's resting signal is off-center or unsteady. Possible causes are a calibration offset stored in the controller, worn or dirty stick sensors, and a stick that doesn't spring back to center. Calibration can correct a steady offset. It can't repair wear.</p>
+        <p>A wrong calibration stored in the controller, or a worn or dirty stick. Calibration can correct a steady offset. It can't repair wear.</p>
       </details>
       <details>
         <summary>Can calibration permanently fix stick drift?</summary>
-        <p>If the cause is a steady calibration offset, a correction can last once you choose Write to memory. Calibration can't guarantee a permanent repair, and it can't fix worn, dirty or damaged hardware. Compare the drift and precision tests before and after. If the signal stays noisy or off-center, the controller may need a repair.</p>
+        <p>Sometimes. If the stored calibration was off, the fix can last once you choose Write to memory. If the stick is worn, drift can come back.</p>
       </details>
       <details>
         <summary>Is it safe for my controller?</summary>
-        <p>The drift and precision tests only read from the controller. Calibration changes values on it. When the controller's memory shows as locked, nothing is saved until you choose Write to memory. Whether turning the controller off discards an unsaved change hasn't been confirmed on hardware yet. If the memory state is unknown, a change may not be temporary. This is an unofficial tool: check the result and any memory warning before you save.</p>
+        <p>The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. We haven't confirmed yet that turning it off undoes an unsaved change. This is an unofficial tool.</p>
       </details>
       <details>
         <summary>Why do I need a USB cable and Chrome or Edge?</summary>
-        <p>Calibration commands are only reliable over USB. The page talks to the controller through WebHID, which only Chromium browsers such as Chrome and Edge support. Safari and Firefox don't.</p>
+        <p>Calibration is only reliable over USB, and only Chromium browsers such as Chrome and Edge can talk to the controller.</p>
       </details>
       <details>
         <summary>Does it work with DualSense Edge or DualShock 4?</summary>
@@ -362,7 +370,7 @@
       </details>
       <details>
         <summary>Is it really free?</summary>
-        <p>Yes. It's free and open source (MIT License), with no account and no ads. Anonymous sharing is on by default, but nothing is sent until you answer the notice on your first visit. You can turn it off there or in the footer.</p>
+        <p>Yes: open source, no account, no ads. Sharing anonymous results is on by default, but nothing is sent until you answer the notice on your first visit. You can turn it off there or in the footer.</p>
       </details>
     </section>
 
@@ -371,27 +379,21 @@
       <div class="guides-grid">
         <a class="guide-card" href="guides/ps5-stick-drift-fix/">
           <b>PS5 stick drift fix: calibration or repair?</b>
-          <span>Start with what the drift test shows. See when calibration helps and when the stick needs a repair.</span>
         </a>
         <a class="guide-card" href="guides/ps5-controller-stick-drift-test/">
           <b>PS5 controller stick drift test online</b>
-          <span>How the automatic test measures a DualSense at rest, and how to tell a stable offset from a noisy signal.</span>
         </a>
         <a class="guide-card" href="guides/dualsense-stick-drift-percentage/">
           <b>DualSense stick drift percentage</b>
-          <span>How much drift is normal, and why a resting stick does not read 0%.</span>
         </a>
         <a class="guide-card" href="guides/calibrate-dualsense-controller/">
           <b>DualSense calibration online</b>
-          <span>When calibration can correct drift, how Quick and Guided calibration differ, and how to save the result.</span>
         </a>
         <a class="guide-card" href="guides/stick-drift-after-calibration/">
           <b>Drift came back after calibrating</b>
-          <span>Whether it was saved, where the stick stops after release, and what else moves the center.</span>
         </a>
         <a class="guide-card" href="guides/sense-calibrator-vs-dualshock-tools/">
           <b>Sense Calibrator vs dualshock-tools</b>
-          <span>Two free browser tools compared: which controllers each supports and when to use which.</span>
         </a>
       </div>
     </section>
@@ -455,7 +457,7 @@
       <div class="save-step-body">
         <p id="save-step-kicker" class="save-step-kicker">Last step</p>
         <h3 id="save-step-title" class="save-step-title">Save it to the controller</h3>
-        <p class="save-step-text">Until you save, the calibration should be lost when the controller turns off. Unplugging the cable may lose it too (not confirmed).</p>
+        <p class="save-step-text">Until you save, it should be lost when the controller turns off. Unplugging the cable may lose it too (not confirmed).</p>
         <p id="save-step-numbers" class="save-step-numbers hidden"></p>
         <span id="banner-lock" class="banner-lock hidden"></span>
       </div>
@@ -511,28 +513,28 @@
       <div class="action action-main">
         <div>
           <h4>Quick calibration</h4>
-          <p>Re-centers both sticks automatically, usually in under half a minute. Leave the controller alone while it runs.</p>
+          <p>Re-centers both sticks, usually in under half a minute.</p>
         </div>
         <button id="btn-quick" class="btn btn-primary">Start</button>
       </div>
       <div class="action">
         <div>
           <h4>Guided calibration</h4>
-          <p>A 4-step procedure moving the sticks to the corners, for a stick that rests 15% or more off-center, where Quick can't start. Closer to center, Quick usually does better.</p>
+          <p>For a stick that rests 15% or more off-center. Four steps by hand.</p>
         </div>
         <button id="btn-wizard" class="btn btn-secondary">Start</button>
       </div>
       <div class="action">
         <div>
           <h4>Range calibration</h4>
-          <p>Sets how far each stick travels: you roll both sticks around the edge. Use it only if a stick doesn’t reach full travel or reads at the edge. It doesn’t fix drift.</p>
+          <p>Only if a stick doesn’t reach full travel or reads at the edge. It doesn’t fix drift.</p>
         </div>
         <button id="btn-range" class="btn btn-secondary">Start</button>
       </div>
       <div class="action">
         <div>
           <h4>Precision test</h4>
-          <p>Three short checks, about 15 seconds: center, return and range. You get a calibration score and a stability score, compared with this controller&rsquo;s last result.</p>
+          <p>Three short checks, about 15 seconds.</p>
         </div>
         <button id="btn-game" class="btn btn-secondary">Start</button>
       </div>
@@ -563,7 +565,7 @@
 
     <details class="log-panel">
       <summary>HID command log</summary>
-      <pre id="log" aria-live="off"></pre>
+      <pre id="log" aria-live="off" lang="en" translate="no"></pre>
     </details>
 
   </section>
@@ -576,7 +578,7 @@
       <h3 id="diag-title">Diagnostic recording</h3>
       <button id="btn-diag-close" class="btn btn-ghost btn-sm" type="button">Close</button>
     </div>
-    <p class="diag-intro">For a stick that drifts again soon after calibrating. It starts by itself when you connect a controller: the page notes connections, each calibration and Write, and where each stick stops every time you let go of it. It stays in this tab and starts over every 30 minutes. Nothing is sent unless you press Send and confirm. Stop turns it off for this visit.</p>
+    <p class="diag-intro">For a stick that drifts again soon after calibrating. It starts by itself when you connect a controller. It stays in this tab. Nothing is sent unless you press Send and confirm.</p>
     <p id="diag-status" class="diag-status" role="status">Not recording.</p>
     <div class="diag-actions">
       <button id="btn-diag-start" class="btn btn-primary btn-sm" type="button">Start recording</button>
@@ -606,9 +608,9 @@
   <span>Calibration protocol derived from <a href="https://github.com/dualshock-tools/dualshock-tools.github.io" target="_blank" rel="noopener">dualshock-tools</a> (MIT).</span>
   <span>Unofficial tool &middot; use at your own risk.</span>
   <span><button id="btn-diag-open" class="footer-link" type="button" aria-controls="diag-panel" aria-expanded="false">Diagnostic recording</button></span>
-  <label class="telemetry-label" title="Anonymous: calibration outcomes, signed stick positions by axis, Quick verification stability, missing Range checks, saving and resting stick noise; no serial number, device ID, typed text or exact time">
+  <label class="telemetry-label" title="Anonymous calibration results and stick readings; no serial number or device ID">
     <input type="checkbox" id="telemetry-consent-footer">
-    <span>Share anonymous telemetry: each calibration&rsquo;s type and outcome; signed stick position by axis before and after Quick or Guided, and after each Quick pass; Quick verification stability and missing Range checks; each Write to memory attempt and, if a result wasn&rsquo;t saved, why (Write locked, cancelled, disconnected, page closed); short summaries of resting stick noise; where each stick stops after you let it go, and time since the last calibration, rounded to 10 s. No serial number, device ID, typed text or exact time (on by default; <a href="https://github.com/martino-vigiani/sense-calibrator#telemetry--privacy" target="_blank" rel="noopener">what&rsquo;s sent &amp; why</a>)</span>
+    <span>Share anonymous calibration results and stick readings. No serial number or device ID (on by default; <a href="https://github.com/martino-vigiani/sense-calibrator#telemetry--privacy" target="_blank" rel="noopener">what&rsquo;s sent &amp; why</a>)</span>
   </label>
 </footer>
 
@@ -620,7 +622,7 @@
     <p id="quick-handsoff" class="handsoff" data-level="unknown">Waiting for the controller…</p>
     <p id="quick-battery" class="hint battery-hint hidden"></p>
     <div class="progress" role="progressbar" aria-label="Calibration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="quick-bar"></i></div>
-    <label class="telemetry-label" title="Anonymous: calibration outcomes, signed stick positions by axis, Quick verification stability, missing Range checks, saving and resting stick noise; no serial number, device ID, typed text or exact time">
+    <label class="telemetry-label" title="Anonymous calibration results and stick readings; no serial number or device ID">
       <input type="checkbox" id="telemetry-consent">
       <span>Share anonymous calibration results</span>
     </label>
@@ -647,7 +649,7 @@
         <line id="wizard-line" x1="60" y1="60" x2="26" y2="26" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
         <circle id="wizard-target" cx="26" cy="26" r="9" fill="currentColor"/>
       </svg>
-      <p id="wizard-msg" role="status">This re-centers the sticks by measuring where they rest after each move. Once it starts, keep this page open and the controller connected. If a step keeps failing, <b>Stop</b> ends it without applying a partial calibration; the controller then needs a restart.</p>
+      <p id="wizard-msg" role="status">Keep this page open and the controller connected. <b>Stop</b> ends it without applying a partial calibration; the controller then needs a restart.</p>
     </div>
     <p id="wizard-handsoff" class="handsoff" data-level="unknown">Waiting for the controller…</p>
     <p id="wizard-battery" class="hint battery-hint hidden"></p>
@@ -674,11 +676,8 @@
   <div class="modal-panel" tabindex="-1">
     <h3 id="range-title">Range calibration</h3>
     <div id="range-intro">
-      <p>Range calibration teaches the controller how far each stick travels. <b>Rotate both sticks slowly
-        against the rim</b>: cover the edge, reach all four sides, make two full turns in total, then reverse
-        for at least half a turn. Each stick has its own checklist.</p>
-      <p><b>Once it starts there is no Cancel.</b> Done needs every check on both sticks. The only
-        way out without finishing is to turn the controller off (hold PS for 10 s).</p>
+      <p><b>Rotate both sticks slowly against the rim</b>: two full turns, then at least half a turn back.</p>
+      <p><b>Once it starts there is no Cancel.</b> The only way out without finishing is to turn the controller off (hold PS for 10 s).</p>
       <p id="range-intro-pinned" class="hint hidden"></p>
     </div>
     <p id="range-msg" class="hidden">The controller is sampling. Keep each stick gently against the rim.</p>
@@ -698,7 +697,7 @@
         <p id="range-areas-r" class="range-areas"></p>
       </figure>
     </div>
-    <p id="range-legend" class="range-legend">Dashed sectors need more reach. Done needs every check on both sticks.</p>
+    <p id="range-legend" class="range-legend">Dashed sectors need more reach.</p>
     <p id="range-help" class="range-help" hidden></p>
     <div class="range-minmax mono" id="range-minmax">
       <span>LX</span><span>LY</span><span>RX</span><span>RY</span>
@@ -708,7 +707,7 @@
       <span>Lowest stick coverage</span>
     </div>
     <div class="progress" role="progressbar" aria-label="Range edge coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="range-bar"></i></div>
-    <p id="range-exit-hint" class="hint">There is no Cancel. Complete every check on both sticks, or turn the controller off (hold PS for 10 s) to leave without finishing.</p>
+    <p id="range-exit-hint" class="hint">There is no Cancel: to leave without finishing, turn the controller off (hold PS for 10 s).</p>
     </div>
     <div class="modal-actions">
       <button id="btn-range-cancel" class="btn btn-ghost">Cancel</button>
@@ -722,8 +721,7 @@
 <div id="modal-flash" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="flash-title">
   <div class="modal-panel modal-narrow" tabindex="-1">
     <h3 id="flash-title">Write to the controller's memory?</h3>
-    <p>This saves the current calibration to the DualSense's memory. It then <b>stays active after the controller
-      turns off</b>, on PS5, PC and anywhere else.</p>
+    <p>The calibration <b>stays active after the controller turns off</b>, on PS5, PC and anywhere else.</p>
     <ul id="flash-numbers" class="flash-numbers mono hidden" aria-label="Current result"></ul>
     <div id="flash-warning" class="flash-warning hidden">
       <p id="flash-warning-text"></p>
@@ -751,7 +749,7 @@
       <li>Where each stick stopped after each release, and its resting position once per second.</li>
       <li>No serial number, device ID, raw stick reports or typed text.</li>
     </ul>
-    <p class="hint">Only this report is sent, only now. Your telemetry setting doesn&rsquo;t change. If you also share telemetry, the calibration results in it are the same values, so the report can be matched to this visit&rsquo;s telemetry. Reports are kept for 180 days, then deleted.</p>
+    <p class="hint">Only this report is sent, only now. If you also share telemetry, the report can be matched to this visit&rsquo;s telemetry. Reports are kept for 180 days, then deleted.</p>
     <p id="diag-send-msg" class="diag-send-msg" role="status"></p>
     <div class="modal-actions">
       <button id="btn-diag-send-cancel" class="btn btn-ghost" type="button" data-autofocus>Cancel</button>

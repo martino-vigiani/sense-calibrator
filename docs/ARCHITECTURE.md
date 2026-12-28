@@ -27,6 +27,7 @@ The table goes from the bottom of `js/app/` to the top.
 | --- | --- |
 | `dom` `motion` `signal` `tab-flag` `local-store` | nothing: `$`, `log`, `toast`, `setLive`, motion tokens, `growBlock`, signals, `sessionStorage` flags, `localStorage` with its failure modes |
 | `stick-dial` `dials` `aria-sync` | the dial canvases and their ×10 zoom; ARIA derived from bars and wizard dots |
+| `translate-dom` `language` | the English of every translated text node; the chosen language and the observer that translates new text ([translations.md](translations.md)) |
 | `session` | the connected controller (`ds5`), its info and salted key, the one-operation gate `ops` |
 | `sticks` | the last stick reading; `stickSource` and `pageClock`, which `js/calib` runs on |
 | `modals` | the open modal, focus trap, return focus, background `inert` |
@@ -70,6 +71,7 @@ Two registrations do the same job for a value: `nameBusyTitle` (`tab-title`, set
 
 - **A threshold or a decision**: `js/calib`, pure, with a unit test.
 - **A sentence shown after a calibration**: `js/ui/outcome.js`.
+- **Any sentence at all**: written in English where it is used, then added to every dictionary in `js/i18n/`. See [translations.md](translations.md).
 - **A button**: its handler in the module that owns the behaviour, one line in `js/app.js`.
 - **State tied to a controller**: in its owner, with a `forget…` called from `teardown`.
 - **Something that reads the sticks**: a `feed…` function, called from `input-router`.

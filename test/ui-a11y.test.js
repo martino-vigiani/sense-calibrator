@@ -183,7 +183,7 @@ test('game.js writes its live regions only when the text changes', async () => {
   const src = await readFile(new URL('../js/game.js', import.meta.url), 'utf8');
   // La vista del test è ricalcolata a ogni frame: #game-instr e #game-why
   // (role="status") passano solo dal writer con il confronto.
-  assert.match(src, /const setText = \(el, value\) => \{ if \(el && el\.textContent !== value\) el\.textContent = value; \};/);
+  assert.match(src, /const setText = \(el, value\) => \{ if \(el && el\.textContent !== localize\(value\)\) el\.textContent = value; \};/);
   assert.doesNotMatch(src, /elInstr\.textContent\s*=/);
   assert.doesNotMatch(src, /elWhy\.textContent\s*=/);
 });

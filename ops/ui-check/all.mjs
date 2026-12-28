@@ -1,8 +1,8 @@
-// I quattro controlli nel browser insieme, con il server incluso (solo sviluppo).
+// I cinque controlli nel browser insieme, con il server incluso (solo sviluppo).
 //
 //   PLAYWRIGHT=/path/to/playwright/index.mjs node ops/ui-check/all.mjs [nomi]
 //
-// Nomi: range game telemetry-v2 a11y (predefinito: tutti). Ogni controllo resta
+// Nomi: range game telemetry-v2 a11y i18n (predefinito: tutti). Ogni controllo resta
 // eseguibile da solo; qui se ne stampa l'uscita quando finisce.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
-const ALL = ['range', 'game', 'telemetry-v2', 'a11y'];
+const ALL = ['range', 'game', 'telemetry-v2', 'a11y', 'i18n'];
 const names = process.argv.slice(2);
 const unknown = names.filter(n => !ALL.includes(n));
 if (unknown.length) throw new Error(`unknown check: ${unknown.join(', ')} (use ${ALL.join(', ')})`);
