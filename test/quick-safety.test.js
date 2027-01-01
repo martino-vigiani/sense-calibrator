@@ -745,7 +745,7 @@ test('app: an HID error mid-pass blocks every command until a power cycle and ne
   assert.equal(h.$('btn-flash').disabled, true);
   const panel = h.$('calib-outcome').innerHTML;
   assert.doesNotMatch(panel, /Nothing was changed/);
-  assert.match(panel, /left mid-calibration/);
+  assert.match(panel, /hold PS for 10 s.*a calibration was left open/);
   const sent = dev.commandLog.length;
   await h.click('btn-quick');
   assert.equal(h.visible('modal-quick'), false, 'Quick refuses until the controller is power-cycled');
@@ -771,7 +771,7 @@ test('app: unsaved is raised as soon as a Quick pass commits, so an unplug in pa
   assert.equal(dev.counts.end, 1);
   assert.equal(unsavedInPass2, true, 'unsaved during pass 2');
   assert.equal(session.get('sense-unsaved-in-tab'), '1', 'the tab flag survives a reload');
-  assert.ok(h.toasts().some(t => /never written to memory/.test(t)), 'the unsaved-on-exit notice is shown');
+  assert.ok(h.toasts().some(t => /calibration wasn’t saved/.test(t)), 'the unsaved-on-exit notice is shown');
 });
 
 test('app: a calibEnd that never answers shows the poisoned copy, not an earlier pass or a raw HID message', async () => {

@@ -8,6 +8,7 @@ App build 20270102. No change to how a calibration works and no new controller c
 
 - **Sharing now includes a full recording of the controller during each calibration**, to study why some attempts miss. Anyone who already shares sees the notice again first. What is recorded and for how long: [Privacy details](docs/PRIVACY.md).
 - Shorter sharing notice, footer and README section.
+- **Shorter warnings, in every language.** Each one says what to do first, then why. When they appear and what they block hasn't changed.
 
 ## 2026-12-28
 

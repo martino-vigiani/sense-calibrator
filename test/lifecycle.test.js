@@ -413,8 +413,8 @@ test('connecting sends only reads: NVS status and serial, never a write', async 
 test('a confirmed unlocked NVS at connect blocks every calibration, but not the drift test', async () => {
   const { h, A } = await setupWith(dev => { dev.nvState = 'unlocked'; });
   assert.equal(h.$('chip-nvs').textContent, 'Memory unlocked');
-  assert.match(h.$('chip-nvs').title, /changes may be permanent\. Restart the controller\./);
-  assert.ok(h.toasts().some(t => t.startsWith('Memory unlocked: changes may be permanent')));
+  assert.match(h.$('chip-nvs').title, /Restart the controller: its memory is unlocked, so changes may be permanent/);
+  assert.ok(h.toasts().some(t => t.startsWith('Restart the controller: its memory is unlocked')));
   await h.click('btn-quick');
   await h.click('btn-wizard');
   await h.run(h.click('btn-range')); await h.run(h.click('btn-range-start'));
@@ -436,7 +436,7 @@ test('an unknown NVS status shows a warning chip and still allows calibration', 
 test('a pending reboot shows a restart hint', async () => {
   const { h } = await setupWith(dev => patchNvs(dev, (buf, d) => { d.nvResponse = NV_WORD.pending_reboot; }));
   assert.equal(h.$('chip-nvs').textContent, 'Restart required');
-  assert.ok(h.toasts().some(t => /restart it/.test(t)));
+  assert.ok(h.toasts().some(t => /Restart the controller before calibrating/.test(t)));
 });
 
 test('firmware built in 2020–2021 asks for confirmation once per connection, never blocks', async () => {

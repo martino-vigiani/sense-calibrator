@@ -168,6 +168,6 @@ export function updateWriteLock() {
 
 export function unsavedOnExitMessage(nv) {
   const off = revertAdvice(nv);
-  return 'The calibration was never written to memory. '
-    + (off ?? 'We haven’t confirmed whether disconnecting discards it: run the drift test when you reconnect.');
+  return 'The calibration wasn’t saved. '
+    + (off ?? 'Run the drift test when you reconnect.');
 }

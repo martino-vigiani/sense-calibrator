@@ -68,11 +68,10 @@ export const PINNED_AXIS_PCT = 99;
 // Testo della rimessa a posto. Solo con NVS `locked` (vedi sopra). "should":
 // che lo spegnimento riporti alla calibrazione salvata è H10, non ancora
 // verificato sull'hardware; il testo non lo presenta come un fatto.
-export const POWER_OFF_ADVICE = 'Turn the controller off (hold PS for 10 s) before reconnecting it: that should discard the temporary calibration (not yet confirmed on hardware).';
-export const UNPLUG_UNKNOWN = 'We haven’t confirmed whether unplugging the cable alone does the same.';
+export const POWER_OFF_ADVICE = 'Turn the controller off (hold PS for 10 s) before reconnecting it: that should discard this calibration.';
 
 export function revertAdvice(nvStatus) {
-  return nvStatus === 'locked' ? `${POWER_OFF_ADVICE} ${UNPLUG_UNKNOWN}` : null;
+  return nvStatus === 'locked' ? POWER_OFF_ADVICE : null;
 }
 
 // Invito a salvare nel pannello dell'esito. Telemetria v2 27/9–12/10: 49
@@ -81,15 +80,15 @@ export function revertAdvice(nvStatus) {
 // pagina (6); 42 di 49 dopo un esito centrato, entro un passo o un range
 // completo. Compare solo con un esito buono (`tone: 'ok'`), una calibrazione
 // non salvata e Write libero (`saveCtaFor`): mai per un esito da controllare.
-// "should" per lo spegnimento (H10), "may … not confirmed" per lo stacco (H11).
+// "should" per lo spegnimento (H10); dello stacco (H11) non si dice nulla.
 export const SAVE_CTA_TEXT = 'Not saved yet.';
 export function saveCtaFor({ view = null, unsaved = false, lockMode = 'allowed' } = {}) {
   return !!view && view.tone === 'ok' && unsaved === true && lockMode === 'allowed' && !view.poisoned;
 }
 
 // Ricollegato dopo uno stacco con una calibrazione salvabile mai scritta. La
-// pagina non sa se lo stacco l'abbia scartata (H11): lo dice, e il test drift
-// che parte da solo mostra dove sono gli stick ora. Nessuna azione nuova:
+// pagina non sa se lo stacco l'abbia scartata (H11): il test drift che parte da
+// solo mostra dove sono gli stick ora. Nessuna azione nuova:
 // Write segue solo una calibrazione fatta da questa connessione.
 export function unsavedLostView() {
   return {
@@ -98,7 +97,7 @@ export function unsavedLostView() {
     tone: 'warn',
     title: 'The last calibration wasn’t saved',
     lines: [
-      'The controller disconnected before the calibration was written to memory. We haven’t confirmed whether unplugging discards it; turning the controller off should.',
+      'The controller disconnected before the calibration was written to memory.',
       'The drift test shows where the sticks are now.',
     ],
     sticks: [],
@@ -135,7 +134,7 @@ const SIDES = ['Left', 'Right'];
 // test drift, non un'altra calibrazione; l'azione resta Guided (che chiede
 // conferma prima di calibBegin, guidedFarStartCopy). Nessuna promessa: il
 // riavvio non è verificato come rimedio.
-export const FAR_RESTART_FIRST = 'Check that nothing is pressing the stick. Then turn the controller off (hold PS for 10 s), reconnect it and run the drift test again.';
+export const FAR_RESTART_FIRST = 'Check that nothing is pressing the stick, then turn the controller off (hold PS for 10 s), reconnect it and run the drift test again.';
 export const FAR_GUIDED_RARE = 'If nothing changes, try Guided calibration: from this far it rarely finishes.';
 export const isFarRest = offset => isNum(offset) && offset >= farStartPct();
 
@@ -152,8 +151,8 @@ export function guidedFarStartCopy({ far = [], repeat = false } = {}) {
     lead,
     lines: [
       repeat ? 'This already failed once on this controller.' : null,
-      'From this far, Guided calibration rarely finishes, and if it fails the controller must be restarted.',
-      'Check that nothing is pressing the stick. Then turn the controller off (hold PS for 10 s), reconnect it and run the drift test again.',
+      'From this far Guided rarely finishes, and a failed run needs a restart.',
+      'Check that nothing is pressing the stick, then turn the controller off (hold PS for 10 s), reconnect it and run the drift test again.',
       'Use Try anyway only if it still rests this far after that.',
     ].filter(Boolean),
   };
@@ -247,30 +246,30 @@ export function describeTier(id) {
 // Motivi, dal più grave. `disabled`: Write non si può premere. `guarded`:
 // avviso, Cancel col fuoco e seconda conferma esplicita.
 export const LOCK_REASONS = Object.freeze({
-  poisoned: { mode: 'disabled', text: 'The controller stopped responding. Turn it off (hold PS for 10 s) and reconnect it; nothing more can be sent on this connection.' },
-  'needs-power-cycle': { mode: 'disabled', text: 'A calibration pass was left open. Turn the controller off (hold PS for 10 s) and reconnect it before saving anything.' },
-  catastrophic: { mode: 'disabled', text: 'The last result is 15% or more off-center. Saving it would make the drift permanent.' },
-  pinned: { mode: 'disabled', text: 'An axis reads at the very edge. Saving would store a broken calibration.' },
-  'range-incomplete': { mode: 'disabled', text: 'The range calibration didn’t cover the whole edge. Run Range calibration again before saving.' },
+  poisoned: { mode: 'disabled', text: 'Turn the controller off (hold PS for 10 s) and reconnect it: it stopped responding.' },
+  'needs-power-cycle': { mode: 'disabled', text: 'Turn the controller off (hold PS for 10 s) and reconnect it: a calibration was left open.' },
+  catastrophic: { mode: 'disabled', text: 'Saving would make the drift permanent: the result is 15% or more off-center.' },
+  pinned: { mode: 'disabled', text: 'Saving would store a broken calibration: an axis is stuck at the edge.' },
+  'range-incomplete': { mode: 'disabled', text: 'Run Range calibration again: the last one didn’t cover the whole edge.' },
   // Il codice copre ogni range dall'esito ignoto: già chiuso (code 3), fallito,
   // interrotto, non partito o ereditato da un reload (telemetria v2: 6 save
   // con questo motivo e nessun range 'already-closed'). Il testo non dice più
   // "già chiuso" per tutti; il codice resta per il contratto v2.
-  'range-already-closed': { mode: 'disabled', text: 'The last range calibration didn’t finish normally, so the range on the controller is unknown. Run Range calibration again before saving.' },
-  'center-reload': { mode: 'disabled', text: 'A previous calibration result may still be unsafe. Complete and check a new calibration before saving.' },
-  'center-reload-guarded': { mode: 'guarded', text: 'A previous calibration result needs checking again before saving.' },
-  'much-worse': { mode: 'disabled', text: 'The result is much worse than when you started. Run Quick calibration to bring the sticks back first.' },
+  'range-already-closed': { mode: 'disabled', text: 'Run Range calibration again: the last one didn’t finish normally.' },
+  'center-reload': { mode: 'disabled', text: 'Calibrate again: the last result may not be safe.' },
+  'center-reload-guarded': { mode: 'guarded', text: 'Run the drift test first: the last result needs checking.' },
+  'much-worse': { mode: 'disabled', text: 'Run Quick calibration first: the result is much worse than when you started.' },
   'worse-than-start': { mode: 'guarded', text: 'The result is worse than when you started.' },
   'stick-worse': { mode: 'guarded', text: 'One stick moved farther from center, although the worst stick improved. Check it before saving.' },
   'axis-worse': { mode: 'guarded', text: 'An axis moved further from center than before. Check it before saving.' },
   'lost-ground': { mode: 'guarded', text: 'An earlier pass was better than the result the controller has now.' },
-  unverified: { mode: 'guarded', text: 'The last calibration couldn’t be verified. Run the drift test and check the numbers first.' },
+  unverified: { mode: 'guarded', text: 'Run the drift test first: the last calibration wasn’t verified.' },
   // Dopo un range completo, finché il test drift non ha rimisurato il centro
   // (H12: Range potrebbe averlo spostato), e quando l'ha trovato fuori. Non
   // `disabled`: il range è completo e uno stick entro il 15% si ricentra con
   // Quick; oltre il 15% e un asse al bordo restano `catastrophic`/`pinned`.
-  'range-center-unchecked': { mode: 'guarded', text: 'The center hasn’t been measured since the Range calibration, which may have moved it. Run the drift test first.' },
-  'range-center-off': { mode: 'guarded', text: 'A stick rests off-center after the Range calibration. Run Quick calibration before saving.' },
+  'range-center-unchecked': { mode: 'guarded', text: 'Run the drift test first: Range may have moved the center.' },
+  'range-center-off': { mode: 'guarded', text: 'Run Quick calibration first: a stick rests off-center after Range.' },
 });
 
 // Stato di Write da tutto ciò che la RAM del controller contiene ora.
@@ -351,14 +350,14 @@ const ACTION = {
 export const POISONED_OUTCOME = Object.freeze({
   title: 'The controller stopped responding',
   lines: Object.freeze([
-    'The controller stopped responding. A calibration may or may not have been applied. Turn it off (hold PS for 10 s) and reconnect it, then run the drift test.',
+    'Turn it off (hold PS for 10 s), reconnect it and run the drift test. A calibration may or may not have been applied.',
   ]),
 });
 export const isPoisonError = error => error?.timeout === true || error?.poisoned === true;
 
 // Sessione di calibrazione lasciata aperta da un errore a metà passata: come
 // dopo uno stallo, il controller va spento prima di qualunque altro comando.
-const LEFT_OPEN = 'The controller was left mid-calibration. Turn it off (hold PS for 10 s) and reconnect it before calibrating or saving again.';
+const LEFT_OPEN = 'Turn the controller off (hold PS for 10 s) and reconnect it before calibrating or saving: a calibration was left open.';
 
 // Ricollegato (o pagina ricaricata) con il blocco "sessione aperta" ancora
 // attivo: scollegare non spegne il controller, quindi la sessione lasciata
@@ -372,10 +371,10 @@ export function powerCycleReminderView({ reload = false } = {}) {
     tone: 'bad',
     title: 'Restart the controller before calibrating',
     lines: [
+      'Use Restart, or hold PS for 10 s, then reconnect it. Unplugging or reloading isn’t enough.',
       reload
-        ? 'This page was reloaded with a calibration pass open, maybe on this controller. Reloading or reconnecting doesn’t turn it off.'
-        : 'A calibration pass is still open on this controller: unplugging it doesn’t turn it off.',
-      'Calibrating or saving now could store that unfinished pass. Restart the controller first (or turn it off by holding PS for 10 s), then reconnect it.',
+        ? 'The page was reloaded during a calibration, maybe on this controller: saving now could store an unfinished one.'
+        : 'A calibration is still open: saving now could store it unfinished.',
     ],
     sticks: [],
     actions: [ACTION.restart, ACTION.poweredOff],
@@ -386,7 +385,7 @@ export function powerCycleReminderView({ reload = false } = {}) {
 
 // Un pollice fermo al bordo durante la verifica dà la stessa lettura di un
 // asse bloccato: prima si esclude quello, poi si passa a Range.
-export const PINNED_HELD_CHECK = 'A stick held at the edge reads the same: let go of both sticks and run the drift test again first.';
+export const PINNED_HELD_CHECK = 'Let go of both sticks and run the drift test again: a held stick reads the same.';
 
 function routeFor(worst, pinned) {
   if (pinned) return [ACTION.range, ACTION.guided];
@@ -479,15 +478,15 @@ export function quickOutcomeView(run, { nvStatus = null } = {}) {
     // una riparazione di calibBegin che ha committato) la RAM monta già una
     // calibrazione nuova e non salvata, e la pagina alza `unsaved`.
     const earlier = run.committedBefore === true || (isNum(run.pass) && run.pass > 1);
-    let first = 'Nothing was committed, but the controller was left mid-calibration.';
+    let first = 'Nothing was committed.';
     if (earlier && isNum(run.pass) && run.pass > 1) {
-      first = `Pass ${run.pass} was abandoned before it was committed, and the controller was left mid-calibration. The calibration from the previous pass is active on the controller and hasn’t been saved.`;
+      first = `Pass ${run.pass} wasn’t committed. The one before it is active, but not saved.`;
     } else if (earlier) {
-      first = 'This pass was abandoned before it was committed, and the controller was left mid-calibration. Closing a leftover calibration session when the run started already changed the calibration, and it hasn’t been saved.';
+      first = 'This pass wasn’t committed. The calibration had already changed when it started, and isn’t saved.';
     }
     return view('bad', 'Calibration stopped: the sticks never settled', [
-      first,
       'Turn the controller off (hold PS for 10 s) and reconnect it before calibrating or saving again.',
+      first,
     ]);
   }
   if (outcome === 'error' && isPoisonError(run.error)) {
@@ -498,7 +497,7 @@ export function quickOutcomeView(run, { nvStatus = null } = {}) {
     const leftOpen = run.needsPowerCycle === true;
     return view(committed || leftOpen ? 'bad' : 'warn', 'Calibration failed', [
       `The controller reported: ${message.replace(/\.+$/, '')}.`,
-      committed ? 'A calibration was already applied to the controller and its result wasn’t verified. Run the drift test before deciding to save.'
+      committed ? 'Run the drift test before saving: a calibration was applied but not verified.'
         : (leftOpen ? null : 'Nothing was changed on the controller.'),
       leftOpen ? LEFT_OPEN : 'If it keeps failing, restart the controller.',
     ], leftOpen ? [] : [ACTION.retest], { center: committed || leftOpen ? { ...center, committed: true } : null });
@@ -507,7 +506,7 @@ export function quickOutcomeView(run, { nvStatus = null } = {}) {
   // consiglio giusto è Range, non Guided. Write resta spento per entrambi.
   if (pinned) {
     return view('bad', 'An axis is stuck at the edge', [
-      'After calibration an axis reads at the very edge. Saving it would store a broken calibration.',
+      'Don’t save this: it would store a broken calibration.',
       PINNED_HELD_CHECK,
       revert,
       'If it still reads at the edge, try Range calibration.',
@@ -516,19 +515,18 @@ export function quickOutcomeView(run, { nvStatus = null } = {}) {
   // Rete di sicurezza indipendente dall'esito: 15% o più non è mai un successo.
   if (outcome === 'catastrophic' || (isNum(worst) && worst >= QUICK_CATASTROPHIC_PCT)) {
     return view('bad', 'Don’t save this result', [
-      `The last pass ended at ${pct(worst)}${isNum(beforeWorst) ? ` (it started at ${pct(beforeWorst)})` : ''}: far too off-center for a released stick. A stick was probably held or moved, or the sensor is failing.`,
+      `The last pass ended at ${pct(worst)}${isNum(beforeWorst) ? ` (it started at ${pct(beforeWorst)})` : ''}. A stick was probably held or moved, or the sensor is failing.`,
       revert ?? 'Run it again with the controller on a table and both sticks released, or use Guided calibration.',
-      'Quick calibration stopped by itself: it doesn’t retry at this distance.',
     ], [ACTION.guided, ACTION.recovery]);
   }
   if (outcome === 'moved' && !isNum(worst)) {
     return view('warn', 'Calibration stopped: the sticks weren’t released', [
-      'A pass was applied but couldn’t be checked before the sticks were touched. Run the drift test to see where they are now.',
+      'Run the drift test before saving: a pass was applied but not checked.',
     ], [ACTION.retest]);
   }
   if (outcome === 'unverified' || !isNum(worst)) {
     return view('warn', 'Result not verified', [
-      'The calibration was applied, but the sticks never held still long enough to measure it. Run the drift test before deciding to save.',
+      'Run the drift test before saving: the calibration was applied, but the sticks moved too much to measure it.',
     ], [ACTION.retest]);
   }
   // Riprovare aiuta: nei dati reali, dopo un risultato non centrato, circa 4 persone su 10
@@ -551,7 +549,7 @@ export function quickOutcomeView(run, { nvStatus = null } = {}) {
       ], [ACTION.quick]);
     case 'worse-than-start':
       return view('bad', 'Worse than when you started', [
-        `Don’t write this to memory. ${regressed.length ? `The ${regressed.join(' and ')} stick worsened. ` : ''}The worst stick is ${fmt(worst)}; it started at ${fmt(beforeWorst)}.`,
+        `Don’t write this to memory: the worst stick went from ${fmt(beforeWorst)} to ${fmt(worst)}.`,
         revert ?? 'Run Quick again with the controller on a table and both sticks released.',
       ], [ACTION.quick]);
     case 'lost-ground':
@@ -621,34 +619,34 @@ export function guidedOutcomeView({ before = null, after = null, error = null, c
     // staccare il cavo. Il blocco di Write resta quello dell'errore.
     const why = {
       corner: 'The requested corner could not be reached.',
-      stuck: 'A stick stayed too far from center with nobody touching it. After restarting the controller, run the drift test again. If a stick still rests beyond 50%, it is probably faulty or something is pressing it.',
+      stuck: 'A stick stayed too far from center with nobody touching it. After the restart, run the drift test again: if it still does, it is probably faulty or something is pressing it.',
       far: 'A stick kept settling too far from where it rested at the start.',
       rest: 'The sticks didn’t settle where they rested at the start.',
     }[stopped.why] ?? null;
     return view('error', 'bad', 'Guided calibration stopped', [
+      'Use Restart, or hold PS for 10 s, before calibrating or saving again.',
       why,
-      committed ? 'Closing a leftover calibration session at the start already changed the calibration, and it hasn’t been saved.'
+      committed ? 'The calibration had already changed when this run started, and isn’t saved.'
         : 'Nothing from this run was committed.',
-      'The controller is still mid-calibration. Restart it, or turn it off (hold PS for 10 s), before calibrating or saving again.',
     ], [ACTION.restart, ACTION.poweredOff], { center: { ...center, outcome: 'error', worst: null, committed: true } });
   }
   if (error) {
     return view('error', committed || leftOpen ? 'bad' : 'warn', 'Guided calibration failed', [
       `The controller reported: ${String(error.message ?? error).replace(/\.+$/, '')}.`,
-      committed ? 'Part of it may have been applied. Run the drift test before deciding to save.'
+      committed ? 'Run the drift test before saving: part of it may have been applied.'
         : (leftOpen ? null : 'Nothing was changed on the controller.'),
       leftOpen ? LEFT_OPEN : 'If it keeps failing, restart the controller.',
     ], leftOpen ? [] : [ACTION.retest], { center: committed || leftOpen ? { ...center, outcome: 'error', worst: null, committed: true } : null });
   }
   if (!isNum(worst)) {
     return view('unverified', 'warn', 'Guided calibration applied, not verified', [
-      'The sticks didn’t hold still long enough to measure the result. Run the drift test before deciding to save.',
+      'Run the drift test before saving: the calibration was applied, but the sticks moved too much to measure it.',
     ], [ACTION.retest]);
   }
   // Come nella rapida: prima del 15%.
   if (pinned) {
     return view('pinned', 'bad', 'An axis is stuck at the edge', [
-      'An axis reads at the very edge. Saving it would store a broken calibration.',
+      'Don’t save this: it would store a broken calibration.',
       PINNED_HELD_CHECK,
       revert,
       'If it still reads at the edge, try Range calibration.',
@@ -656,7 +654,7 @@ export function guidedOutcomeView({ before = null, after = null, error = null, c
   }
   if (worst >= QUICK_CATASTROPHIC_PCT) {
     return view('catastrophic', 'bad', 'Don’t save this result', [
-      `The result is ${pct(worst)}: far too off-center. A stick was probably still held when a corner was sampled, or the sensor is failing.`,
+      `The result is ${pct(worst)}. A stick was probably held or moved, or the sensor is failing.`,
       revert ?? 'Run Guided again, releasing both sticks fully before each Continue.',
     ], [ACTION.guided]);
   }
@@ -665,9 +663,9 @@ export function guidedOutcomeView({ before = null, after = null, error = null, c
   const outcome = classifyOutcome({ worst, beforeWorst, bestWorst: beforeWorst, maxNoise: noise, unstableEvents: 0, passes: [worst] }, QUICK_DEFAULTS);
   if (outcome === 'worse-than-start') {
     return view(outcome, 'bad', 'Worse than when you started', [
-      `Don’t write this to memory. ${regressed.length ? `The ${regressed.join(' and ')} stick worsened. ` : ''}The worst stick is ${fmt(worst)}; it started at ${fmt(beforeWorst)}.`,
+      `Don’t write this to memory: the worst stick went from ${fmt(beforeWorst)} to ${fmt(worst)}.`,
       revert,
-      'Quick calibration usually brings the sticks back to center: run it now, with the controller on a table and both sticks released.',
+      'Run Quick calibration with both sticks released: it usually brings them back to center.',
     ], [ACTION.quick]);
   }
   // Un asse peggiorato va detto anche quando il raggio dello stick migliora.
@@ -705,24 +703,22 @@ export function rangeOutcomeView({ incomplete = false, alreadyClosed = false, er
   if (error) {
     return view(committed || leftOpen ? 'bad' : 'warn', 'Range calibration failed', [
       `The controller reported: ${String(error.message ?? error).replace(/\.+$/, '')}.`,
-      committed || leftOpen ? 'The range session may still be open. Turn the controller off (hold PS for 10 s) before trying again. Write is off until a complete Range calibration replaces it.' : 'Nothing was changed on the controller.',
+      committed || leftOpen ? 'Turn the controller off (hold PS for 10 s) before trying again. Write is off until a complete Range calibration.' : 'Nothing was changed on the controller.',
     ], [ACTION.range]);
   }
   if (alreadyClosed) {
     return view('warn', 'Range session had already closed', [
-      'The controller had already ended the range session, so nothing from this run was applied.',
-      'Write stays off until a range calibration completes: run it again.',
+      'Run Range calibration again: nothing from this run was applied, and Write is off until one completes.',
     ], [ACTION.range]);
   }
   if (incomplete) {
     return view('bad', 'Range incomplete: not saved', [
-      'The sticks didn’t cover the whole edge, and the controller is now using that partial range. Write is off.',
-      'Run Range calibration again and rotate both sticks all the way round, pressed against the edge.',
+      'Run Range calibration again, with both sticks pressed against the edge all the way round. The controller is using a partial range, so Write is off.',
     ], [ACTION.range]);
   }
   if (range.centerUnchecked) {
     return view('ok', 'Range calibration applied (not saved yet)', [
-      'Next, the drift test measures the center again with the new range. Don’t save before it has run.',
+      'Don’t save yet: the drift test measures the center again first.',
     ], [ACTION.retest]);
   }
   return view('ok', 'Range calibration applied (not saved yet)', [
@@ -770,18 +766,18 @@ export function rangeRecheckView({ before = null, after }) {
   // il 15% in meno di 1 caso su 10 e di solito si interrompe. Dati osservati.
   if (pinned) {
     return view('bad', 'An axis is still at the edge after Range', [
-      'Range calibration didn’t bring it back, and saving would store a broken calibration. Write is off.',
+      'Write is off: saving would store a broken calibration.',
       'The stick is likely faulty: check that nothing is pressing it.',
-      'You can still try Guided calibration, but from the edge it rarely finishes, and if it fails the controller must be restarted.',
+      'Guided rarely finishes from the edge, and a failed run needs a restart.',
     ], [ACTION.guided]);
   }
   if (isNum(worst) && worst >= GUIDED_ONLY_MIN) {
     return view('bad', 'Range applied, but the center is far off', [
-      `${subject} ${off.length === 2 ? 'rest' : 'rests'} ${fmt(worst)} from center after the Range calibration: too far for Quick calibration. Write is off: use Guided calibration.`,
+      `${subject} ${off.length === 2 ? 'rest' : 'rests'} ${fmt(worst)} from center, too far for Quick. Write is off: use Guided calibration.`,
     ], [ACTION.guided]);
   }
   return view('warn', moved ? 'Range applied, but the center moved' : 'Range applied, but the center is off', [
-    `${subject} ${moved ? 'moved off-center' : off.length === 2 ? 'rest off-center' : 'rests off-center'} after the Range calibration. Run Quick calibration now, before saving, then write the result to memory.`,
+    `Run Quick calibration before saving: ${subject.toLowerCase()} ${moved ? 'moved off-center' : off.length === 2 ? 'rest off-center' : 'rests off-center'}.`,
   ], [ACTION.quickNow, ACTION.retest]);
 }
 
@@ -798,8 +794,8 @@ export function firmwareRefusesCalibration({ board = null, fw = null } = {}) {
 }
 const FIRMWARE_UPDATE_HOW = 'on a PS5: Settings → Accessories → Controllers → Wireless Controller Device Software; on Windows: Sony’s “Firmware updater for DualSense wireless controller”';
 // Avviso alla connessione (#fw-warning) e riga nei pannelli di un avvio fallito.
-export const FIRMWARE_WARNING = `In our data so far, calibration has almost never worked on this board with this firmware. Update the controller firmware first (${FIRMWARE_UPDATE_HOW}), then reconnect. You can still try calibrating.`;
-export const FIRMWARE_UPDATE_LINE = `In our data so far, calibration has almost never started on this board with this firmware: update the controller firmware (${FIRMWARE_UPDATE_HOW}), then reconnect.`;
+export const FIRMWARE_WARNING = `Update the controller firmware first (${FIRMWARE_UPDATE_HOW}), then reconnect. In our data so far, calibration has almost never worked with this board and firmware.`;
+export const FIRMWARE_UPDATE_LINE = FIRMWARE_WARNING;
 
 // rangeBegin inviato ma non accettato (codice di rifiuto, risposta incoerente
 // o persa dopo l'invio). Telemetria v2 27/9–12/10: 9 range 'error' su 28 erano
@@ -816,19 +812,18 @@ export const FIRMWARE_UPDATE_LINE = `In our data so far, calibration has almost 
 export function rangeStartFailedView({ error = null, again = false, clearedBy = null } = {}) {
   if (error && isPoisonError(error)) return rangeOutcomeView({ error });
   const retry = clearedBy === 'confirm'
-    ? 'The last block was cleared with “I already turned it off”, so the controller probably wasn’t fully off. Hold PS for about 10 s until the light goes out (or use Restart), then reconnect it and start Range again.'
+    ? 'Hold PS for 10 s until the light goes out, or use Restart, then reconnect it and start Range again. The controller probably wasn’t fully off last time.'
     : again
-      ? 'It happened again after a restart, so this controller may not accept range calibration from this page. Trying again is unlikely to help.'
-      : 'Restart the controller first (or turn it off by holding PS for 10 s), then reconnect it and start Range again.';
+      ? 'This controller may not accept range calibration from this page: it refused again after a restart.'
+      : 'Use Restart, or hold PS for 10 s, then reconnect it and start Range again.';
   return {
     kind: 'range',
     outcome: 'range',
     tone: 'bad',
     title: 'Range calibration didn’t start',
     lines: [
-      'The controller didn’t accept the start command: a calibration session is probably still open on it.',
       retry,
-      'Calibrating and saving stay off until the controller has restarted, and Write stays off until a complete Range calibration.',
+      'A calibration is probably still open on it. Calibrating stays off until it restarts, and Write until a complete Range calibration.',
     ],
     sticks: [],
     actions: [ACTION.restart, ACTION.poweredOff],
@@ -994,10 +989,10 @@ export function driftMessage(result, { previous = null, unsaved = false, writeLo
   if (unsaved && settled) {
     const before = previous ? Math.max(previous.left.offset, previous.right.offset) : null;
     const where = worstTier?.id === 'within-1-step' ? 'Within 1 step of center now.' : 'Centered now.';
-    if (writeLock === 'disabled') text = `${where} Write is off for this calibration: see the result panel for why.`;
+    if (writeLock === 'disabled') text = `${where} Write is off: see the result panel.`;
     else if (writeLock === 'guarded' || (before !== null && worst > before + 1e-9))
-      text = `${where} This is not better than before the calibration: check the result panel before writing it to memory.`;
-    else text = `${where} This calibration is still temporary: write it to memory to keep it.`;
+      text = `${where} Check the result panel before saving: this is not better than before.`;
+    else text = `${where} Not saved yet: write it to memory to keep it.`;
   }
   if (noisy && worstTier?.id !== 'moving') {
     text += ' The signal is also noisy, cause unknown: retest with both sticks untouched.';

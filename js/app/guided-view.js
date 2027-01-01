@@ -57,13 +57,13 @@ export function wizardResultHtml(cmp, escaped) {
   let tail;
   if (!cmp.measured) tail = 'The result could not be measured (the sticks were moving): check it with the drift test.';
   else if (cmp.afterWorst >= QUICK_CATASTROPHIC_PCT) {
-    tail = '<b>This result reached the 15% safety ceiling.</b> Don’t write it to memory.'
+    tail = '<b>Don’t write this to memory: it’s 15% or more off-center.</b>'
       + (lastNvStatus === 'locked' ? ' Turn the controller off (hold PS for 10 s), which should discard it.'
         : ' Run Guided again, releasing both sticks fully before each Continue.');
   } else if (cmp.worse) {
     // Il consiglio di spegnere solo con la memoria confermata `locked` (C0-11).
-    tail = '<b>This is worse than before.</b> Don’t write it to memory'
-      + (lastNvStatus === 'locked' ? ': turn the controller off (hold PS for 10 s), which should discard it.' : '.');
+    tail = '<b>Don’t write this to memory: it’s worse than before.</b>'
+      + (lastNvStatus === 'locked' ? ' Turn the controller off (hold PS for 10 s), which should discard it.' : '');
   } else if (cmp.stickWorse?.length) {
     const changes = cmp.stickWorse.map(s => `${esc(s.name.toLowerCase())} stick ${esc(s.beforeLabel)} → ${esc(s.afterLabel)}`).join(', ');
     tail = `<b>Per-stick change: ${changes}.</b> Check it with the drift test before saving.`;

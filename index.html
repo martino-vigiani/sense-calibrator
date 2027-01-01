@@ -179,7 +179,7 @@
           {
             "@type": "Question",
             "name": "Is it safe for my controller?",
-            "acceptedAnswer": { "@type": "Answer", "text": "The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. We haven't confirmed yet that turning it off undoes an unsaved change. This is an unofficial tool." }
+            "acceptedAnswer": { "@type": "Answer", "text": "The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. This is an unofficial tool." }
           },
           {
             "@type": "Question",
@@ -373,7 +373,7 @@
       </details>
       <details>
         <summary>Is it safe for my controller?</summary>
-        <p>The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. We haven't confirmed yet that turning it off undoes an unsaved change. This is an unofficial tool.</p>
+        <p>The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. This is an unofficial tool.</p>
       </details>
       <details>
         <summary>Why do I need a USB cable and Chrome or Edge?</summary>
@@ -472,7 +472,7 @@
       <div class="save-step-body">
         <p id="save-step-kicker" class="save-step-kicker">Last step</p>
         <h3 id="save-step-title" class="save-step-title">Save it to the controller</h3>
-        <p class="save-step-text">Until you save, it should be lost when the controller turns off. Unplugging the cable may lose it too (not confirmed).</p>
+        <p class="save-step-text">Until you save, turning the controller off should lose it.</p>
         <p id="save-step-numbers" class="save-step-numbers hidden"></p>
         <span id="banner-lock" class="banner-lock hidden"></span>
       </div>
@@ -672,7 +672,7 @@
         <line id="wizard-line" x1="60" y1="60" x2="26" y2="26" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
         <circle id="wizard-target" cx="26" cy="26" r="9" fill="currentColor"/>
       </svg>
-      <p id="wizard-msg" role="status">Keep this page open and the controller connected. <b>Stop</b> ends it without applying a partial calibration; the controller then needs a restart.</p>
+      <p id="wizard-msg" role="status">Keep this page open and the controller connected. If you press <b>Stop</b>, nothing is committed but the controller needs a restart.</p>
     </div>
     <p id="wizard-handsoff" class="handsoff" data-level="unknown">Waiting for the controller…</p>
     <p id="wizard-battery" class="hint battery-hint hidden"></p>
@@ -700,7 +700,7 @@
     <h3 id="range-title">Range calibration</h3>
     <div id="range-intro">
       <p><b>Rotate both sticks slowly against the rim</b>: two full turns, then at least half a turn back.</p>
-      <p><b>Once it starts there is no Cancel.</b> The only way out without finishing is to turn the controller off (hold PS for 10 s).</p>
+      <p><b>Once it starts there is no Cancel.</b> To leave, turn the controller off (hold PS for 10 s).</p>
       <p id="range-intro-pinned" class="hint hidden"></p>
     </div>
     <p id="range-msg" class="hidden">The controller is sampling. Keep each stick gently against the rim.</p>

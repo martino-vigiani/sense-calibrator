@@ -4,7 +4,7 @@ import { GRID_TABLE, TIER_OVERRIDES, tierForOffset } from '../js/calib/lattice.j
 import { QUICK_CATASTROPHIC_PCT, classifyOutcome } from '../js/calib/quick-policy.js';
 import { QUICK_DEFAULTS } from '../js/calib/quick.js';
 import {
-  FAR_RESTART_FIRST, FIX_RATE, FIX_RATE_WORDS, LOCK_REASONS, QUICK_VS_GUIDED, QUICK_VS_GUIDED_WORDS, guidedQuickZoneCopy, QUICK_NEAR_LIMIT_PCT, guidedFarStartCopy, quickEntryRoute, quickPreflightCheckRoute, REPAIR_STEPS, UNPLUG_UNKNOWN, describeTier, driftMessage, flashSummary,
+  FAR_RESTART_FIRST, FIX_RATE, FIX_RATE_WORDS, LOCK_REASONS, QUICK_VS_GUIDED, QUICK_VS_GUIDED_WORDS, guidedQuickZoneCopy, QUICK_NEAR_LIMIT_PCT, guidedFarStartCopy, quickEntryRoute, quickPreflightCheckRoute, REPAIR_STEPS, describeTier, driftMessage, flashSummary,
   guidedOutcomeView, outcomeHtml, outcomeLogLine, pinnedFromSummary, powerCycleReminderView, quickOutcomeView, quickPreflightRoute, rangeOutcomeView, rangeStartFailedView, render,
   PINNED_HELD_CHECK, rangeRecheckView, revertAdvice, saveCtaFor, stickRows, stuckAxes, writeLockFor,
 } from '../js/ui/outcome.js';
@@ -18,8 +18,6 @@ const SUCCESS = /\b(complete|completed|success|successful|done|fixed)\b/i;
 const OUTCOMES = ['catastrophic', 'moved', 'worse-than-start', 'lost-ground', 'worn', 'unstable', 'residual-deterministic', 'within-1-step', 'residual', 'centered', 'unverified', 'some-future-outcome'];
 const NV = ['locked', 'unlocked', 'pending_reboot', 'poisoned', null];
 const textOf = view => [view.title, ...view.lines, ...view.actions.map(a => a.label)].join(' ');
-// "Scollega" compare solo nella frase che dice che non è verificato (H11).
-const withoutUnplugCaveat = text => text.split(UNPLUG_UNKNOWN).join('');
 const summary = (off, { noise = [0.2, 0.2], xy = null } = {}) => ({
   off,
   noise,
@@ -85,7 +83,7 @@ test('no quick outcome at 15% or more reads as success, and Write is disabled', 
         assert.equal(view.title, 'Don’t save this result', `${outcome} @ ${worst}`);
         assert.equal(view.tone, 'bad');
         assert.equal(writeLockFor({ center: view.center }).mode, 'disabled', `${outcome} @ ${worst}`);
-        assert.doesNotMatch(withoutUnplugCaveat(text), /unplug/i, 'unplug advice waits for H11');
+        assert.doesNotMatch(text, /unplug/i, 'unplug advice waits for H11');
       }
       assert.doesNotMatch(outcomeLogLine({ outcome, worst }), SUCCESS);
     }
@@ -107,7 +105,8 @@ test('the real runaway [100,100] from 3.55 is catastrophic, disables Write and o
 
 test('power-off advice appears only when the NVS is confirmed locked (C0-11), never as "unplug"', () => {
   assert.match(revertAdvice('locked'), /hold PS for 10 s/);
-  assert.match(revertAdvice('locked'), /haven’t confirmed whether unplugging/);
+  assert.match(revertAdvice('locked'), /should discard/);
+  assert.doesNotMatch(revertAdvice('locked'), /unplug/i, 'H11 is unverified: nothing is said about the cable');
   for (const nvStatus of ['unlocked', 'pending_reboot', 'poisoned', null, undefined]) {
     assert.equal(revertAdvice(nvStatus), null);
     for (const outcome of ['catastrophic', 'worse-than-start', 'lost-ground']) {
@@ -195,13 +194,13 @@ test('a centered retest after an unsaved calibration supports saving instead of 
   };
   const after = driftMessage(centered, { previous, unsaved: true });
   assert.doesNotMatch(after.text, /No calibration needed/);
-  assert.match(after.text, /^Worst stick: before 2\.3%.* → now 0\.6% · at floor\. Centered now\. This calibration is still temporary: write it to memory to keep it\.$/);
+  assert.match(after.text, /^Worst stick: before 2\.3%.* → now 0\.6% · at floor\. Centered now\. Not saved yet: write it to memory to keep it\.$/);
   assert.equal(after.tier, 'centered');
 
   const oneStep = { ...centered, left: { offset: 1.24, noise: 0.3, x: 0.0124, y: 0 } };
   const within = driftMessage(oneStep, { previous, unsaved: true });
   assert.doesNotMatch(within.text, /fine to use as it is/);
-  assert.match(within.text, /Within 1 step of center now\. This calibration is still temporary: write it to memory/);
+  assert.match(within.text, /Within 1 step of center now\. Not saved yet: write it to memory/);
 
   // Non migliore di prima: niente invito a salvare, rimanda al pannello.
   const worse = driftMessage(oneStep, { previous: centered, unsaved: true });
@@ -214,7 +213,7 @@ test('a centered retest after an unsaved calibration supports saving instead of 
   assert.match(locked.text, /Write is off/);
   const guarded = driftMessage(centered, { previous, unsaved: true, writeLock: 'guarded' });
   assert.doesNotMatch(guarded.text, /write it to memory to keep it/);
-  assert.match(guarded.text, /check the result panel/);
+  assert.match(guarded.text, /check the result panel/i);
 
   // Senza calibrazione attiva il testo di sempre.
   assert.match(driftMessage(centered).text, /No calibration needed/);
@@ -373,11 +372,11 @@ test('a stall reports "nothing was committed" only when that is true', () => {
   assert.match(textOf(first), /Nothing was committed/);
   const second = quickOutcomeView({ outcome: 'stalled', committed: true, needsPowerCycle: true, pass: 2, committedBefore: true });
   assert.doesNotMatch(textOf(second), /Nothing was committed/);
-  assert.match(textOf(second), /Pass 2 was abandoned/);
-  assert.match(textOf(second), /previous pass is active on the controller and hasn’t been saved/);
+  assert.match(textOf(second), /Pass 2 wasn’t committed/);
+  assert.match(textOf(second), /The one before it is active, but not saved/);
   const repaired = quickOutcomeView({ outcome: 'stalled', committed: true, needsPowerCycle: true, pass: 1, committedBefore: true });
   assert.doesNotMatch(textOf(repaired), /Nothing was committed/);
-  assert.match(textOf(repaired), /already changed the calibration/);
+  assert.match(textOf(repaired), /calibration had already changed.*isn’t saved/);
   for (const v of [first, second, repaired]) {
     assert.equal(writeLockFor({ center: v.center }).mode, 'disabled');
     assert.match(textOf(v), /Turn the controller off/);
@@ -388,7 +387,7 @@ test('the power-cycle reminder offers Restart and an explicit power-off confirma
   const view = powerCycleReminderView();
   assert.equal(view.center, null);
   assert.deepEqual(view.actions.map(a => a.id), ['restart', 'powered-off']);
-  assert.match(textOf(view), /doesn’t turn it off/);
+  assert.match(textOf(view), /Use Restart, or hold PS for 10 s.*Unplugging or reloading isn’t enough/);
   assert.match(textOf(powerCycleReminderView({ reload: true })), /reloaded/);
 });
 
@@ -397,16 +396,16 @@ test('a Range start the controller did not accept asks for a restart, never a re
   const view = rangeStartFailedView({ error: refused });
   assert.deepEqual(view.actions.map(a => a.id), ['restart', 'powered-off']);
   assert.equal(view.tone, 'bad');
-  assert.match(textOf(view), /Restart the controller first/);
-  assert.match(textOf(view), /Write stays off until a complete Range calibration/);
+  assert.match(textOf(view), /Use Restart, or hold PS for 10 s/);
+  assert.match(textOf(view), /Write until a complete Range calibration/);
   assert.doesNotMatch(textOf(view), /0x8301|unplug/i, 'raw HID words stay in the log; no unplug advice');
   assert.equal(writeLockFor({ range: view.range, needsPowerCycle: true }).mode, 'disabled');
-  assert.match(textOf(rangeStartFailedView({ error: refused, again: true })), /happened again after a restart/);
+  assert.match(textOf(rangeStartFailedView({ error: refused, again: true })), /refused again after a restart/);
   // Rifiuto subito dopo "I already turned it off": probabilmente non era spento
   // del tutto. Il blocco e le azioni restano le stesse.
   const afterConfirm = rangeStartFailedView({ error: refused, clearedBy: 'confirm' });
   assert.match(textOf(afterConfirm), /probably wasn’t fully off/);
-  assert.match(textOf(afterConfirm), /Hold PS for about 10 s/);
+  assert.match(textOf(afterConfirm), /Hold PS for 10 s until the light goes out/);
   assert.deepEqual(afterConfirm.actions.map(a => a.id), ['restart', 'powered-off']);
   assert.deepEqual(afterConfirm.range, view.range);
   assert.doesNotMatch(textOf(rangeStartFailedView({ error: refused, clearedBy: 'restart' })), /wasn’t fully off/);
@@ -492,7 +491,7 @@ test('rangeRecheckView: a stick off-center after Range → Quick first, Write gu
   assert.equal(v.verdict, 'off');
   assert.equal(v.moved, true);
   assert.equal(v.title, 'Range applied, but the center moved');
-  assert.match(v.lines[0], /^The left stick moved off-center after the Range calibration\. Run Quick calibration now, before saving/);
+  assert.match(v.lines[0], /^Run Quick calibration before saving: the left stick moved off-center\.$/);
   assert.deepEqual(v.actions.map(a => [a.id, a.label]), [['quick', 'Quick calibration'], ['retest', 'Run the drift test']]);
   assert.deepEqual(v.sticks.map(r => [r.side, r.before, r.after]), [['Left', '0.6% · at floor', '4.5%'], ['Right', '0.6% · at floor', '1.2% · 1 step']]);
   const lock = writeLockFor({ center: v.center, range: v.range });
@@ -503,7 +502,7 @@ test('rangeRecheckView: a stick off-center after Range → Quick first, Write gu
   const unknown = rangeRecheckView({ before: null, after: summary([4.47, 5.11]) });
   assert.equal(unknown.moved, false);
   assert.equal(unknown.title, 'Range applied, but the center is off');
-  assert.match(unknown.lines[0], /^Both sticks rest off-center/);
+  assert.match(unknown.lines[0], /^Run Quick calibration before saving: both sticks rest off-center/);
 });
 
 test('rangeRecheckView: 15% or more → Guided and Write disabled; an axis at the edge → Guided, disabled, likely faulty', () => {
@@ -517,7 +516,7 @@ test('rangeRecheckView: 15% or more → Guided and Write disabled; an axis at th
   assert.deepEqual(pinned.actions.map(a => a.id), ['guided']);
   assert.equal(writeLockFor({ center: pinned.center }).mode, 'disabled');
   assert.match(textOf(pinned), /likely faulty/);
-  assert.match(textOf(pinned), /Guided calibration, but from the edge it rarely finishes/);
+  assert.match(textOf(pinned), /Guided rarely finishes from the edge, and a failed run needs a restart/);
 });
 
 test('a timed-out (poisoned) controller gets its own copy: no earlier pass, no save, no Restart, no raw HID text', () => {
@@ -544,12 +543,12 @@ test('an error that left the session open never says nothing changed and asks fo
   const error = new Error('Sampling failed (0x83010103).');
   const quick = quickOutcomeView({ outcome: 'error', error, committed: false, needsPowerCycle: true, worst: null });
   assert.doesNotMatch(textOf(quick), /Nothing was changed/);
-  assert.match(textOf(quick), /left mid-calibration/);
+  assert.match(textOf(quick), /hold PS for 10 s.*a calibration was left open/);
   assert.match(textOf(quick), /0x83010103\)\.(?!\.)/, 'one full stop after the controller message');
   assert.ok(quick.center, 'the page keeps a center state for the Write lock');
   const guided = guidedOutcomeView({ before: summary([6, 0.555]), error, committed: false, leftOpen: true });
   assert.doesNotMatch(textOf(guided), /Nothing was changed/);
-  assert.match(textOf(guided), /left mid-calibration/);
+  assert.match(textOf(guided), /hold PS for 10 s.*a calibration was left open/);
   const repaired = quickOutcomeView({ outcome: 'error', error, committed: true, worst: null });
   assert.doesNotMatch(textOf(repaired), /earlier pass|Nothing was changed/);
   assert.equal(writeLockFor({ center: repaired.center }).mode, 'guarded');
@@ -737,18 +736,19 @@ test('an already-centered start: Close is the primary action, Calibrate anyway t
   assert.equal(h.$('btn-quick-go').textContent, 'Calibrate now', 'reset for the next opening');
 });
 
-test('Disconnect asks first when the calibration is unsaved, and says unplugging is unverified', async () => {
+test('Disconnect asks first when the calibration is unsaved, and promises nothing about unplugging', async () => {
   const { h } = await connectedApp();
   h.ctx.setUnsaved(true);
   let asked = null;
   h.window.confirm = text => { asked = text; return false; };
   await h.run(h.click('btn-disconnect'));
-  assert.match(asked, /hasn’t been written to memory/);
+  assert.match(asked, /isn’t saved/);
+  assert.doesNotMatch(asked, /discard|lost|lose/i, 'H11 is unverified');
   assert.ok(h.peek().ds5, 'still connected after declining');
   h.window.confirm = () => true;
   await h.run(h.click('btn-disconnect'));
   assert.equal(h.peek().ds5, null);
-  assert.ok(h.toasts().some(t => /never written to memory.*hold PS for 10 s.*haven’t confirmed whether unplugging/.test(t)));
+  assert.ok(h.toasts().some(t => /wasn’t saved.*hold PS for 10 s.*should discard/.test(t)));
 });
 
 test('the unsaved flag survives a reload in the same tab, with copy that ties it to no device', async () => {
@@ -858,7 +858,7 @@ test('a result three steps worse than the start disables Write; a smaller regres
   const g = guidedOutcomeView({ before: { off: [0.555, 0.555], noise: [0, 0], xy: [[0.4, 0.4], [0.4, 0.4]] },
     after: { off: [12.95, 3.55], noise: [0, 0], xy: [[12.9, 0.4], [3.5, 0.4]] } });
   assert.equal(g.actions[0].id, 'quick');
-  assert.match(textOf(g), /Quick calibration usually brings the sticks back/);
+  assert.match(textOf(g), /Run Quick calibration with both sticks released: it usually brings them back/);
 });
 
 test('a Quick result names the axis that stays off-center pass after pass', () => {
@@ -890,7 +890,7 @@ test('a stopped Guided run reads as stopped, offers the restart exits and never 
       assert.doesNotMatch(text, /The controller reported/);
       assert.doesNotMatch(text, SUCCESS);
       assert.match(text, /hold PS for 10 s/);
-      assert.match(text, committed ? /already changed the calibration/ : /Nothing from this run was committed/);
+      assert.match(text, committed ? /calibration had already changed.*isn’t saved/ : /Nothing from this run was committed/);
       assert.deepEqual(view.actions.map(a => a.id), ['restart', 'powered-off']);
       // il blocco vero è quello di spegnimento (la pagina lo passa sempre);
       // anche da solo l'esito non lascia Write libero
@@ -902,7 +902,7 @@ test('a stopped Guided run reads as stopped, offers the restart exits and never 
   // riavvio e un nuovo test drift, poi l'ipotesi del guasto (o di qualcosa che
   // preme lo stick) se resta oltre il 50%.
   const stuck = textOf(guidedOutcomeView({ stopped: { why: 'stuck' }, leftOpen: true, committed: false }));
-  assert.match(stuck, /After restarting the controller, run the drift test again[\s\S]*beyond 50%[\s\S]*faulty or something is pressing it/);
+  assert.match(stuck, /After the restart, run the drift test again[\s\S]*faulty or something is pressing it/);
   assert.doesNotMatch(stuck, /Range/);
 });
 
@@ -941,7 +941,7 @@ test('the far-start confirmation names the offset, the restart and says when it 
   assert.match(one.lead, /The left stick rests 72\.3% from center: nothing was sent/);
   const text = one.lines.join(' ');
   assert.match(text, /rarely finishes/);
-  assert.match(text, /must be restarted/);
+  assert.match(text, /needs a restart/);
   assert.match(text, /nothing is pressing the stick[\s\S]*hold PS for 10 s[\s\S]*drift test again/);
   assert.doesNotMatch(text, /already failed/);
   const both = guidedFarStartCopy({ far: [{ side: 'left', offset: 60 }, { side: 'right', offset: 55 }], repeat: true });

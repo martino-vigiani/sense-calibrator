@@ -71,7 +71,7 @@ test('stall, Disconnect button, Connect the same controller: Quick sends nothing
   await h.run(h.click('btn-wizard'));
   assert.deepEqual(calibCounts(dev), before, 'no calibration command after the reconnect');
   assert.deepEqual(dev.committedSamples, [], 'the partial session was never committed');
-  assert.ok(h.toasts().some(t => /Disconnecting it doesn’t count/.test(t)));
+  assert.ok(h.toasts().some(t => /Disconnecting isn’t enough/.test(t)));
 });
 
 test('the Disconnect confirmation says that disconnecting is not the power-off it needs', async () => {
@@ -80,7 +80,7 @@ test('the Disconnect confirmation says that disconnecting is not the power-off i
   h.window.confirm = text => { asked = text; return false; };
   await h.run(h.click('btn-disconnect'));
   assert.ok(h.peek().ds5, 'Cancel keeps the controller connected');
-  assert.match(asked, /Disconnecting doesn’t turn it off/);
+  assert.match(asked, /Disconnecting isn’t enough: use Restart, or hold PS for 10 s/);
 });
 
 test('a reload keeps the block: sessionStorage carries it with no device identifier', async () => {
@@ -200,7 +200,7 @@ test('a stall on pass 2 says the previous pass is active and unsaved, not "nothi
   const panel = h.$('calib-outcome').innerHTML;
   assert.match(panel, /never settled/);
   assert.doesNotMatch(panel, /Nothing was committed/);
-  assert.match(panel, /Pass 2 was abandoned/);
+  assert.match(panel, /Pass 2 wasn’t committed\. The one before it is active, but not saved/);
   assert.equal(h.$('btn-flash').disabled, true);
 });
 

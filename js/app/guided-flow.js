@@ -169,7 +169,7 @@ function wizardTimeout(w, diagnosis = null) {
   const escapeHint = offerEscape
     ? '<br>If your stick never settles at the same point, use <b>My stick doesn’t rest still</b>.'
     : '';
-  const stopHint = '<br>If this keeps failing, <b>Stop and turn off controller</b> ends the calibration without committing it.';
+  const stopHint = '<br>If this keeps failing, choose <b>Stop and turn off controller</b>: this run won’t be committed.';
   let msg;
   if (diagnosis?.why === 'no-data') {
     msg = 'The controller stopped sending stick readings. No sample was taken. Check the USB cable, then press <b>Continue</b>.'
@@ -178,11 +178,9 @@ function wizardTimeout(w, diagnosis = null) {
     const s = wizardSticksPhrase(far, diagnosis.radius);
     msg = w.stuck
       ? `<b>${s.what} ${s.verb} about ${s.amount} from center with nobody touching ${far.length === 2 ? 'them' : 'it'}.</b> `
-        + 'Guided calibration needs a resting point within 50% of center, so pressing Continue again won’t help. '
-        + 'The stick is probably stuck near the edge. Choose <b>Stop and turn off controller</b>.'
-      : `<b>${s.what} ${s.verb} about ${s.amount} from center.</b> Guided calibration needs a resting point within 50% of center. `
-        + '<b>Let go of both sticks</b>, then press <b>Continue</b>. If nobody is touching them, pressing Continue again won’t help: '
-        + 'choose <b>Stop and turn off controller</b>.';
+        + 'Choose <b>Stop and turn off controller</b>: it’s probably stuck, and pressing Continue again won’t help.'
+      : `<b>${s.what} ${s.verb} about ${s.amount} from center.</b> `
+        + '<b>Let go of both sticks</b>, then press <b>Continue</b>. If nobody is touching them, choose <b>Stop and turn off controller</b>.';
   } else if (far.length && diagnosis.dist) {
     const s = wizardSticksPhrase(far, diagnosis.dist);
     msg = `<b>${s.what} ${s.settle} about ${s.amount} away from where ${far.length === 2 ? 'they' : 'it'} rested at the start.</b> `
@@ -260,7 +258,7 @@ async function wizardSampleCorner(w, ensure, isCancelled) {
         .map(m => `the ${m.side} stick needs to go further ${m.axes[0] === 'x' ? 'sideways' : (WIZARD_CORNERS[i].ty < 0 ? 'up' : 'down')}`);
       const hint = short.length ? ` Push all the way into the corner: ${short.join(', and ')}.` : ' Push both sticks all the way into the corner.';
       const exit = w.cornerMissesAtStep >= 2
-        ? ' If this corner cannot be reached, choose <b>Stop and turn off controller</b>. No partial sample will be committed.' : '';
+        ? ' If this corner cannot be reached, choose <b>Stop and turn off controller</b>: this run won’t be committed.' : '';
       wizardShowCorner(i, `<b>${what}</b>${hint} No sample was taken.${exit}`);
       syncWizardStop(w);
     } else {
@@ -653,7 +651,7 @@ export function wizardEscape() {
 function stopWizard() {
   const w = wizard;
   if (!w || w.running || !wizardStopOffered(w)) return;
-  if (!confirm('Stop this calibration? Nothing from it will be committed, but the controller stays mid-calibration until it is turned off: restart it (or hold PS for 10 s) before calibrating or saving again.')) return;
+  if (!confirm('Stop this calibration? It won’t be committed, and you’ll need to use Restart, or hold PS for 10 s, before calibrating or saving again.')) return;
   const why = w.cornerMissesAtStep >= 2 && w.timeoutsAtStep === 0 ? 'corner'
     : w.stuck ? 'stuck' : w.lastWhy === 'far' ? 'far' : 'rest';
   w.interrupted = true;
@@ -699,7 +697,7 @@ export function openWizard() {
   wizardHideLive();
   $('wizard-diagram').classList.add('hidden');
   $('btn-wizard-escape').classList.add('hidden');
-  $('wizard-msg').innerHTML = 'Keep this page open and the controller connected. <b>Stop</b> ends it without applying a partial calibration; the controller then needs a restart.';
+  $('wizard-msg').innerHTML = 'Keep this page open and the controller connected. If you press <b>Stop</b>, nothing is committed but the controller needs a restart.';
   $('btn-wizard-next').textContent = 'Start';
   $('btn-wizard-cancel').classList.remove('hidden');
   $('btn-wizard-cancel').textContent = 'Cancel';

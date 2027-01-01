@@ -8,9 +8,9 @@ import { deviceInfo, ds5, ops } from './session.js';
 
 const NV_CHIP_TITLE = 'State of the controller\'s non-volatile memory';
 const NV_LOCKED_MESSAGE = 'The controller’s memory is locked, as it normally is.';
-export const NV_UNLOCKED_MESSAGE = 'Memory unlocked: changes may be permanent. Restart the controller.';
-export const NV_UNKNOWN_STATE_MESSAGE = 'The controller did not report its memory state. Calibration is allowed, but changes may not be temporary.';
-export const NV_PENDING_MESSAGE = 'The controller has a save pending: restart it (Restart button) before calibrating.';
+export const NV_UNLOCKED_MESSAGE = 'Restart the controller: its memory is unlocked, so changes may be permanent.';
+export const NV_UNKNOWN_STATE_MESSAGE = 'Changes may be permanent: the controller didn’t report its memory state.';
+export const NV_PENDING_MESSAGE = 'Restart the controller before calibrating: it has a save pending.';
 
 // Stato della memoria letto alla connessione (e dopo ogni flash). Solo lettura:
 // alla connessione non si scrive nulla, nemmeno il lock automatico di upstream

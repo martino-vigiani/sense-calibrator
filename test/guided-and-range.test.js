@@ -100,7 +100,7 @@ test('audit 06: moving final reports cannot become a centered Guided result', as
   assert.equal(A.counts.end, 1);
   assert.match(h.$('calib-outcome').innerHTML, /not verified/i);
   assert.equal(h.$('btn-flash').disabled, false, 'unverified result requires a guarded Write');
-  assert.match(h.$('banner-lock').textContent, /couldn’t be verified/i);
+  assert.match(h.$('banner-lock').textContent, /wasn’t verified/i);
 });
 
 test('Start with a thumb on a stick sends nothing and can still be cancelled', async () => {
@@ -471,7 +471,7 @@ test('N2: an unstable final Guided measurement above 15% still disables Write', 
     sticks: [{ name: 'Left', beforeLabel: '20%', afterLabel: '16%' },
       { name: 'Right', beforeLabel: '0.6%', afterLabel: '15.8%' }],
     stickWorse: [{ name: 'Right', beforeLabel: '0.6%', afterLabel: '15.8%' }], axisWorse: [] }, false)`);
-  assert.match(modal, /15% safety ceiling.*Don’t write it to memory/s);
+  assert.match(modal, /Don’t write this to memory: it’s 15% or more off-center/);
   assert.doesNotMatch(modal, /check this change/);
 });
 
@@ -481,7 +481,7 @@ test('N4: a Range reload lock tells the user to power off before retrying', asyn
   const session = new Map([['sense-range-write-lock-in-tab', '1']]);
   const h = await loadApp({ clock, authorized: [A], session });
   await h.advance(5000);
-  assert.match(h.$('btn-flash').title, /turn the controller off \(hold PS for 10 s\) before trying again/i);
+  assert.match(h.$('btn-flash').title, /turn the controller off \(hold PS for 10 s\), then run Range calibration again/i);
   assert.equal(h.$('btn-flash').disabled, true);
 });
 
@@ -577,7 +577,7 @@ test('an HID error inside the open wizard session requires a power cycle before 
   assert.equal(h.$('btn-flash').disabled, true);
   const panel = h.$('calib-outcome').innerHTML;
   assert.doesNotMatch(panel, /Nothing was changed/);
-  assert.match(panel, /left mid-calibration/);
+  assert.match(panel, /hold PS for 10 s.*a calibration was left open/);
   await h.advance(1000);
   const sent = A.commandLog.length;
   await h.click('btn-quick');
@@ -638,7 +638,7 @@ test('Range opens on an intro that sends nothing and says the only way out once 
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const intro = html.slice(html.indexOf('id="range-intro"'), html.indexOf('id="range-msg"')).replace(/\s+/g, ' ');
   assert.match(intro, /no Cancel/);
-  assert.match(intro, /only way out without finishing is to turn the controller off/);
+  assert.match(intro, /To leave, turn the controller off \(hold PS for 10 s\)/);
   assert.doesNotMatch(html, /If you close without rotating/, 'no copy promises a close that does not exist');
   assert.equal(h.visible('range-intro-pinned'), false);
   // Cancel ed Esc chiudono senza comandi.
@@ -771,7 +771,7 @@ test('Finish anyway names the missing directions, needs a confirmation and disab
   const nvs = A.counts.nvs;
   await h.run(h.ctx.doFlash());
   assert.equal(A.counts.nvs, nvs, 'no NVS write while the range is incomplete');
-  assert.ok(h.toasts().some(t => /Writing to memory is disabled/.test(t)));
+  assert.ok(h.toasts().some(t => /Write is off\. Run Range calibration again/.test(t)));
   const ev = h.sessions().filter(s => s.kind === 'range').at(-1);
   assert.deepEqual([ev.finishAnyway, ev.incomplete], [true, true]);
 
@@ -827,7 +827,7 @@ test('the range write lock survives a replug of the same controller (H11 unverif
   const { h, back } = await lockThenReplug({ serialA: 'E8475C3A1B2F', serialB: 'E8475C3A1B2F' });
   assert.equal(h.peek().rangeWriteLock, 'incomplete');
   assert.equal(h.$('btn-flash').disabled, true);
-  assert.ok(h.toasts().some(t => /may still have the incomplete range calibration/.test(t)));
+  assert.ok(h.toasts().some(t => /Write is off\. .*Range calibration again/i.test(t)));
   const nvs = back.counts.nvs;
   await h.run(h.ctx.doFlash());
   assert.equal(back.counts.nvs, nvs, 'no NVS write after a replug');
@@ -870,7 +870,7 @@ for (const reason of ['incomplete', 'closed', 'error']) {
     const A2 = await plug(h, h.clock, 'E8475C3A1B2F', 33);
     assert.equal(h.peek().rangeWriteLock, reason);
     assert.equal(h.$('btn-flash').disabled, true, 'Write disabled again for A');
-    assert.ok(h.toasts().some(t => /may still have the incomplete range calibration/.test(t)));
+    assert.ok(h.toasts().some(t => /Write is off\. .*Range calibration again/i.test(t)));
     const nvs = A2.counts.nvs;
     await h.run(h.ctx.doFlash());
     assert.equal(A2.counts.nvs, nvs, 'no NVS write on A');
@@ -1006,7 +1006,7 @@ for (const { mode, reason } of [
       const { h, back } = await finishAnywayThenUnplug({ serial, mode });
       assert.equal(h.peek().rangeWriteLock, reason);
       assert.equal(h.$('btn-flash').disabled, true);
-      assert.ok(h.toasts().some(t => /may still have the incomplete range calibration/.test(t)));
+      assert.ok(h.toasts().some(t => /Write is off\. .*Range calibration again/i.test(t)));
       const nvs = back.counts.nvs;
       await h.run(h.ctx.doFlash());
       assert.equal(back.counts.nvs, nvs, 'no NVS command after the replug');
@@ -1155,7 +1155,7 @@ test('a refused rangeBegin asks for a restart in the outcome panel and blocks an
   assert.equal(h.peek().busy, false);
   const panel = h.$('calib-outcome').innerHTML;
   assert.match(panel, /Range calibration didn’t start/);
-  assert.match(panel, /Restart the controller first/);
+  assert.match(panel, /Use Restart, or hold PS for 10 s/);
   assert.match(panel, /data-outcome-action="restart"/);
   assert.match(panel, /data-outcome-action="powered-off"/);
   assert.equal(h.$('btn-flash').disabled, true);
@@ -1167,7 +1167,7 @@ test('a refused rangeBegin asks for a restart in the outcome panel and blocks an
   await h.advance(2000);
   assert.equal(A.counts.range, 1);
   assert.equal(A.counts.begin, 0);
-  assert.ok(h.toasts().some(t => /^Restart the controller/.test(t)));
+  assert.ok(h.toasts().some(t => /^Use Restart, or hold PS for 10 s/.test(t)));
   // Un solo evento v2: il comando è partito, non è un range completato.
   const events = v2Range(h);
   assert.equal(events.length, 1);
@@ -1184,7 +1184,7 @@ test('after a restart Range runs again; a second refusal says the restart did no
   await h.run(h.click('btn-range')); await h.run(h.click('btn-range-start'));
   await h.advance(300);
   assert.equal(A.counts.range, 2);
-  assert.match(h.$('calib-outcome').innerHTML, /happened again after a restart/);
+  assert.match(h.$('calib-outcome').innerHTML, /refused again after a restart/);
   assert.equal(v2Range(h).length, 2);
   // Un firmware che ora accetta: la sessione si apre normalmente.
   A.refuseRange = false;
@@ -1291,14 +1291,14 @@ test('Range moves the center: the recheck after the drift test says so, offers Q
   assert.equal(A.commandLog.length, sent, 'the recheck sends nothing');
   const html = h.$('calib-outcome').innerHTML;
   assert.match(html, /Range applied, but the center moved/);
-  assert.match(html, /The left stick moved off-center after the Range calibration\. Run Quick calibration now, before saving/);
+  assert.match(html, /Run Quick calibration before saving: the left stick moved off-center/);
   assert.match(html, /data-outcome-action="quick">Quick calibration</);
   assert.equal(h.$('calib-outcome').dataset.tone, 'warn');
   assert.equal(h.$('calib-outcome').dataset.save, 'off');
   const lock = JSON.parse(lockNow(h));
   assert.equal(lock.mode, 'guarded');
   assert.deepEqual(lock.reasons.map(r => r.code), ['range-center-off']);
-  assert.match(h.$('banner-lock').textContent, /off-center after the Range calibration/);
+  assert.match(h.$('banner-lock').textContent, /off-center after Range/);
   const ev = h.sessions().filter(s => s.kind === 'range-recheck').at(-1);
   assert.deepEqual([ev.verdict, ev.moved], ['off', true]);
   assert.ok(ev.before.off.every(v => v < 1.25) && ev.after.off[0] > 3, 'local history: before and after');

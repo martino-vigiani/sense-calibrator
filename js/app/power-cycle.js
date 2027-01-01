@@ -58,6 +58,6 @@ export function powerCycleApplies() {
 
 export function blockedForPowerCycle() {
   if (!powerCycleApplies()) return false;
-  toast('Restart the controller (Restart button, or hold PS for 10 s) before calibrating or saving again. Disconnecting it doesn’t count.', 6000);
+  toast('Use Restart, or hold PS for 10 s, before calibrating or saving again. Disconnecting isn’t enough.', 6000);
   return true;
 }
