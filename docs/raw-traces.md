@@ -243,9 +243,9 @@ Strict JSON, validated in the page and on the server with the existing JSON Sche
 | `trace` | 0–255 | Trace number in the visit |
 | `part`, `parts` | 0–18, 1–19 | |
 | `reports`, `reportsTotal` | integers | In this part, in the trace |
-| `rowLen` | 1–64 | |
-| `ordinal0` | integer | Reports received since the page opened, before this part's first one |
-| `pre` | integer | Reports before `RUN_START` in the trace |
+| `rowLen` | 1–64 | 1 when the trace has no regular report |
+| `ordinal0` | integer | Regular reports received since the page opened, before this part's first one |
+| `pre` | integer | Regular reports before `RUN_START` in the trace |
 | `markers`, `irregular` | integers | In this part |
 | `markersDropped`, `irregularDropped`, `badTimes` | integers | In the trace |
 | `end` | `complete`, `new-run`, `disconnect`, `hidden`, `no-reports` | How the tail ended |
@@ -255,7 +255,16 @@ Strict JSON, validated in the page and on the server with the existing JSON Sche
 | `notStarted` | enum, null | Section 5 |
 | `preflight` | object, null | `stage`: settle, baseline, hold; `reason`: no-input, gaps, moving, off-center, settled, unknown; `side`: left, right, null; `offset`: 0–200, null |
 
-The contract lives in `ops/calib-telemetry/contract/` (`traces-v1.schema.json` and fixtures with binary parts in base64), with byte-identical copies and pinned hashes as for the other two.
+The contract lives in `ops/calib-telemetry/contract/` (`traces-v1.schema.json` and `traces-v1.fixtures.json`, with binary parts in base64), with byte-identical copies and pinned hashes as for the other two. `build-traces-fixtures.mjs` writes the fixtures with an encoder of its own, so they also check the page's.
+
+### Settled while building
+
+What the sections above left open, agreed between page and server:
+
+- **Regular and irregular reports.** `reports`, `reportsTotal`, `pre`, `ordinal0` and every `i` count regular reports only (ID `0x01`, `rowLen` bytes). Row `k` of a part has ordinal `ordinal0 + k`. Irregular reports have no ordinal, so dropping one shifts nothing.
+- **Rules between fields**, refused with 400 by both sides: `part < parts`; `parts = max(1, ceil(reportsTotal / 12000))`; every part but the last has 12,000 reports; `pre ≤ reportsTotal`; `start` is not null exactly for Quick; `notStarted` needs a Guided with `event: null`; `preflight` needs a Quick; the embedded event is valid and has the header's `sid`, kind, `board` and `fw`. `event.app` is not compared.
+- **Gzip**: exactly one member, no optional header fields, ending where the body ends.
+- **Irregular entries** have at most 128 bytes and a zero `u16`; the payload must end exactly after the last one. The values of `i`, `t` and `code` in markers and irregular entries are not checked by the server.
 
 ### Missed reports
 
