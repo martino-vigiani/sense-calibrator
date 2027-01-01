@@ -49,7 +49,7 @@ bash scripts/test.sh            # payload dal browser, cargo test, banco Node co
 - `cargo test`: 62 test, compreso il porting dei test JS.
 - Banco di parita' ([tools/parity/README.md](tools/parity/README.md)): 163 casi,
   ~14.400 passi confrontati fra Node e Rust (risposte, file, permessi, mtime,
-  log). Node contro Node: tutto PASS. Node contro Rust: tutto PASS, con 85 passi
+  log). Node contro Node: tutto PASS. Node contro Rust: tutto PASS, con 84 passi
   non eseguiti perche' coperti da una deviazione nota (`tools/parity/lib/deviazioni.mjs`).
 - `tools/genera-payload.mjs` scrive in `tests/payload/` (non versionata) i
   payload piu' grandi costruiti con i builder veri della pagina.

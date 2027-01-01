@@ -63,7 +63,7 @@ export async function cases() {
   add('traces/dimensione', 'traces', 'tetto di 1.000.000 byte, dichiarato e durante la lettura', async (c) => {
     await post(c, '1.000.000 byte: arriva al controllo del contenuto', Buffer.alloc(1_000_000));
     await post(c, '1.000.001 byte', Buffer.alloc(1_000_001));
-    await c.req('dichiarati 5 GB, arrivati 10 byte', { method: 'POST', target: V2T, headers: BIN, body: Buffer.alloc(10), contentLength: 5_000_000_000 });
+    await c.req('dichiarati 5 GB, poi il client chiude', { method: 'POST', target: V2T, headers: BIN, body: Buffer.alloc(10), contentLength: 5_000_000_000 }, { hardMs: 1000 });
     await c.req('a pezzi, intero', { method: 'POST', target: V2T, headers: BIN, chunks: [PART.subarray(0, 7), PART.subarray(7, 500), PART.subarray(500)] });
     await c.req('a pezzi, 1.000.001', { method: 'POST', target: V2T, headers: BIN, chunks: [Buffer.alloc(600_000), Buffer.alloc(400_001)] });
     const markers = Array.from({ length: 4096 }, (_, i) => ({ i, t: i, code: i & 255 }));

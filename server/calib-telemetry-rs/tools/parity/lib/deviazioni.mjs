@@ -6,7 +6,6 @@
 // motivo breve con il paragrafo di DEVIAZIONI.md.
 
 export const DEVIAZIONI = [
-  { caso: /^traces\/dimensione$/, passo: /^dichiarati 5 GB/, motivo: 'Node risponde subito, il Rust dopo aver scartato il corpo per al massimo 30 s (DEVIAZIONI.md, "Body scartato con un tetto")' },
   { caso: /^http\/[^/]+\/content-type-charset-esotici$/, passo: /^utf-7/, motivo: 'charset utf-7: 415 invece della decodifica (DEVIAZIONI.md, "Charset utf-7")' },
   { caso: /^http\/[^/]+\/content-encoding-esotici$/, passo: /^br /, motivo: 'Content-Encoding br: 415 invece della decompressione Brotli (DEVIAZIONI.md, "Brotli")' },
   {

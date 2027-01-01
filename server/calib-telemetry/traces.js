@@ -174,6 +174,33 @@ function readBody(req, { limit, timeoutMs }) {
   });
 }
 
+const DISCARD_MAX_BYTES = 8 * 1024 * 1024;
+const DISCARD_MAX_MS = 30_000;
+
+/** Legge e butta il resto del corpo, al massimo 8 MiB o 30 s (come il Rust). */
+function discardBody(req) {
+  if (req.readableEnded || req.destroyed) return Promise.resolve();
+  return new Promise((resolve) => {
+    let size = 0;
+    const done = () => {
+      clearTimeout(timer);
+      req.off('data', onData);
+      for (const event of ['end', 'close', 'error']) req.off(event, done);
+      req.on('error', () => {});
+      req.resume();
+      resolve();
+    };
+    const onData = (chunk) => {
+      size += chunk.length;
+      if (size > DISCARD_MAX_BYTES) done();
+    };
+    const timer = setTimeout(done, DISCARD_MAX_MS);
+    req.on('data', onData);
+    for (const event of ['end', 'close', 'error']) req.on(event, done);
+    req.resume();
+  });
+}
+
 // --- Archivio ---
 
 const dayName = ms => new Date(ms).toISOString().slice(0, 10);
@@ -398,5 +425,5 @@ function createTraceStore({ dir, dirLimit, dailyLimit, maxAgeDays = 365, warnRat
 }
 
 module.exports = {
-  TRACES_SCHEMA, BODY_MAX, PAYLOAD_MAX, HEADER_MAX, validateTraceHeader, validateTracePart, readBody, createTraceStore,
+  TRACES_SCHEMA, BODY_MAX, PAYLOAD_MAX, HEADER_MAX, validateTraceHeader, validateTracePart, readBody, discardBody, createTraceStore,
 };

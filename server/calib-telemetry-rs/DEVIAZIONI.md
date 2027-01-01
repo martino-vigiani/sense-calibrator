@@ -122,8 +122,7 @@ non manda. Il banco le salta con `--rust` (`tools/parity/lib/deviazioni.mjs`).
   revisione di sicurezza; oltre, le nuove aspettano nel backlog).
 - **Body scartato con un tetto.** Prima di una risposta d'errore il resto del
   body si legge e si butta (come Node), ma al massimo 8 MiB o 30 s. Sulle
-  tracce (`/v2/traces`) Node risponde subito e scarta dopo; il Rust prima
-  scarta. Il posto fra i corpi in lettura e' gia' libero in entrambi.
+  tracce (`/v2/traces`) Node ha lo stesso tetto.
 - **Tracce, connessione caduta a meta'**: come sopra, 400 che nessuno legge.
 - **Contratto compilato all'avvio.** Una parola chiave non gestita, un `$ref`
   non risolvibile o un `pattern` fuori dal sottoinsieme supportato (`^`, `$`,

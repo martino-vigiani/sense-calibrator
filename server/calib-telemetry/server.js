@@ -59,7 +59,7 @@ const { validateEventV2 } = require('./events-v2');
 const {
   DAY_MS, dayStartMs, validateDiagnostics, reportRecord, saveReport, scanReports,
 } = require('./diagnostics');
-const { BODY_MAX: TRACE_BODY_MAX, validateTracePart, readBody, createTraceStore } = require('./traces');
+const { BODY_MAX: TRACE_BODY_MAX, validateTracePart, readBody, discardBody, createTraceStore } = require('./traces');
 
 // CORS
 const ALLOWED_ORIGINS = new Set([
@@ -452,9 +452,16 @@ function setTraceRateLimitHeaders(res, state) {
   res.setHeader('RateLimit-Reset', String(state.resetSeconds));
 }
 
-function sendTraceCapacityProblem(res, reason, now) {
+// Un rifiuto prima di aver letto tutto: il resto del corpo si butta prima di
+// rispondere, sennò chi sta ancora scrivendo trova la connessione chiusa.
+const refuseTrace = async (req, res, problem) => {
+  await discardBody(req);
+  return sendProblem(res, problem);
+};
+
+function sendTraceCapacityProblem(req, res, reason, now) {
   if (reason === 'daily') res.setHeader('Retry-After', String(traceStore.secondsToMidnight(now)));
-  return sendProblem(res, {
+  return refuseTrace(req, res, {
     status: 507,
     code: 'storage_capacity_reached',
     title: 'Trace storage capacity reached',
@@ -477,7 +484,7 @@ app.post('/api/calib/v2/traces', async (req, res) => {
   // Senza Origin si accetta, come sugli altri endpoint: un browser lo manda sempre.
   const origin = req.headers.origin;
   if (origin !== undefined && !ALLOWED_ORIGINS.has(origin)) {
-    return sendProblem(res, {
+    return refuseTrace(req, res, {
       status: 403,
       code: 'origin_not_allowed',
       title: 'Origin not allowed',
@@ -487,7 +494,7 @@ app.post('/api/calib/v2/traces', async (req, res) => {
   }
   const encoding = (req.headers['content-encoding'] || 'identity').toLowerCase();
   if (!req.is('application/octet-stream') || encoding !== 'identity') {
-    return sendProblem(res, {
+    return refuseTrace(req, res, {
       status: 415,
       code: 'unsupported_media_type',
       title: 'Unsupported request encoding',
@@ -500,13 +507,13 @@ app.post('/api/calib/v2/traces', async (req, res) => {
   const declared = Number(req.headers['content-length'] ?? NaN);
   const reserve = Number.isFinite(declared) ? Math.min(declared, TRACE_BODY_MAX) : TRACE_BODY_MAX;
   const full = traceStore.capacity(Date.now(), Number.isFinite(declared) ? reserve : 0);
-  if (full) return sendTraceCapacityProblem(res, full, Date.now());
+  if (full) return sendTraceCapacityProblem(req, res, full, Date.now());
 
   const rateLimit = checkTraceRateLimit(getClientIp(req), reserve);
   setTraceRateLimitHeaders(res, rateLimit);
   if (!rateLimit.allowed) {
     res.setHeader('Retry-After', String(rateLimit.resetSeconds));
-    return sendProblem(res, {
+    return refuseTrace(req, res, {
       status: 429,
       code: 'rate_limit_exceeded',
       title: 'Submission rate limit exceeded',
@@ -518,7 +525,7 @@ app.post('/api/calib/v2/traces', async (req, res) => {
   if (tracesReading >= TRACES_MAX_READING) {
     rateLimit.entry.bytes = 0; // non si legge niente
     res.setHeader('Retry-After', '30');
-    return sendProblem(res, {
+    return refuseTrace(req, res, {
       status: 503,
       code: 'temporarily_busy',
       title: 'Trace service busy',
@@ -536,7 +543,7 @@ app.post('/api/calib/v2/traces', async (req, res) => {
   if (read.error === 'aborted') return undefined; // nessuno a cui rispondere
   if (read.error === 'timeout') {
     res.setHeader('Connection', 'close');
-    return sendProblem(res, {
+    return sendProblem(res, { // niente scarto: il corpo non arriva
       status: 408,
       code: 'request_timeout',
       title: 'Request timeout',
@@ -545,7 +552,7 @@ app.post('/api/calib/v2/traces', async (req, res) => {
     });
   }
   if (read.error) {
-    return sendProblem(res, {
+    return refuseTrace(req, res, {
       status: 413,
       code: 'payload_too_large',
       title: 'Calibration payload too large',
@@ -568,7 +575,7 @@ app.post('/api/calib/v2/traces', async (req, res) => {
     console.error('[calib-telemetry] trace write error:', e.code || e.name);
     if (e.code === 'ENOSPC' || e.code === 'EDQUOT') refused = 'full';
     else {
-      return sendProblem(res, {
+      return refuseTrace(req, res, {
         status: 500,
         code: 'internal_error',
         title: 'Telemetry service error',
@@ -577,7 +584,7 @@ app.post('/api/calib/v2/traces', async (req, res) => {
       });
     }
   }
-  if (refused) return sendTraceCapacityProblem(res, refused, now);
+  if (refused) return sendTraceCapacityProblem(req, res, refused, now);
   return res.status(204).end();
 });
 

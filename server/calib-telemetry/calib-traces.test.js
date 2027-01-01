@@ -181,7 +181,7 @@ test('corpo a pezzi oltre il tetto: 413 mentre si legge', { skip: IN_PROCESS }, 
     }, (res) => { res.resume(); resolve(res.statusCode); req.destroy(); });
     req.on('error', (e) => { if (!req.destroyed) reject(e); });
     // Mai un end(): senza il tetto durante la lettura non risponderebbe.
-    const more = () => { if (!req.destroyed && sent < 5_000_000) { sent += 65_536; req.write(Buffer.alloc(65_536), more); } };
+    const more = () => { if (!req.destroyed && sent < 12_000_000) { sent += 65_536; req.write(Buffer.alloc(65_536), more); } };
     more();
   });
   assert.equal(status, 413);
