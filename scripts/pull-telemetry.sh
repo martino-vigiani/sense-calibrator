@@ -26,25 +26,48 @@ rsync -az "${SOURCE}/events-v2.jsonl" \
   "${LOCAL_DIR}/events-v2.jsonl"
 echo "v2 lines received: $(wc -l < "${LOCAL_DIR}/events-v2.jsonl")"
 
-# I report restano anche qui al massimo quanto sul server (180 giorni): --delete
-# toglie dalla copia locale quelli che il servizio ha già cancellato.
+# Le copie di report e tracce scadono qui per la loro data, non per confronto
+# con il server (mai --delete): una cartella vuota o sbagliata dall'altra parte
+# non deve cancellare niente. Un report tolto a mano dal server va tolto a mano
+# anche qui.
+days_ago() { date -u -v-"$1"d +%F 2>/dev/null || date -u -d "$1 days ago" +%F; }
+
+# Report: 180 giorni da receivedDay, che il servizio scrive in fondo al file.
 DIAG_DIR="$(dirname "$0")/../data/diagnostics"
 mkdir -p "$DIAG_DIR"
-rsync -az --delete --include='SC-*.json' --exclude='*' \
+rsync -az --include='SC-*.json' --exclude='*' \
   "${SOURCE}/diagnostics/" "${DIAG_DIR}/"
+CUTOFF="$(days_ago 180)"
+for file in "$DIAG_DIR"/SC-*.json; do
+  [[ -f "$file" ]] || continue
+  day="$(sed -nE 's/.*"receivedDay":"([0-9]{4}-[0-9]{2}-[0-9]{2})"\}$/\1/p' "$file")"
+  [[ -z "$day" || "$day" > "$CUTOFF" ]] || rm -f "$file"
+done
 echo "diagnostic reports: $(find "$DIAG_DIR" -name 'SC-*.json' | wc -l | tr -d ' ')"
 
-# Tracce grezze, dopo gli eventi: così un evento scaricato ha già la sua traccia.
-# Stessa regola dei report: --delete toglie qui i giorni cancellati dal server
-# (365 giorni). Finché la cartella sul server non esiste non è un errore.
+# Tracce grezze: 365 giorni dal nome del file. Si scaricano dopo gli eventi, ma
+# una traccia parte almeno 10 secondi dopo il suo evento: quelle degli ultimi
+# eventi possono mancare ancora, e il lettore li tiene in attesa.
 TRACES_DIR="$(dirname "$0")/../data/traces"
 LISTING="$(rsync --list-only "${SOURCE}/")"
-if grep -Eq '^d.* traces$' <<< "$LISTING"; then
-  (umask 077 && mkdir -p "$TRACES_DIR")
-  chmod 700 "$TRACES_DIR"
-  rsync -rtz --delete --include='????-??-??.sctp' --exclude='*' "${SOURCE}/traces/" "${TRACES_DIR}/"
-  find "$TRACES_DIR" -name '????-??-??.sctp' -exec chmod 600 {} +
+ENTRY="$(grep -E '^[^ ]+ +[0-9,.]+ +[0-9/]+ +[0-9:]+ +traces( -> .*)?$' <<< "$LISTING" || true)"
+case "$ENTRY" in
+  '')
+    echo "trace days: no traces folder on the server yet, local copy left as it is" ;;
+  d*|l*) # un collegamento si segue: con la barra finale rsync entra nella cartella
+    (umask 077 && mkdir -p "$TRACES_DIR")
+    chmod 700 "$TRACES_DIR"
+    rsync -rtz --include='????-??-??.sctp' --exclude='*' "${SOURCE}/traces/" "${TRACES_DIR}/" ;;
+  *)
+    echo "traces on the server is not a folder" >&2
+    exit 1 ;;
+esac
+if [[ -d "$TRACES_DIR" ]]; then
+  CUTOFF="$(days_ago 365)"
+  for file in "$TRACES_DIR"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].sctp; do
+    [[ -f "$file" ]] || continue
+    day="$(basename "$file" .sctp)"
+    if [[ "$day" > "$CUTOFF" ]]; then chmod 600 "$file"; else rm -f "$file"; fi
+  done
   echo "trace days: $(find "$TRACES_DIR" -name '????-??-??.sctp' | wc -l | tr -d ' ')"
-else
-  echo "trace days: no traces folder on the server yet, local copy left as it is"
 fi
