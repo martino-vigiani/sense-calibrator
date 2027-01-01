@@ -6,6 +6,7 @@ export function def(id, profile, desc, run, opts = {}) {
 export const V1 = '/api/calib/v1/sessions';
 export const V2E = '/api/calib/v2/events';
 export const V2D = '/api/calib/v2/diagnostics';
+export const V2T = '/api/calib/v2/traces';
 export const HEALTH = '/api/calib/health';
 
 /** Tabella [etichetta, corpo] -> un POST per riga. */

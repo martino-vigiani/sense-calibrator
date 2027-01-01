@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const ipaddr = require('ipaddr.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -42,11 +43,26 @@ const DIAG_DAILY_MAX_REPORTS = Number(process.env.DIAG_DAILY_MAX_REPORTS) || 50;
 const DIAG_DAILY_MAX_BYTES = Number(process.env.DIAG_DAILY_MAX_BYTES) || 10 * 1024 * 1024; // 10 MB
 const DIAG_WARN_RATIO = 0.8;
 const DIAG_MAX_AGE_DAYS = 180;
+// Tracce grezze (docs/raw-traces.md): un file al giorno in una cartella
+// propria. MB e GB decimali, come il tetto del corpo (1.000.000 byte).
+const TRACES_DIR = process.env.TRACES_DIR || path.join(path.dirname(DATA_V2_PATH), 'traces');
+const TRACES_DIR_LIMIT = Number(process.env.TRACES_DIR_LIMIT) || 12e9;
+const TRACES_DAILY_MAX_BYTES = Number(process.env.TRACES_DAILY_MAX_BYTES) || 100e6;
+const TRACES_IP_MINUTE_MAX = Number(process.env.TRACES_IP_MINUTE_MAX) || 20;
+const TRACES_IP_DAY_MAX = Number(process.env.TRACES_IP_DAY_MAX) || 80;
+const TRACES_IP_DAY_MAX_BYTES = Number(process.env.TRACES_IP_DAY_MAX_BYTES) || 15e6;
+const TRACES_MAX_AGE_DAYS = 365;
+// Corpi letti insieme: il tetto alla memoria che chiunque può far occupare.
+const TRACES_MAX_READING = Number(process.env.TRACES_MAX_READING) || 16;
+// Di questi, quanti dallo stesso indirizzo: uno solo non occupa tutti i posti.
+const TRACES_IP_MAX_READING = Number(process.env.TRACES_IP_MAX_READING) || 3;
+const TRACES_BODY_TIMEOUT_MS = Number(process.env.TRACES_BODY_TIMEOUT_MS) || 60_000;
 
 const { validateEventV2 } = require('./events-v2');
 const {
   DAY_MS, dayStartMs, validateDiagnostics, reportRecord, saveReport, scanReports,
 } = require('./diagnostics');
+const { BODY_MAX: TRACE_BODY_MAX, validateTracePart, readBody, discardBody, createTraceStore } = require('./traces');
 
 // CORS
 const ALLOWED_ORIGINS = new Set([
@@ -388,6 +404,212 @@ app.use('/api/calib/v2/diagnostics', (req, res, next) => {
 
 app.use('/api/calib/v2/diagnostics', express.json({ limit: DIAG_BODY_LIMIT }));
 
+// --- v2: POST /api/calib/v2/traces ---
+//
+// Una parte binaria di una traccia grezza per richiesta. Ordine dei controlli
+// (docs/raw-traces.md, sezione 8): origine, tipo, tetti dell'archivio, quota
+// per IP, dimensione, contenuto. Tutto in questa route, prima dei parser JSON.
+const traceRateLimit = new Map();
+const TRACE_MINUTE_MS = 60 * 1000;
+const TRACE_DAY_MS = 24 * 60 * 60 * 1000;
+const TRACE_RATE_LIMIT_POLICY = 'calibration-traces';
+const traceStore = createTraceStore({
+  dir: TRACES_DIR, dirLimit: TRACES_DIR_LIMIT, dailyLimit: TRACES_DAILY_MAX_BYTES, maxAgeDays: TRACES_MAX_AGE_DAYS,
+});
+let tracesReading = 0;
+const tracesReadingByIp = new Map();
+
+// La chiave delle quote per le tracce: un IPv6 vale per il suo /64, che di
+// solito è di una sola persona (con l'indirizzo intero una rete di casa ne ha
+// quanti ne vuole); un IPv4 scritto come IPv6 (::ffff:a.b.c.d) è un IPv4.
+// ipaddr.js è la libreria con cui Express legge già X-Forwarded-For.
+function traceIpKey(ip) {
+  if (!ipaddr.isValid(ip)) return ip;
+  const address = ipaddr.process(ip);
+  return address.kind() === 'ipv4'
+    ? address.toString()
+    : `${address.parts.slice(0, 4).map(part => part.toString(16)).join(':')}::/64`;
+}
+
+// Ogni richiesta ammessa conta, anche se poi è rifiutata. I byte si prenotano
+// PRIMA di leggere (`reserve`), così richieste contemporanee non superano la
+// quota; `entry.bytes` diventa la lunghezza vera quando il corpo è arrivato.
+function checkTraceRateLimit(ip, reserve) {
+  capMap(traceRateLimit);
+  const now = Date.now();
+  const day = (traceRateLimit.get(ip) || []).filter(hit => now - hit.ts < TRACE_DAY_MS);
+  const minute = day.filter(hit => now - hit.ts < TRACE_MINUTE_MS);
+  const wait = (hits, windowMs) => (hits.length === 0
+    ? Math.ceil(windowMs / 1000)
+    : Math.max(1, Math.ceil((hits[0].ts + windowMs - now) / 1000)));
+  const used = day.reduce((sum, hit) => sum + hit.bytes, 0);
+  if (day.length >= TRACES_IP_DAY_MAX || used + reserve > TRACES_IP_DAY_MAX_BYTES) {
+    return { allowed: false, remaining: 0, resetSeconds: wait(day, TRACE_DAY_MS) };
+  }
+  if (minute.length >= TRACES_IP_MINUTE_MAX) {
+    return { allowed: false, remaining: 0, resetSeconds: wait(minute, TRACE_MINUTE_MS) };
+  }
+  const entry = { ts: now, bytes: reserve };
+  day.push(entry);
+  traceRateLimit.set(ip, day);
+  return {
+    allowed: true,
+    remaining: Math.min(TRACES_IP_MINUTE_MAX - minute.length - 1, TRACES_IP_DAY_MAX - day.length),
+    resetSeconds: wait(minute, TRACE_MINUTE_MS),
+    entry,
+  };
+}
+
+function setTraceRateLimitHeaders(res, state) {
+  res.setHeader('RateLimit-Policy', `"${TRACE_RATE_LIMIT_POLICY}";q=${TRACES_IP_MINUTE_MAX};w=${TRACE_MINUTE_MS / 1000}`);
+  res.setHeader('RateLimit', `"${TRACE_RATE_LIMIT_POLICY}";r=${state.remaining};t=${state.resetSeconds}`);
+  res.setHeader('RateLimit-Limit', String(TRACES_IP_MINUTE_MAX));
+  res.setHeader('RateLimit-Remaining', String(state.remaining));
+  res.setHeader('RateLimit-Reset', String(state.resetSeconds));
+}
+
+// Un rifiuto prima di aver letto tutto: il resto del corpo si butta prima di
+// rispondere, sennò chi sta ancora scrivendo trova la connessione chiusa.
+const refuseTrace = async (req, res, problem) => {
+  await discardBody(req);
+  return sendProblem(res, problem);
+};
+
+function sendTraceCapacityProblem(req, res, reason, now) {
+  if (reason === 'daily') res.setHeader('Retry-After', String(traceStore.secondsToMidnight(now)));
+  return refuseTrace(req, res, {
+    status: 507,
+    code: 'storage_capacity_reached',
+    title: 'Trace storage capacity reached',
+    detail: reason === 'daily'
+      ? 'The trace store has reached its daily capacity.'
+      : 'The trace store is temporarily at its configured capacity.',
+    resolution: 'Do not retry automatically. Continue using the calibrator without sending traces.',
+  });
+}
+
+const sendTraceInvalid = (res, detail) => sendProblem(res, {
+  status: 400,
+  code: 'invalid_request',
+  title: 'Invalid calibration trace',
+  detail,
+  resolution: 'Correct the request body to match docs/raw-traces.md, then retry.',
+});
+
+app.post('/api/calib/v2/traces', async (req, res) => {
+  // Senza Origin si accetta, come sugli altri endpoint: un browser lo manda sempre.
+  const origin = req.headers.origin;
+  if (origin !== undefined && !ALLOWED_ORIGINS.has(origin)) {
+    return refuseTrace(req, res, {
+      status: 403,
+      code: 'origin_not_allowed',
+      title: 'Origin not allowed',
+      detail: 'Traces are accepted only from the calibrator page.',
+      resolution: 'Do not retry.',
+    });
+  }
+  const encoding = (req.headers['content-encoding'] || 'identity').toLowerCase();
+  if (!req.is('application/octet-stream') || encoding !== 'identity') {
+    return refuseTrace(req, res, {
+      status: 415,
+      code: 'unsupported_media_type',
+      title: 'Unsupported request encoding',
+      detail: 'A trace part must be sent as application/octet-stream without a content encoding.',
+      resolution: 'Send the binary part unchanged as application/octet-stream.',
+    });
+  }
+
+  // Lunghezza dichiarata, o il massimo se non c'è (chunked).
+  const declared = Number(req.headers['content-length'] ?? NaN);
+  const reserve = Number.isFinite(declared) ? Math.min(declared, TRACE_BODY_MAX) : TRACE_BODY_MAX;
+  const full = traceStore.capacity(Date.now(), Number.isFinite(declared) ? reserve : 0);
+  if (full) return sendTraceCapacityProblem(req, res, full, Date.now());
+
+  const ip = traceIpKey(getClientIp(req));
+  const rateLimit = checkTraceRateLimit(ip, reserve);
+  setTraceRateLimitHeaders(res, rateLimit);
+  if (!rateLimit.allowed) {
+    res.setHeader('Retry-After', String(rateLimit.resetSeconds));
+    return refuseTrace(req, res, {
+      status: 429,
+      code: 'rate_limit_exceeded',
+      title: 'Submission rate limit exceeded',
+      detail: `No more than ${TRACES_IP_MINUTE_MAX} trace parts can be submitted per IP address each minute, and ${TRACES_IP_DAY_MAX} parts or ${TRACES_IP_DAY_MAX_BYTES / 1e6} MB each day.`,
+      resolution: `Wait ${rateLimit.resetSeconds} seconds before retrying.`,
+    });
+  }
+
+  const readingFromIp = tracesReadingByIp.get(ip) || 0;
+  if (tracesReading >= TRACES_MAX_READING || readingFromIp >= TRACES_IP_MAX_READING) {
+    rateLimit.entry.bytes = 0; // non si legge niente
+    res.setHeader('Retry-After', '30');
+    return refuseTrace(req, res, {
+      status: 503,
+      code: 'temporarily_busy',
+      title: 'Trace service busy',
+      detail: 'Too many trace parts are being received at the same time.',
+      resolution: 'Retry once after 30 seconds.',
+    });
+  }
+  tracesReading += 1;
+  tracesReadingByIp.set(ip, readingFromIp + 1);
+  let read;
+  try {
+    read = await readBody(req, { limit: TRACE_BODY_MAX, timeoutMs: TRACES_BODY_TIMEOUT_MS });
+  } finally {
+    tracesReading -= 1;
+    const left = tracesReadingByIp.get(ip) - 1;
+    if (left > 0) tracesReadingByIp.set(ip, left);
+    else tracesReadingByIp.delete(ip);
+  }
+  if (read.error === 'aborted') return undefined; // nessuno a cui rispondere
+  if (read.error === 'timeout') {
+    res.setHeader('Connection', 'close');
+    return sendProblem(res, { // niente scarto: il corpo non arriva
+      status: 408,
+      code: 'request_timeout',
+      title: 'Request timeout',
+      detail: 'The trace part was not received in time.',
+      resolution: 'Retry once after 30 seconds.',
+    });
+  }
+  if (read.error) {
+    return refuseTrace(req, res, {
+      status: 413,
+      code: 'payload_too_large',
+      title: 'Calibration payload too large',
+      detail: 'The trace part exceeds the 1,000,000 byte limit.',
+      resolution: 'Send traces in parts of at most 12,000 reports.',
+    });
+  }
+  const { body } = read;
+  rateLimit.entry.bytes = body.length;
+
+  const invalid = validateTracePart(body);
+  if (invalid) return sendTraceInvalid(res, invalid);
+
+  let refused;
+  const now = Date.now();
+  try {
+    refused = traceStore.append(body, now);
+  } catch (e) {
+    // Solo il codice: la riga di log di una parte non deve dire altro.
+    console.error('[calib-telemetry] trace write error:', e.code || e.name);
+    if (e.code === 'ENOSPC' || e.code === 'EDQUOT') refused = 'full';
+    else {
+      return refuseTrace(req, res, {
+        status: 500,
+        code: 'internal_error',
+        title: 'Telemetry service error',
+        detail: 'The service could not store the trace part.',
+        resolution: 'Do not retry immediately. Continue using the calibrator without telemetry.',
+      });
+    }
+  }
+  if (refused) return sendTraceCapacityProblem(req, res, refused, now);
+  return res.status(204).end();
+});
+
 app.use(express.json({ limit: '8kb' }));
 
 // Periodic cleanup of stale rate-limit entries. Each map keeps the longest
@@ -408,6 +630,11 @@ function pruneRateLimits(now = Date.now()) {
     const fresh = hits.filter(ts => now - ts < DIAG_IP_DAY_WINDOW_MS);
     if (fresh.length === 0) diagRateLimit.delete(ip);
     else diagRateLimit.set(ip, fresh);
+  }
+  for (const [ip, hits] of traceRateLimit) {
+    const fresh = hits.filter(hit => now - hit.ts < TRACE_DAY_MS);
+    if (fresh.length === 0) traceRateLimit.delete(ip);
+    else traceRateLimit.set(ip, fresh);
   }
 }
 setInterval(() => pruneRateLimits(), 5 * 60 * 1000).unref();
@@ -433,6 +660,18 @@ function cleanupDiagnostics(now = Date.now()) {
 }
 cleanupDiagnostics();
 setInterval(cleanupDiagnostics, 24 * 60 * 60 * 1000).unref();
+
+// Lo stesso per le tracce: 365 giorni, e la coda spezzata del file di oggi.
+function cleanupTraces(now = Date.now()) {
+  try {
+    return traceStore.cleanup(now);
+  } catch (e) {
+    console.error('[calib-telemetry] traces cleanup error:', e.code || e.name);
+    return 0;
+  }
+}
+cleanupTraces();
+setInterval(() => cleanupTraces(), 24 * 60 * 60 * 1000).unref();
 
 // Schema validation helpers
 function isFiniteInRange(v, min, max) {
@@ -778,6 +1017,7 @@ app.get('/health', (req, res) => {
     sessionLines: countLines(DATA_PATH),
     eventV2Lines: countLines(DATA_V2_PATH),
     diagnosticReports: diagStore.count,
+    ...traceStore.figures(Date.now()),
   });
 });
 
@@ -872,4 +1112,4 @@ if (require.main === module) {
   );
 }
 
-module.exports = { app, cleanupDiagnostics, pruneRateLimits, DIAG_DIR };
+module.exports = { app, cleanupDiagnostics, cleanupTraces, checkTraceRateLimit, pruneRateLimits, DIAG_DIR, TRACES_DIR };

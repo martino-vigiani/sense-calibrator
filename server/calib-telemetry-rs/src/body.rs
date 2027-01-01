@@ -42,6 +42,11 @@ pub fn has_body(req: &Req) -> bool {
 /// la richiesta non ha body (type-is restituisce null), altrimenti se il
 /// tipo combacia.
 pub fn is_json(req: &Req) -> Option<bool> {
+    is_type(req, "application/json")
+}
+
+/// `req.is(wanted)` per un tipo scritto per intero.
+pub fn is_type(req: &Req, wanted: &str) -> Option<bool> {
     if !has_body(req) {
         return None;
     }
@@ -50,7 +55,7 @@ pub fn is_json(req: &Req) -> Option<bool> {
         return Some(false);
     }
     let t = media_type(&ct);
-    Some(typer_test(&t) && t == "application/json")
+    Some(typer_test(&t) && t == wanted)
 }
 
 /// Parametro del Content-Type come `content-type` 2.0 (la prima occorrenza

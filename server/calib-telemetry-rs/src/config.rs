@@ -6,6 +6,7 @@
 use std::path::PathBuf;
 
 use crate::diag::Caps;
+use crate::limits::TraceQuota;
 use crate::util::js_number;
 
 pub struct Config {
@@ -19,6 +20,14 @@ pub struct Config {
     pub diag_dir: PathBuf,
     pub caps: Caps,
     pub diag_ip_day_max: f64,
+    pub traces_dir: PathBuf,
+    pub trace_caps: crate::traces::Caps,
+    pub trace_quota: TraceQuota,
+    /// Corpi di tracce letti insieme, e tempo massimo per riceverne uno.
+    pub traces_max_reading: f64,
+    /// Di questi, quanti dallo stesso indirizzo.
+    pub traces_ip_max_reading: f64,
+    pub traces_body_timeout_ms: f64,
     /// NODE_ENV=test monta /__test/throw-500.
     pub test_routes: bool,
     /// Timer di pulizia (spenti nei test unitari, che chiamano le funzioni).
@@ -106,6 +115,7 @@ impl Config {
         let data_path = env("DATA_PATH").unwrap_or_else(|| "/var/lib/calib-telemetry/sessions.jsonl".into());
         let data_v2_path = env("DATA_V2_PATH").unwrap_or_else(|| "/var/lib/calib-telemetry/events-v2.jsonl".into());
         let diag_dir = env("DIAG_DIR").unwrap_or_else(|| join(&dirname(&data_v2_path), "diagnostics"));
+        let traces_dir = env("TRACES_DIR").unwrap_or_else(|| join(&dirname(&data_v2_path), "traces"));
         Ok(Config {
             port_text,
             port,
@@ -113,6 +123,16 @@ impl Config {
             data_path: data_path.into(),
             data_v2_path: data_v2_path.into(),
             diag_dir: diag_dir.into(),
+            traces_dir: traces_dir.into(),
+            trace_caps: crate::traces::Caps { dir_limit: env_num("TRACES_DIR_LIMIT", 12e9), daily_limit: env_num("TRACES_DAILY_MAX_BYTES", 100e6) },
+            trace_quota: TraceQuota {
+                minute_max: env_num("TRACES_IP_MINUTE_MAX", 20.0),
+                day_max: env_num("TRACES_IP_DAY_MAX", 80.0),
+                day_max_bytes: env_num("TRACES_IP_DAY_MAX_BYTES", 15e6),
+            },
+            traces_max_reading: env_num("TRACES_MAX_READING", 16.0),
+            traces_ip_max_reading: env_num("TRACES_IP_MAX_READING", 3.0),
+            traces_body_timeout_ms: env_num("TRACES_BODY_TIMEOUT_MS", 60_000.0),
             caps: Caps {
                 dir_limit: env_num("DIAG_DIR_LIMIT", 200.0 * 1024.0 * 1024.0),
                 max_files: env_num("DIAG_MAX_FILES", 10_000.0),
@@ -137,6 +157,12 @@ impl Config {
             data_path: dir.join("sessions.jsonl"),
             data_v2_path: dir.join("events-v2.jsonl"),
             diag_dir: dir.join("diagnostics"),
+            traces_dir: dir.join("traces"),
+            trace_caps: crate::traces::Caps { dir_limit: 12e9, daily_limit: 100e6 },
+            trace_quota: TraceQuota { minute_max: 20.0, day_max: 80.0, day_max_bytes: 15e6 },
+            traces_max_reading: 16.0,
+            traces_ip_max_reading: 3.0,
+            traces_body_timeout_ms: 60_000.0,
             caps: Caps {
                 dir_limit: 200.0 * 1024.0 * 1024.0,
                 max_files: 10_000.0,

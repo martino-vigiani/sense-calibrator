@@ -106,6 +106,11 @@ oltre 180 giorni, 644, estranei, symlink, sottocartelle, nomi quasi giusti),
 `seededdir` (una directory vecchia chiamata come un report), `envnum` e
 `envbad` (variabili numeriche esotiche o non valide: `Number()` di JS).
 
+`traces` e `tracesquota` provano `POST /api/calib/v2/traces`: il primo con le quote
+vere (fixture, mutazioni, 1.600 corpi casuali ripetibili dal seme, code spezzate),
+il secondo con quote piccole e `TRACES_DIR` esplicita. I file `*.sctp` entrano nella
+vista del disco con nome relativo a oggi, modo, dimensione e impronta.
+
 ## Gravità
 
 I casi con `severity: 'bassa'` (marcati `[gravita bassa]`) dipendono da dettagli

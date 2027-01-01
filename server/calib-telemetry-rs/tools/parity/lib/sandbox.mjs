@@ -85,6 +85,18 @@ export const PROFILES = {
       sb.seedReport('SC-CCCCCCCC.json', { daysAgo: 2, bytes: 300 });
     },
   },
+  traces: {
+    desc: 'tracce grezze con le quote vere; corpo in 700 ms',
+    env: { NODE_ENV: 'production', TRACES_BODY_TIMEOUT_MS: '700' },
+  },
+  tracesquota: {
+    desc: 'quote piccole per le tracce, TRACES_DIR esplicita',
+    env: {
+      NODE_ENV: 'production', TRACES_IP_MINUTE_MAX: '3', TRACES_IP_DAY_MAX: '0x3', TRACES_IP_DAY_MAX_BYTES: '1.5e6',
+      TRACES_DIR_LIMIT: '3000000', TRACES_DAILY_MAX_BYTES: '2000000', TRACES_MAX_READING: '2', TRACES_BODY_TIMEOUT_MS: '700',
+    },
+    tracesDir: 'tr',
+  },
   envnum: {
     desc: 'variabili numeriche scritte in modo esotico (Number() di JS: spazi, 0x, notazione scientifica)',
     env: { NODE_ENV: 'production', DIAG_DAILY_MAX_REPORTS: ' 4 ', DIAG_IP_DAY_MAX: '0x2', DIAG_MAX_FILES: '1e1', DIAG_DAILY_MAX_BYTES: '1e6', DIAG_DIR_LIMIT: '1048576.9' },
@@ -107,6 +119,7 @@ export class Sandbox {
     this.sessions = path.join(this.data, 'sessions.jsonl');
     this.events = path.join(this.data, 'events-v2.jsonl');
     this.diagDir = path.join(this.data, 'diagnostics');
+    this.tracesDir = path.join(this.data, PROFILES[profileName].tracesDir ?? 'traces');
     this.seeded = new Set(); // nomi dei report creati dal banco: restano letterali nelle viste
     fs.mkdirSync(this.home, { recursive: true });
   }
@@ -210,6 +223,7 @@ export class ServerProc {
       DATA_V2_PATH: this.sb.events,
     };
     if (this.profile.diagDir !== false) e.DIAG_DIR = this.sb.diagDir;
+    if (this.profile.tracesDir) e.TRACES_DIR = this.sb.tracesDir; // senza: accanto a DATA_V2_PATH
     return { ...e, ...this.profile.env };
   }
 
@@ -356,6 +370,24 @@ export function statDiag(sb) {
   return out;
 }
 
+/** I file delle tracce: nome (oggi e i giorni prima in forma relativa), modo, dimensione e impronta. */
+function tracesView(sb, ctx) {
+  let names;
+  try { names = fs.readdirSync(sb.tracesDir).sort(); } catch { return null; }
+  const rel = (n) => {
+    const ms = /^\d{4}-\d\d-\d\d\.sctp$/.test(n) ? Date.parse(n.slice(0, 10)) : NaN;
+    return Number.isNaN(ms) ? n : `<oggi${(ms - ctx.midnight) / DAY_MS || ''}>.sctp`;
+  };
+  return {
+    mode: (fs.statSync(sb.tracesDir).mode & 0o777).toString(8),
+    files: names.map((n) => {
+      const f = path.join(sb.tracesDir, n);
+      const st = fs.lstatSync(f);
+      return [rel(n), (st.mode & 0o777).toString(8), st.size, st.isFile() && st.size < 50_000_000 ? sha(fs.readFileSync(f)) : null];
+    }),
+  };
+}
+
 /** Stato su disco di un caso: i JSONL interi, la cartella dati, e la differenza di diagnostics/ rispetto all'inizio del caso. */
 export function diskView(sb, before, ctx) {
   const dirView = (p) => {
@@ -367,6 +399,7 @@ export function diskView(sb, before, ctx) {
     sessions: viewOfFile(sb.sessions, ctx),
     events: viewOfFile(sb.events, ctx),
     diagDir: dirView(sb.diagDir),
+    traces: tracesView(sb, ctx),
   };
   const now = statDiag(sb);
   const mapName = (n) => (sb.seeded.has(n) ? n : ctx.codes.has(n.replace(/\.json$/, '')) ? `${ctx.codes.get(n.replace(/\.json$/, ''))}.json` : FILE_RE.test(n) && !before.has(n) ? '<codice-sconosciuto>.json' : n);

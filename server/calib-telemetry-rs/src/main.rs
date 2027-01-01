@@ -16,6 +16,7 @@ mod limits;
 mod log;
 mod schema;
 mod serve;
+mod traces;
 mod util;
 mod v1;
 
@@ -63,6 +64,7 @@ fn main() {
 async fn run(cfg: Config, contracts: Contracts) -> i32 {
     let app = Rc::new(App::new(cfg, contracts));
     app.cleanup_diagnostics(util::now_ms());
+    app.cleanup_traces(util::now_ms());
 
     let listener = match serve::bind(&app.cfg.host, app.cfg.port).await {
         Ok(l) => l,

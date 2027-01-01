@@ -13,8 +13,9 @@ The web server in front of the service (nginx, behind Cloudflare) writes its own
 | `POST` | `/api/calib/v1/sessions` | Submit a calibration session (204 on success) |
 | `POST` | `/api/calib/v2/events` | Submit one typed calibration event (204 on success) |
 | `POST` | `/api/calib/v2/diagnostics` | Submit one diagnostic recording the user confirmed (201 `{ "code": "SC-…" }`) |
+| `POST` | `/api/calib/v2/traces` | Submit one binary part of a raw calibration trace (204 on success) |
 | `GET` | `/api/calib/health` | Public health check (`{"status":"ok"}`) |
-| `GET` | `/health` | Local full health (uptime, line counts, diagnostic report count; not proxied) |
+| `GET` | `/health` | Local full health (uptime, line counts, diagnostic report count, trace days, bytes and parts; not proxied) |
 
 ## Schema (`POST /api/calib/v1/sessions`)
 
@@ -128,12 +129,54 @@ there is no clock time, serial number, device identifier or raw input report.
 To read a report quoted in an issue: `ssh` to the VPS and open
 `/var/lib/calib-telemetry/diagnostics/SC-XXXXXXXX.json`.
 
+## Raw traces (`POST /api/calib/v2/traces`)
+
+One binary part per request, `application/octet-stream`, sent by the page for
+people who share. Format, limits and reasons: `docs/raw-traces.md`. The JSON
+header inside the part is validated against `contract/traces-v1.schema.json`
+(byte-for-byte copy of `ops/calib-telemetry/contract/`, same pinned SHA-256 and
+fixtures), the embedded event against `CalibrationEventV2`. Code: `traces.js`.
+
+Checks, in this order; any refusal stores nothing:
+
+| Check | Answer |
+|---|---|
+| `Origin`, when present, is one of the page's | 403 `origin_not_allowed` |
+| `application/octet-stream`, no content encoding | 415 |
+| Folder 12 GB (`TRACES_DIR_LIMIT`), all senders 100 MB per UTC day (`TRACES_DAILY_MAX_BYTES`) | 507; `Retry-After` until midnight UTC for the daily quota only |
+| Per IP: 20 parts a minute (`TRACES_IP_MINUTE_MAX`), 80 parts (`TRACES_IP_DAY_MAX`) and 15 MB (`TRACES_IP_DAY_MAX_BYTES`) in 24 hours | 429 |
+| Bodies being received: at most 16 (`TRACES_MAX_READING`), 3 per IP (`TRACES_IP_MAX_READING`) | 503, `Retry-After: 30` |
+| Body up to 1,000,000 bytes, counted while reading, within 60 s (`TRACES_BODY_TIMEOUT_MS`) | 413, 408 |
+| Prefix, header, event, lengths, decompression capped at the declared size, CRC | 400 |
+
+- "IP" here is the /64 for IPv6, since one connection usually owns a whole /64,
+  and an IPv4 written as IPv6 is that IPv4. The other endpoints keep using the
+  full address.
+- MB and GB are decimal. A request that reaches the per-IP check counts even if
+  it is then refused. Its bytes are reserved before reading (the declared
+  length, or 1 MB without one), so simultaneous requests cannot pass the quota
+  together. The store's caps are checked again with the real size right before
+  writing.
+- Stored in `TRACES_DIR` (default `traces/` next to `DATA_V2_PATH`), one
+  append-only file per UTC day, `YYYY-MM-DD.sctp`, mode 600 in a folder 700.
+  Each record is the length (u32 little endian) and the bytes received,
+  unchanged. No IP, time or request metadata is stored, and no line is logged
+  for a stored or refused part.
+- At startup, daily, and whenever today's file is not as the service left it,
+  a torn last record is cut off. Damage in the middle stays: readers skip it.
+- Files of days 365 or more days ago are deleted at startup and once a day, by
+  file name. Anything else in the folder is left alone. A file that cannot be
+  deleted is logged, keeps counting towards the cap and is tried again the next
+  day.
+
+The reader is `ops/calib-telemetry/traces-report-cli.mjs`.
+
 ## Rate limit
 
 v1: 10 POST requests per IP per minute (in-memory). v2: 30 events per IP per
 minute, in a separate bucket with its own policy name (`calibration-events`),
 so events never use up the v1 quota. Diagnostic reports: 3 per IP per hour and 6 per IP per day
-(`calibration-diagnostics`). Both are applied before the JSON body is
+(`calibration-diagnostics`). Raw traces: their own bucket (`calibration-traces`, see above). All are applied before the JSON body is
 parsed. Submission responses expose
 `RateLimit-Policy` and `RateLimit` in the current IETF HTTPAPI draft format,
 plus the earlier compatibility fields. Exceeding the quota returns `429` and
@@ -154,14 +197,14 @@ with the stable code `unsupported_media_type`.
 
 ## Data file
 
-Sessions are appended as JSONL to `DATA_PATH` (default `/var/lib/calib-telemetry/sessions.jsonl`). v2 events go to `DATA_V2_PATH` (default `/var/lib/calib-telemetry/events-v2.jsonl`). Each file has its own 50 MB cap → 507. Diagnostic reports are one file each in `DIAG_DIR` (see above).
+Sessions are appended as JSONL to `DATA_PATH` (default `/var/lib/calib-telemetry/sessions.jsonl`). v2 events go to `DATA_V2_PATH` (default `/var/lib/calib-telemetry/events-v2.jsonl`). Each file has its own 50 MB cap → 507. Diagnostic reports are one file each in `DIAG_DIR`, raw traces one file per day in `TRACES_DIR` (see above).
 
 ## Local dev
 
 ```sh
 npm install
 DATA_PATH=/tmp/calib-test.jsonl DATA_V2_PATH=/tmp/calib-v2.jsonl PORT=3040 node server.js
-npm test   # v1, v2 and diagnostics suites
+npm test   # v1, v2, diagnostics and traces suites
 ```
 
 ## Deploy
@@ -192,3 +235,30 @@ the schema). The public API docs (`openapi.json`, `developers.html`,
 
 nginx: the vhost proxies the `/api/calib/` prefix to 127.0.0.1:3040; access
 logs rotate daily and are kept 14 days (`/etc/logrotate.d/nginx`).
+
+### Deploy checklist
+
+1. **Server before page.** Publish the service, check it, and only then release
+   a page that uses a new endpoint or field. A page without traces keeps
+   working with a new server; a page that gets 404 turns its recorder off.
+2. **Body limit of the proxy.** For `/api/calib/v2/traces` nginx must let
+   1,000,000 bytes through (`client_max_body_size`, 1 MB by default, which is
+   1,048,576) and its read timeout must not be shorter than the page's 60 s.
+   Check with a body of 1,000,000 zero bytes: the answer must be the service's
+   400 problem document, not an nginx 413. With 1,000,001 it must be 413.
+   Keep request buffering on (`proxy_request_buffering on`, the default) for
+   this path: nginx then waits for slow senders, and the service's few reading
+   places are held only for the local copy.
+3. **Client address.** The per-IP limits use the address nginx passes on. Check
+   that it is the visitor's, not one shared by everyone behind the CDN, and
+   that IPv6 visitors arrive with their own address.
+4. **Disk.** Free space on the volume of `TRACES_DIR` must exceed 12 GB plus
+   what the other files and the system need; otherwise lower
+   `TRACES_DIR_LIMIT`. Look at it again when the log warns at 80%.
+5. **Access log.** Retention must be what the privacy policy says (14 days).
+6. **After the reload**, `/health` on the server itself lists `traceDays`,
+   `traceBytes`, `tracePartsToday` and `traceBytesToday`. After the first
+   traces, check that the folder is 700 and the file 600.
+7. **Public API documents** (`openapi.json`, `developers.html`, `privacy.html`)
+   live in the site's repository: update them with the same release.
+   `node contract/openapi-components.js` prints the components.

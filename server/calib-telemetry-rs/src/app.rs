@@ -5,26 +5,29 @@
 //! 3. v1: quota per IP prima del parse, 415 se non e' JSON
 //! 4. v2 eventi: quota, 415, parser da 4 KB
 //! 5. diagnostica: capienza (507), quota, 415, parser da 512 KB
-//! 6. parser globale da 8 KB
-//! 7. route; 404 problem sotto `/api/calib`; route di test; 404 di Express
+//! 6. tracce grezze: tutto nella route (`post_trace`), corpo binario
+//! 7. parser globale da 8 KB
+//! 8. route; 404 problem sotto `/api/calib`; route di test; 404 di Express
 //!
 //! Gli errori del parser passano dall'error handler globale (log senza
 //! input del client, problem JSON con lo status giusto).
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use hyper::Method;
 
-use crate::body::{is_json, parse_json};
+use crate::body::{is_json, is_type, parse_json};
 use crate::config::Config;
 use crate::diag::{DAY_MS, Store, save_report};
 use crate::http::{BodyError, Req, Resp};
 use crate::js::{JStr, Out, V, jstr, obj_set};
 use crate::jsonl::{Jsonl, Stat};
-use crate::limits::{Bucket, DIAG, EVENTS, Limits, POST, RateState};
+use crate::limits::{Bucket, DIAG, EVENTS, Limits, POST, RateState, trace_headers};
 use crate::schema::Contracts;
+use crate::traces::{BODY_MAX, Full, seconds_to_midnight};
 use crate::util::{iso_day, iso_ms, js_num, now_ms};
 
 const DATA_SIZE_LIMIT: u64 = 50 * 1024 * 1024;
@@ -49,6 +52,9 @@ pub struct App {
     pub contracts: Contracts,
     pub limits: RefCell<Limits>,
     pub diag: RefCell<Store>,
+    pub traces: RefCell<crate::traces::Store>,
+    /// Corpi di tracce che si stanno leggendo, per indirizzo (tetto alla memoria).
+    traces_reading: RefCell<HashMap<String, u32>>,
     /// sessions.jsonl e events-v2.jsonl: descrittore in append e righe in memoria.
     pub sessions: RefCell<Jsonl>,
     pub events: RefCell<Jsonl>,
@@ -65,6 +71,8 @@ impl App {
             contracts,
             limits: RefCell::new(Limits::default()),
             diag: RefCell::new(Store::default()),
+            traces: RefCell::new(crate::traces::Store::default()),
+            traces_reading: RefCell::new(HashMap::new()),
             sessions: RefCell::new(Jsonl::new(sessions)),
             events: RefCell::new(Jsonl::new(events)),
             started: Instant::now(),
@@ -75,6 +83,11 @@ impl App {
     /// `cleanupDiagnostics(now)`.
     pub fn cleanup_diagnostics(&self, now: i64) -> u64 {
         self.diag.borrow_mut().cleanup(&self.cfg.diag_dir, &self.cfg.caps, now)
+    }
+
+    /// `cleanupTraces(now)`.
+    pub fn cleanup_traces(&self, now: i64) -> u64 {
+        self.traces.borrow_mut().cleanup(&self.cfg.traces_dir, &self.cfg.trace_caps, now)
     }
 
     /// `pruneRateLimits(now)`.
@@ -244,7 +257,11 @@ async fn pipeline(app: &Rc<App>, req: &mut Req) -> Resp {
         }
     }
 
-    let ip = |req: &Req| crate::ip::client_ip(&req.remote.to_string(), req.header("x-forwarded-for").as_deref());
+    if post && route_is(&path, "/api/calib/v2/traces") {
+        return post_trace(app, req).await;
+    }
+
+    let ip = client_ip;
 
     let mut limit = GLOBAL_BODY_LIMIT;
     if mount(&path, "/api/calib/v1/sessions") && post {
@@ -509,14 +526,175 @@ fn post_diagnostics(app: &App, req: &mut Req, body: Option<V>) -> Resp {
     Resp::json(201, "application/json; charset=utf-8", Out::obj().str("code", &code).end())
 }
 
+/// IP per le quote (`req.ip`).
+fn client_ip(req: &Req) -> String {
+    crate::ip::client_ip(&req.remote.to_string(), req.header("x-forwarded-for").as_deref())
+}
+
+fn trace_full(req: &mut Req, full: Full, now: i64) -> Resp {
+    let detail = match full {
+        Full::Daily => {
+            req.set("retry-after", js_num(seconds_to_midnight(now)));
+            "The trace store has reached its daily capacity."
+        }
+        Full::Folder => "The trace store is temporarily at its configured capacity.",
+    };
+    problem(
+        507,
+        "storage_capacity_reached",
+        "Trace storage capacity reached",
+        &jstr(detail),
+        "Do not retry automatically. Continue using the calibrator without sending traces.",
+    )
+}
+
+/// Un posto fra i corpi in lettura: si libera anche se la connessione cade e
+/// il future viene buttato a meta'.
+struct Reading<'a> {
+    slots: &'a RefCell<HashMap<String, u32>>,
+    ip: &'a str,
+}
+
+impl<'a> Reading<'a> {
+    /// None se sono gia' occupati tutti i posti, o tutti quelli dell'indirizzo.
+    fn take(app: &'a App, ip: &'a str) -> Option<Self> {
+        let mut slots = app.traces_reading.borrow_mut();
+        let mine = slots.get(ip).copied().unwrap_or(0);
+        if f64::from(slots.values().sum::<u32>()) >= app.cfg.traces_max_reading || f64::from(mine) >= app.cfg.traces_ip_max_reading {
+            return None;
+        }
+        slots.insert(ip.to_string(), mine + 1);
+        Some(Reading { slots: &app.traces_reading, ip })
+    }
+}
+
+impl Drop for Reading<'_> {
+    fn drop(&mut self) {
+        let mut slots = self.slots.borrow_mut();
+        if let Some(n) = slots.get_mut(self.ip) {
+            *n -= 1;
+            if *n == 0 {
+                slots.remove(self.ip);
+            }
+        }
+    }
+}
+
+/// POST /api/calib/v2/traces. Ordine: origine, tipo, tetti dell'archivio,
+/// quota per IP, dimensione, contenuto (docs/raw-traces.md, sezione 8).
+async fn post_trace(app: &Rc<App>, req: &mut Req) -> Resp {
+    if req.header("origin").is_some_and(|o| !ALLOWED_ORIGINS.contains(&o.as_str())) {
+        return problem(403, "origin_not_allowed", "Origin not allowed", &jstr("Traces are accepted only from the calibrator page."), "Do not retry.");
+    }
+    let identity = req.header("content-encoding").is_none_or(|e| e.is_empty() || e.eq_ignore_ascii_case("identity"));
+    if is_type(req, "application/octet-stream") != Some(true) || !identity {
+        return problem(
+            415,
+            "unsupported_media_type",
+            "Unsupported request encoding",
+            &jstr("A trace part must be sent as application/octet-stream without a content encoding."),
+            "Send the binary part unchanged as application/octet-stream.",
+        );
+    }
+
+    // Lunghezza dichiarata, o il massimo se non c'e' (chunked).
+    let max = BODY_MAX as f64;
+    let declared = req.header("content-length").and_then(|v| crate::util::js_number(&v)).filter(|n| n.is_finite());
+    let reserve = declared.map_or(max, |n| n.min(max));
+    let now = now_ms();
+    let full = app.traces.borrow_mut().capacity(&app.cfg.trace_caps, now, if declared.is_some() { reserve } else { 0.0 });
+    if let Some(full) = full {
+        return trace_full(req, full, now);
+    }
+
+    let ip = crate::ip::trace_key(&client_ip(req));
+    let quota = &app.cfg.trace_quota;
+    let (state, hit) = app.limits.borrow_mut().check_trace(&ip, now_ms(), quota, reserve);
+    app.arm_prune();
+    for (k, v) in trace_headers(quota, &state) {
+        req.set(k, v);
+    }
+    if !state.allowed {
+        let detail = format!(
+            "No more than {} trace parts can be submitted per IP address each minute, and {} parts or {} MB each day.",
+            js_num(quota.minute_max),
+            js_num(quota.day_max),
+            js_num(quota.day_max_bytes / 1e6)
+        );
+        let resolution = format!("Wait {} seconds before retrying.", js_num(state.reset_seconds));
+        return too_many(req, &state, detail, resolution);
+    }
+
+    let Some(reading) = Reading::take(app, &ip) else {
+        app.limits.borrow_mut().set_trace_bytes(&ip, hit, 0.0); // non si legge niente
+        req.set("retry-after", "30".into());
+        return problem(
+            503,
+            "temporarily_busy",
+            "Trace service busy",
+            &jstr("Too many trace parts are being received at the same time."),
+            "Retry once after 30 seconds.",
+        );
+    };
+    let read = if declared.is_some_and(|n| n > max) {
+        Err(crate::body::too_large())
+    } else {
+        req.limit_time(Duration::from_millis(app.cfg.traces_body_timeout_ms as u64));
+        req.read_raw(BODY_MAX).await
+    };
+    drop(reading);
+    let body = match read {
+        Ok(b) => b,
+        Err(BodyError { status: 413, .. }) => {
+            return problem(
+                413,
+                "payload_too_large",
+                "Calibration payload too large",
+                &jstr("The trace part exceeds the 1,000,000 byte limit."),
+                "Send traces in parts of at most 12,000 reports.",
+            );
+        }
+        Err(BodyError { status: 408, .. }) => {
+            req.set("connection", "close".into());
+            return problem(408, "request_timeout", "Request timeout", &jstr("The trace part was not received in time."), "Retry once after 30 seconds.");
+        }
+        Err(_) => return Resp::empty(400), // connessione caduta: nessuno la legge
+    };
+    app.limits.borrow_mut().set_trace_bytes(&ip, hit, body.len() as f64);
+
+    if let Some(e) = crate::traces::validate_part(&app.contracts, &body) {
+        return problem(400, "invalid_request", "Invalid calibration trace", &e, "Correct the request body to match docs/raw-traces.md, then retry.");
+    }
+    let now = now_ms();
+    let saved = app.traces.borrow_mut().append(&app.cfg.traces_dir, &app.cfg.trace_caps, &body, now);
+    match saved {
+        Ok(None) => Resp::empty(204),
+        Ok(Some(full)) => trace_full(req, full, now),
+        Err(crate::diag::FsError(code)) => {
+            // Solo il codice: la riga di log di una parte non deve dire altro.
+            crate::log_error!("[calib-telemetry] trace write error: {code}");
+            if code == "ENOSPC" || code == "EDQUOT" {
+                return trace_full(req, Full::Folder, now);
+            }
+            internal("The service could not store the trace part.", "Do not retry immediately. Continue using the calibrator without telemetry.")
+        }
+    }
+}
+
 /// GET /health — salute completa, solo locale (nginx non la espone).
 fn health(app: &App) -> Resp {
+    let mut traces = app.traces.borrow_mut();
+    traces.roll(now_ms());
     let body = Out::obj()
         .str("status", "ok")
         .num("uptime", app.started.elapsed().as_secs_f64())
         .num("sessionLines", app.sessions.borrow_mut().lines())
         .num("eventV2Lines", app.events.borrow_mut().lines())
         .num("diagnosticReports", app.diag.borrow().count)
+        .num("traceDays", traces.files)
+        .num("traceBytes", traces.bytes)
+        .num("tracePartsToday", traces.day_parts)
+        .num("traceBytesToday", traces.day_bytes)
         .end();
     Resp::json(200, "application/json; charset=utf-8", body)
 }
@@ -564,7 +742,7 @@ fn throw_500(body: Option<&V>) -> Resp {
 // TIMER
 // ============================================================================
 
-/// Pulizia dei report: all'avvio e poi una volta al giorno (in Node un
+/// Pulizia dei report e delle tracce: all'avvio e poi una volta al giorno (in Node un
 /// `setInterval` di 24 ore dall'avvio).
 pub fn start_daily_cleanup(app: &Rc<App>) {
     let app = app.clone();
@@ -573,6 +751,7 @@ pub fn start_daily_cleanup(app: &Rc<App>) {
         loop {
             tick.tick().await;
             app.cleanup_diagnostics(now_ms());
+            app.cleanup_traces(now_ms());
         }
     });
 }

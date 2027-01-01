@@ -50,6 +50,19 @@ pub fn client_ip(socket: &str, xff: Option<&str>) -> String {
     addrs[last].to_string()
 }
 
+/// `traceIpKey`: chiave delle quote delle tracce. Un IPv6 vale per il suo /64,
+/// un IPv4 scritto come IPv6 e' un IPv4; cio' che non e' un indirizzo resta com'e'.
+pub fn trace_key(ip: &str) -> String {
+    match parse(ip) {
+        Some(Addr::V4(o)) => format!("{}.{}.{}.{}", o[0], o[1], o[2], o[3]),
+        Some(Addr::V6(p)) if p[..5].iter().all(|&x| x == 0) && p[5] == 0xffff => {
+            format!("{}.{}.{}.{}", p[6] >> 8, p[6] & 0xff, p[7] >> 8, p[7] & 0xff)
+        }
+        Some(Addr::V6(p)) => format!("{:x}:{:x}:{:x}:{:x}::/64", p[0], p[1], p[2], p[3]),
+        None => ip.to_string(),
+    }
+}
+
 /// Indirizzo analizzato da ipaddr.js.
 enum Addr {
     V4([u32; 4]),

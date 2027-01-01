@@ -147,6 +147,55 @@ Legacy events without them stay `unknown`: missing data is not evidence of a
 stable catastrophic result, full coverage, or a missing direction reversal.
 The report exposes counts and privacy-safe groups, never individual visits.
 
+## Raw traces
+
+`traces-report-cli.mjs` reads the daily files of raw traces
+(`docs/raw-traces.md`) downloaded by `scripts/pull-telemetry.sh` into
+`data/traces/`. It skips torn or damaged records, rejoins the parts of a trace
+(also across midnight), drops repeated parts, reports missing ones and counts
+once the reports that two close runs share. It prints counts only.
+
+```sh
+node ops/calib-telemetry/traces-report-cli.mjs
+node ops/calib-telemetry/traces-report-cli.mjs --since 2027-01-10 --until 2027-01-16 --json
+```
+
+The second table is the **weekly check**: Quick, Guided and Range events against
+traces, by outcome. It counts events from the days covered by traces and from
+releases that record. A run is lost when its trace is missing or incomplete.
+Events of the last day downloaded are `pending`, not missing: their traces may
+still be on the way. They are judged once a later file exists, so if pending
+only ever grows, traces have stopped arriving.
+
+The last line gives a verdict to repeat next to any result drawn from traces.
+It compares the share lost by failed and by successful runs with a 95% interval
+(Newcombe, from two Wilson intervals). Runs of one visit count as one
+observation, and no loss at all in a few visits leaves the interval wide
+instead of closing it on zero. Failed runs lose clearly more when the interval
+is above zero and the gap is at least 5 points.
+
+`--export DIR` writes the decoded traces for model work into a new folder:
+
+- `index.jsonl`, one line per trace: `file`, `day`, the header fields,
+  `outcome`, `event`, `reports`, `sharedReports`, `missingParts`, `markers`
+  (`i`, `t`, `code`, `a`, `b`, `v`) and `irregular` (bytes in hex). `i` counts
+  regular reports of the whole trace; `t` is in microseconds.
+- `NNNNNN.npy`, one row per regular report: `t_us`, `delay_us`, `ordinal`,
+  `shared` (1 when an earlier trace of the visit has the same report) and
+  `report` (the raw bytes). With missing parts, rows are not contiguous: use
+  `ordinal`.
+
+```python
+import json, numpy as np
+rows = [json.loads(line) for line in open("data/export/index.jsonl")]
+a = np.load("data/export/" + rows[0]["file"])
+a = a[a["shared"] == 0]            # a["t_us"], a["report"][:, 0] ...
+```
+
+Exports are private like the traces: inside a repository the tool writes only
+under `data/`. Delete an export when the traces it came from expire.
+`trace-synth.mjs` builds the synthetic traces used by the tests.
+
 ## VPS deployment
 
 The report is deployed privately, outside every nginx document root:

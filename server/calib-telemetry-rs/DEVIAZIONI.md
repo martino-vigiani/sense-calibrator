@@ -25,6 +25,7 @@
 | `server.js` (validateBody v1, record) | `src/v1.rs` |
 | `events-v2.js` (`check`, `validateEventV2`) | `src/schema.rs` |
 | `diagnostics.js` (codici, salvataggio, scansione) + diagStore | `src/diag.rs` |
+| `traces.js` (parti binarie, file al giorno) | `src/traces.rs` |
 | quote per IP, `pruneRateLimits` | `src/limits.rs` |
 | `express.json` / `req.is` | `src/body.rs` |
 | `req.ip` con `trust proxy: loopback` | `src/ip.rs` |
@@ -120,7 +121,9 @@ non manda. Il banco le salta con `--rust` (`tools/parity/lib/deviazioni.mjs`).
 - **Attesa degli header 10 s, 1024 connessioni contemporanee** (dopo la
   revisione di sicurezza; oltre, le nuove aspettano nel backlog).
 - **Body scartato con un tetto.** Prima di una risposta d'errore il resto del
-  body si legge e si butta (come Node), ma al massimo 8 MiB o 30 s.
+  body si legge e si butta (come Node), ma al massimo 8 MiB o 30 s. Sulle
+  tracce (`/v2/traces`) Node ha lo stesso tetto.
+- **Tracce, connessione caduta a meta'**: come sopra, 400 che nessuno legge.
 - **Contratto compilato all'avvio.** Una parola chiave non gestita, un `$ref`
   non risolvibile o un `pattern` fuori dal sottoinsieme supportato (`^`, `$`,
   classi, quantificatori) fermano l'avvio. In Node lanciano alla prima
