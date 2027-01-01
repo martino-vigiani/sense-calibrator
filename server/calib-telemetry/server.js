@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const ipaddr = require('ipaddr.js');
 const fs = require('fs');
 const path = require('path');
 
@@ -53,6 +54,8 @@ const TRACES_IP_DAY_MAX_BYTES = Number(process.env.TRACES_IP_DAY_MAX_BYTES) || 1
 const TRACES_MAX_AGE_DAYS = 365;
 // Corpi letti insieme: il tetto alla memoria che chiunque può far occupare.
 const TRACES_MAX_READING = Number(process.env.TRACES_MAX_READING) || 16;
+// Di questi, quanti dallo stesso indirizzo: uno solo non occupa tutti i posti.
+const TRACES_IP_MAX_READING = Number(process.env.TRACES_IP_MAX_READING) || 3;
 const TRACES_BODY_TIMEOUT_MS = Number(process.env.TRACES_BODY_TIMEOUT_MS) || 60_000;
 
 const { validateEventV2 } = require('./events-v2');
@@ -414,6 +417,19 @@ const traceStore = createTraceStore({
   dir: TRACES_DIR, dirLimit: TRACES_DIR_LIMIT, dailyLimit: TRACES_DAILY_MAX_BYTES, maxAgeDays: TRACES_MAX_AGE_DAYS,
 });
 let tracesReading = 0;
+const tracesReadingByIp = new Map();
+
+// La chiave delle quote per le tracce: un IPv6 vale per il suo /64, che di
+// solito è di una sola persona (con l'indirizzo intero una rete di casa ne ha
+// quanti ne vuole); un IPv4 scritto come IPv6 (::ffff:a.b.c.d) è un IPv4.
+// ipaddr.js è la libreria con cui Express legge già X-Forwarded-For.
+function traceIpKey(ip) {
+  if (!ipaddr.isValid(ip)) return ip;
+  const address = ipaddr.process(ip);
+  return address.kind() === 'ipv4'
+    ? address.toString()
+    : `${address.parts.slice(0, 4).map(part => part.toString(16)).join(':')}::/64`;
+}
 
 // Ogni richiesta ammessa conta, anche se poi è rifiutata. I byte si prenotano
 // PRIMA di leggere (`reserve`), così richieste contemporanee non superano la
@@ -509,7 +525,8 @@ app.post('/api/calib/v2/traces', async (req, res) => {
   const full = traceStore.capacity(Date.now(), Number.isFinite(declared) ? reserve : 0);
   if (full) return sendTraceCapacityProblem(req, res, full, Date.now());
 
-  const rateLimit = checkTraceRateLimit(getClientIp(req), reserve);
+  const ip = traceIpKey(getClientIp(req));
+  const rateLimit = checkTraceRateLimit(ip, reserve);
   setTraceRateLimitHeaders(res, rateLimit);
   if (!rateLimit.allowed) {
     res.setHeader('Retry-After', String(rateLimit.resetSeconds));
@@ -522,7 +539,8 @@ app.post('/api/calib/v2/traces', async (req, res) => {
     });
   }
 
-  if (tracesReading >= TRACES_MAX_READING) {
+  const readingFromIp = tracesReadingByIp.get(ip) || 0;
+  if (tracesReading >= TRACES_MAX_READING || readingFromIp >= TRACES_IP_MAX_READING) {
     rateLimit.entry.bytes = 0; // non si legge niente
     res.setHeader('Retry-After', '30');
     return refuseTrace(req, res, {
@@ -534,11 +552,15 @@ app.post('/api/calib/v2/traces', async (req, res) => {
     });
   }
   tracesReading += 1;
+  tracesReadingByIp.set(ip, readingFromIp + 1);
   let read;
   try {
     read = await readBody(req, { limit: TRACE_BODY_MAX, timeoutMs: TRACES_BODY_TIMEOUT_MS });
   } finally {
     tracesReading -= 1;
+    const left = tracesReadingByIp.get(ip) - 1;
+    if (left > 0) tracesReadingByIp.set(ip, left);
+    else tracesReadingByIp.delete(ip);
   }
   if (read.error === 'aborted') return undefined; // nessuno a cui rispondere
   if (read.error === 'timeout') {
@@ -1090,4 +1112,4 @@ if (require.main === module) {
   );
 }
 
-module.exports = { app, cleanupDiagnostics, cleanupTraces, pruneRateLimits, DIAG_DIR, TRACES_DIR };
+module.exports = { app, cleanupDiagnostics, cleanupTraces, checkTraceRateLimit, pruneRateLimits, DIAG_DIR, TRACES_DIR };

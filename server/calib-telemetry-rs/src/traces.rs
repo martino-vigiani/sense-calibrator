@@ -336,6 +336,11 @@ pub struct Store {
     warned: bool,
 }
 
+fn cleanup_error(e: impl Into<FsError>) {
+    let FsError(code) = e.into();
+    crate::log_error!("[calib-telemetry] traces cleanup error: {code}");
+}
+
 /// Secondi alla mezzanotte UTC.
 pub fn seconds_to_midnight(now: i64) -> f64 {
     (((day_start_ms(now) + DAY_MS - now) as f64) / 1000.0).ceil().max(1.0)
@@ -442,7 +447,8 @@ impl Store {
         Ok(None)
     }
 
-    /// `cleanup`: file dei giorni oltre 365 (dal nome) e totali.
+    /// `cleanup`: file dei giorni oltre 365 (dal nome) e totali. Un file che non
+    /// si cancella non ferma gli altri e continua a contare.
     fn scan(&mut self, dir: &Path, caps: &Caps, now: i64) -> Result<u64, FsError> {
         let mut names = Vec::new();
         match fs::read_dir(dir) {
@@ -465,22 +471,31 @@ impl Store {
             let meta = match fs::symlink_metadata(&path) {
                 Ok(m) => m,
                 Err(e) if e.kind() == ErrorKind::NotFound => continue,
-                Err(e) => return Err(e.into()),
+                Err(e) => {
+                    cleanup_error(e);
+                    continue;
+                }
             };
             if !meta.is_file() {
                 continue;
             }
             if today - day >= MAX_AGE_DAYS * DAY_MS {
                 match fs::remove_file(&path) {
-                    Ok(()) => removed += 1,
-                    Err(e) if e.kind() == ErrorKind::NotFound => {}
-                    Err(e) => return Err(e.into()),
+                    Ok(()) => {
+                        removed += 1;
+                        continue;
+                    }
+                    Err(e) if e.kind() == ErrorKind::NotFound => continue,
+                    // Resta sul disco, quindi resta nei totali: si riprova domani.
+                    Err(e) => cleanup_error(e),
                 }
-            } else if day != today {
-                bytes += meta.len() as f64;
-                if meta.len() > 0 {
-                    files += 1.0;
-                }
+            }
+            if day == today {
+                continue; // oggi lo conta `sync`
+            }
+            bytes += meta.len() as f64;
+            if meta.len() > 0 {
+                files += 1.0;
             }
         }
         *self = Store { bytes, files, day: today, day_bytes: 0.0, day_parts: 0.0, warned: self.warned };
@@ -496,8 +511,8 @@ impl Store {
     pub fn cleanup(&mut self, dir: &Path, caps: &Caps, now: i64) -> u64 {
         match self.scan(dir, caps, now) {
             Ok(n) => n,
-            Err(FsError(code)) => {
-                crate::log_error!("[calib-telemetry] traces cleanup error: {code}");
+            Err(e) => {
+                cleanup_error(e);
                 0
             }
         }

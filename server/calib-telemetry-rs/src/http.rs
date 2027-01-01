@@ -39,6 +39,9 @@ pub(crate) enum Source {
     Hyper(Incoming),
     #[cfg_attr(not(test), allow(dead_code))]
     Mem(Option<Bytes>),
+    /// Un client che non manda piu' niente.
+    #[cfg(test)]
+    Stalled,
     Done,
 }
 
@@ -107,6 +110,11 @@ impl Req {
         Req::new(method, url.to_string(), h, src, IpAddr::from([127, 0, 0, 1]))
     }
 
+    #[cfg(test)]
+    pub fn stall(&mut self) {
+        self.source = Source::Stalled;
+    }
+
     /// `req.headers[name]` di Node: ripetuti uniti con ", " o scartati.
     pub fn header(&self, name: &str) -> Option<String> {
         let mut it = self.headers.get_all(name).iter();
@@ -140,6 +148,8 @@ impl Req {
         loop {
             match &mut self.source {
                 Source::Done => return Ok(None),
+                #[cfg(test)]
+                Source::Stalled => std::future::pending().await,
                 Source::Mem(b) => {
                     let out = b.take();
                     self.source = Source::Done;

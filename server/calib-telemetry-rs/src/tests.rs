@@ -1105,7 +1105,7 @@ fn tracce_coda_spezzata_e_conservazione() {
 }
 
 #[test]
-fn tracce_quote_e_posti_in_lettura() {
+fn tracce_quote() {
     rt().block_on(async {
         let valid = trace_fixtures("valid");
         let part = &valid[0].1[..];
@@ -1124,9 +1124,126 @@ fn tracce_quote_e_posti_in_lettura() {
         let res = post_trace(&app, part, "10.52.0.4").await;
         res.problem(507, "storage_capacity_reached");
         assert!(res.h("retry-after").is_some() && res.h("ratelimit").is_none());
-
-        // Un posto si libera anche se la richiesta viene buttata a meta'.
-        let (app, _d) = app_with("traces-busy", |c| c.traces_max_reading = 0.0);
-        post_trace(&app, part, "10.52.0.5").await.problem(503, "temporarily_busy");
     });
+}
+
+/// Una richiesta ammessa il cui corpo non arriva mai.
+fn stalled(app: &Rc<App>, ip: &str) -> tokio::task::JoinHandle<()> {
+    let (app, ip) = (app.clone(), ip.to_string());
+    tokio::task::spawn_local(async move {
+        let headers = [("content-type", "application/octet-stream"), ("x-forwarded-for", &ip[..]), ("content-length", "1000")];
+        let mut req = Req::for_test(Method::POST, TRACES, &headers, None);
+        req.stall();
+        dispatch(&app, &mut req).await;
+    })
+}
+
+#[test]
+fn tracce_posti_in_lettura() {
+    let local = tokio::task::LocalSet::new();
+    local.block_on(&rt(), async {
+        let valid = trace_fixtures("valid");
+        let part = &valid[0].1[..];
+        let (app, _d) = app_with("traces-busy", |c| {
+            c.traces_max_reading = 3.0;
+            c.traces_ip_max_reading = 2.0;
+        });
+        // Due dallo stesso /64: il terzo no, gli altri indirizzi si'.
+        let a = stalled(&app, "2001:db8:0:1::1");
+        let b = stalled(&app, "2001:db8:0:1:ffff::2");
+        tokio::task::yield_now().await;
+        let res = post_trace(&app, part, "2001:db8:0:1::3").await;
+        res.problem(503, "temporarily_busy");
+        assert_eq!(res.h("retry-after"), Some("30"));
+        assert_eq!(post_trace(&app, part, "2001:db8:0:2::1").await.status, 204);
+        // Tre in tutto: nessun altro.
+        let c = stalled(&app, "10.53.0.1");
+        tokio::task::yield_now().await;
+        post_trace(&app, part, "10.53.0.2").await.problem(503, "temporarily_busy");
+        // Richieste buttate a meta' (connessione caduta): i posti si liberano.
+        for task in [a, b, c] {
+            task.abort();
+            assert!(task.await.unwrap_err().is_cancelled());
+        }
+        for _ in 0..2 {
+            stalled(&app, "2001:db8:0:1::4");
+        }
+        tokio::task::yield_now().await;
+        post_trace(&app, part, "2001:db8:0:1::5").await.problem(503, "temporarily_busy");
+        assert_eq!(post_trace(&app, part, "10.53.0.3").await.status, 204);
+    });
+}
+
+#[test]
+fn tracce_archivio_quota_ricontrollata_e_mezzanotte() {
+    let d = tmp("traces-roll");
+    let caps = crate::traces::Caps { dir_limit: 1e6, daily_limit: 250.0 };
+    let mut store = crate::traces::Store::default();
+    let midnight = 20_880 * crate::diag::DAY_MS;
+    let body = [7u8; 200];
+    store.cleanup(&d.0, &caps, midnight - 5);
+    assert!(matches!(store.append(&d.0, &caps, &body, midnight - 2), Ok(None)));
+    assert!(matches!(store.append(&d.0, &caps, &body, midnight - 1), Ok(Some(crate::traces::Full::Daily))));
+    assert!(matches!(store.append(&d.0, &caps, &body, midnight), Ok(None)));
+    assert_eq!((store.files, store.bytes, store.day_parts, store.day_bytes), (2.0, 408.0, 1.0, 204.0));
+    assert_eq!(std::fs::read_dir(&d.0).unwrap().count(), 2);
+}
+
+#[test]
+fn tracce_pulizia_una_volta_al_giorno() {
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().start_paused(true).build().unwrap();
+    tokio::task::LocalSet::new().block_on(&rt, async {
+        let (app, _d) = app("traces-daily");
+        crate::app::start_daily_cleanup(&app);
+        std::fs::create_dir_all(&app.cfg.traces_dir).unwrap();
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        for _ in 0..2 {
+            std::fs::write(trace_file(&app, 400), "x").unwrap();
+            tokio::time::sleep(std::time::Duration::from_secs(86_400 - 120)).await;
+            assert!(trace_file(&app, 400).exists());
+            tokio::time::sleep(std::time::Duration::from_secs(120)).await;
+            assert!(!trace_file(&app, 400).exists());
+        }
+    });
+}
+
+#[test]
+#[cfg(unix)]
+fn tracce_pulizia_file_che_non_si_cancella() {
+    use std::os::unix::fs::PermissionsExt;
+    let (app, _d) = app("traces-undeletable");
+    let dir = &app.cfg.traces_dir;
+    std::fs::create_dir_all(dir).unwrap();
+    for (ago, size) in [(500, 1000), (400, 10), (3, 2000)] {
+        std::fs::write(trace_file(&app, ago), vec![0; size]).unwrap();
+    }
+    // Cartella in sola lettura: nessun file si toglie, tutti restano nei totali.
+    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o500)).unwrap();
+    let removed = app.cleanup_traces(crate::util::now_ms());
+    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+    assert_eq!((removed, app.traces.borrow().files, app.traces.borrow().bytes), (0, 3.0, 3010.0));
+    assert_eq!(app.cleanup_traces(crate::util::now_ms()), 2);
+    assert_eq!(app.traces.borrow().bytes, 2000.0);
+}
+
+#[test]
+fn tracce_chiave_e_tetto_della_tabella() {
+    let key = crate::ip::trace_key;
+    for ip in ["2001:db8:0:7::1", "2001:DB8::7:0:0:0:2", "2001:0db8:0000:0007:ffff:ffff:ffff:ffff"] {
+        assert_eq!(key(ip), "2001:db8:0:7::/64");
+    }
+    for ip in ["10.9.1.2", "::ffff:10.9.1.2", "::FFFF:a09:102"] {
+        assert_eq!(key(ip), "10.9.1.2");
+    }
+    assert_eq!(key("unknown"), "unknown");
+
+    let mut limits = crate::limits::Limits::default();
+    let quota = crate::limits::TraceQuota { minute_max: 1.0, day_max: 80.0, day_max_bytes: 1e6 };
+    let now = crate::util::now_ms();
+    assert!(limits.check_trace("a", now, &quota, 1.0).0.allowed);
+    assert!(!limits.check_trace("a", now, &quota, 1.0).0.allowed);
+    for i in 0..=50_000 {
+        limits.check_trace(&i.to_string(), now, &quota, 1.0);
+    }
+    assert!(limits.check_trace("a", now, &quota, 1.0).0.allowed);
 }

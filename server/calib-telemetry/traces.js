@@ -378,7 +378,8 @@ function createTraceStore({ dir, dirLimit, dailyLimit, maxAgeDays = 365, warnRat
     /**
      * All'avvio e una volta al giorno: cancella i file dei giorni oltre
      * `maxAgeDays` (dal nome, non dal mtime) e ricalcola i totali. Tocca solo
-     * file normali con il nome di un giorno. Ritorna quanti ne ha tolti.
+     * file normali con il nome di un giorno. Un file che non si cancella non
+     * ferma gli altri e continua a contare. Ritorna quanti ne ha tolti.
      */
     cleanup(now) {
       let removed = 0;
@@ -399,14 +400,21 @@ function createTraceStore({ dir, dirLimit, dailyLimit, maxAgeDays = 365, warnRat
           const stat = fs.lstatSync(file);
           if (!stat.isFile()) continue;
           if (today - day >= maxAgeDays * DAY_MS) {
-            fs.unlinkSync(file);
-            removed += 1;
-          } else if (day !== today) { // oggi lo conta sync()
-            bytes += stat.size;
-            if (stat.size > 0) files += 1;
+            try {
+              fs.unlinkSync(file);
+              removed += 1;
+              continue;
+            } catch (e) {
+              // Resta sul disco, quindi resta nei totali: si riprova domani.
+              if (e.code === 'ENOENT') continue;
+              console.error('[calib-telemetry] traces cleanup error:', e.code || e.name);
+            }
           }
+          if (day === today) continue; // oggi lo conta sync()
+          bytes += stat.size;
+          if (stat.size > 0) files += 1;
         } catch (e) {
-          if (e.code !== 'ENOENT') throw e;
+          if (e.code !== 'ENOENT') console.error('[calib-telemetry] traces cleanup error:', e.code || e.name);
         }
       }
       Object.assign(state, { bytes, files, day: today, dayBytes: 0, dayParts: 0 });

@@ -25,6 +25,8 @@ pub struct Config {
     pub trace_quota: TraceQuota,
     /// Corpi di tracce letti insieme, e tempo massimo per riceverne uno.
     pub traces_max_reading: f64,
+    /// Di questi, quanti dallo stesso indirizzo.
+    pub traces_ip_max_reading: f64,
     pub traces_body_timeout_ms: f64,
     /// NODE_ENV=test monta /__test/throw-500.
     pub test_routes: bool,
@@ -129,6 +131,7 @@ impl Config {
                 day_max_bytes: env_num("TRACES_IP_DAY_MAX_BYTES", 15e6),
             },
             traces_max_reading: env_num("TRACES_MAX_READING", 16.0),
+            traces_ip_max_reading: env_num("TRACES_IP_MAX_READING", 3.0),
             traces_body_timeout_ms: env_num("TRACES_BODY_TIMEOUT_MS", 60_000.0),
             caps: Caps {
                 dir_limit: env_num("DIAG_DIR_LIMIT", 200.0 * 1024.0 * 1024.0),
@@ -158,6 +161,7 @@ impl Config {
             trace_caps: crate::traces::Caps { dir_limit: 12e9, daily_limit: 100e6 },
             trace_quota: TraceQuota { minute_max: 20.0, day_max: 80.0, day_max_bytes: 15e6 },
             traces_max_reading: 16.0,
+            traces_ip_max_reading: 3.0,
             traces_body_timeout_ms: 60_000.0,
             caps: Caps {
                 dir_limit: 200.0 * 1024.0 * 1024.0,

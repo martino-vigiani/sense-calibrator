@@ -13,6 +13,7 @@
 //! input del client, problem JSON con lo status giusto).
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -52,8 +53,8 @@ pub struct App {
     pub limits: RefCell<Limits>,
     pub diag: RefCell<Store>,
     pub traces: RefCell<crate::traces::Store>,
-    /// Corpi di tracce che si stanno leggendo (tetto alla memoria).
-    traces_reading: Cell<u32>,
+    /// Corpi di tracce che si stanno leggendo, per indirizzo (tetto alla memoria).
+    traces_reading: RefCell<HashMap<String, u32>>,
     /// sessions.jsonl e events-v2.jsonl: descrittore in append e righe in memoria.
     pub sessions: RefCell<Jsonl>,
     pub events: RefCell<Jsonl>,
@@ -71,7 +72,7 @@ impl App {
             limits: RefCell::new(Limits::default()),
             diag: RefCell::new(Store::default()),
             traces: RefCell::new(crate::traces::Store::default()),
-            traces_reading: Cell::new(0),
+            traces_reading: RefCell::new(HashMap::new()),
             sessions: RefCell::new(Jsonl::new(sessions)),
             events: RefCell::new(Jsonl::new(events)),
             started: Instant::now(),
@@ -549,11 +550,33 @@ fn trace_full(req: &mut Req, full: Full, now: i64) -> Resp {
 
 /// Un posto fra i corpi in lettura: si libera anche se la connessione cade e
 /// il future viene buttato a meta'.
-struct Reading<'a>(&'a Cell<u32>);
+struct Reading<'a> {
+    slots: &'a RefCell<HashMap<String, u32>>,
+    ip: &'a str,
+}
+
+impl<'a> Reading<'a> {
+    /// None se sono gia' occupati tutti i posti, o tutti quelli dell'indirizzo.
+    fn take(app: &'a App, ip: &'a str) -> Option<Self> {
+        let mut slots = app.traces_reading.borrow_mut();
+        let mine = slots.get(ip).copied().unwrap_or(0);
+        if f64::from(slots.values().sum::<u32>()) >= app.cfg.traces_max_reading || f64::from(mine) >= app.cfg.traces_ip_max_reading {
+            return None;
+        }
+        slots.insert(ip.to_string(), mine + 1);
+        Some(Reading { slots: &app.traces_reading, ip })
+    }
+}
 
 impl Drop for Reading<'_> {
     fn drop(&mut self) {
-        self.0.set(self.0.get() - 1);
+        let mut slots = self.slots.borrow_mut();
+        if let Some(n) = slots.get_mut(self.ip) {
+            *n -= 1;
+            if *n == 0 {
+                slots.remove(self.ip);
+            }
+        }
     }
 }
 
@@ -584,7 +607,7 @@ async fn post_trace(app: &Rc<App>, req: &mut Req) -> Resp {
         return trace_full(req, full, now);
     }
 
-    let ip = client_ip(req);
+    let ip = crate::ip::trace_key(&client_ip(req));
     let quota = &app.cfg.trace_quota;
     let (state, hit) = app.limits.borrow_mut().check_trace(&ip, now_ms(), quota, reserve);
     app.arm_prune();
@@ -602,7 +625,7 @@ async fn post_trace(app: &Rc<App>, req: &mut Req) -> Resp {
         return too_many(req, &state, detail, resolution);
     }
 
-    if f64::from(app.traces_reading.get()) >= app.cfg.traces_max_reading {
+    let Some(reading) = Reading::take(app, &ip) else {
         app.limits.borrow_mut().set_trace_bytes(&ip, hit, 0.0); // non si legge niente
         req.set("retry-after", "30".into());
         return problem(
@@ -612,9 +635,7 @@ async fn post_trace(app: &Rc<App>, req: &mut Req) -> Resp {
             &jstr("Too many trace parts are being received at the same time."),
             "Retry once after 30 seconds.",
         );
-    }
-    app.traces_reading.set(app.traces_reading.get() + 1);
-    let reading = Reading(&app.traces_reading);
+    };
     let read = if declared.is_some_and(|n| n > max) {
         Err(crate::body::too_large())
     } else {

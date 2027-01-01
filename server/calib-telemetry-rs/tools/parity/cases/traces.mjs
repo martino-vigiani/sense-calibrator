@@ -71,6 +71,38 @@ export async function cases() {
     await post(c, 'la parte piu\' grande', synthTrace({ total: 12_000, rowLen: 64, markers, irregular, method: 0 }).parts[0]);
   });
 
+  add('traces/rifiuto', 'traces', 'la risposta a un corpo rifiutato arriva quando il corpo e\' finito', async (c) => {
+    for (const [type, length] of [['application/octet-stream', 1_500_000], ['text/plain', 50_000]]) {
+      const s = net.connect(c.port, '127.0.0.1');
+      let got = '';
+      s.on('error', () => {});
+      s.on('data', (d) => { got += d; });
+      s.write(`POST ${V2T} HTTP/1.1\r\nHost: x\r\nX-Forwarded-For: ${c.freshIp()}\r\nContent-Type: ${type}\r\nContent-Length: ${length}\r\n\r\n`);
+      s.write(Buffer.alloc(1000));
+      await sleep(200);
+      const early = got;
+      s.write(Buffer.alloc(length - 1000));
+      for (let i = 0; i < 200 && !got; i++) await sleep(10);
+      c.note(type, [early, got.split('\r\n')[0]]);
+      s.destroy();
+    }
+  });
+
+  add('traces/posti-per-ip', 'traces', 'tre corpi lenti dallo stesso /64: il quarto e\' 503, gli altri passano', async (c) => {
+    const socks = [1, 2, 3].map((n) => {
+      const s = net.connect(c.port, '127.0.0.1');
+      s.on('error', () => {});
+      s.write(`POST ${V2T} HTTP/1.1\r\nHost: x\r\nX-Forwarded-For: 2001:db8:78:1::${n}\r\nContent-Type: application/octet-stream\r\nContent-Length: 1000\r\n\r\nabc`);
+      return s;
+    });
+    await sleep(200);
+    await post(c, 'quarto dello stesso /64', PART, { xff: ['2001:db8:78:1::4'] });
+    await post(c, 'un altro /64', PART, { xff: ['2001:db8:78:2::1'] });
+    socks.forEach((s) => s.destroy());
+    await sleep(200);
+    await post(c, 'posti liberi', PART, { xff: ['2001:db8:78:1::5'] });
+  });
+
   add('traces/lento', 'traces', 'corpo che non arriva: 408', async (c) => {
     await c.req('meta\' corpo', { method: 'POST', target: V2T, headers: BIN, body: PART.subarray(0, 50), contentLength: PART.length }, { showClosed: true });
     await post(c, 'dopo si lavora ancora', PART);
@@ -227,6 +259,21 @@ export async function cases() {
     for (let i = 0; i < 3; i++) await post(c, `parte ${i}`, PART, { ip });
     await post(c, '429', PART, { ip });
     await c.parallel('insieme dallo stesso IP', 6, () => ({ method: 'POST', target: V2T, headers: BIN, body: 'x', ip: '10.77.0.1' }));
+  });
+
+  add('tracesquota/chiave', 'tracesquota', 'IPv6 per /64, IPv4 scritto come IPv6, indirizzi strani', async (c) => {
+    await clean(c);
+    const same = [
+      ['2001:db8:0:7::1', '2001:DB8::7:0:0:0:2', '2001:0db8:0000:0007:ffff:ffff:ffff:ffff', '2001:db8:0:7::10.0.0.1'],
+      ['2001:db8:0:8::1'],
+      ['10.99.1.2', '::ffff:10.99.1.2', '::ffff:a63:102', '::FFFF:10.99.1.2', '0:0:0:0:0:ffff:0a63:0102'],
+      ['::1', '::10.99.1.2', '::fffe:10.99.1.2'],
+      ['64:ff9b::10.99.1.2', '64:ff9b::1'],
+      ['fe80::1%eth0', 'fe80::2%en1', 'fe80::3'],
+      ['0x0a.99.1.3', '10.99.1.3', '174260483', '012.99.1.3'],
+      ['unknown', 'unknown', '1:2:3', '::ffff:10.99.1', '2001:db8:0:7::1, 10.0.0.1'],
+    ];
+    for (const ips of same) for (const ip of [...ips, ips[0]]) await post(c, ip, 'x', { xff: [ip] });
   });
 
   add('tracesquota/di-tutti', 'tracesquota', 'quota del giorno e tetto della cartella, al byte', async (c) => {
