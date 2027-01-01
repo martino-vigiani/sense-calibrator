@@ -153,6 +153,21 @@ export function saveReason(save) {
   return save.result; // 'disconnected' | 'left'
 }
 
+// Com'è finita la modifica fatta da una calibrazione applicata. Il suo periodo
+// si chiude col primo `save` dopo di lei. Se quel save punta a una calibrazione
+// successiva, questa è stata sostituita nello stesso periodo (Quick rifatto
+// prima di salvare): non conta né come salvata né come persa. `saves` sono gli
+// eventi save della stessa visita, in ordine di seq.
+export function savingOutcome(e, saves) {
+  const closing = saves.find(s => s.seq > e.seq);
+  // Scollegato a metà: il teardown ha già chiuso il periodo (save
+  // 'disconnected' con un seq PRIMA di questo evento), quindi il primo save
+  // successivo è di un'altra storia.
+  if (e.outcome === 'disconnected') return { reason: 'disconnected', closing };
+  if (closing && closing.ref !== null && closing.ref > e.seq) return { reason: 'superseded', closing };
+  return { reason: saveReason(closing), closing };
+}
+
 function rateBlock(counts, minimum) {
   const n = Object.values(counts).reduce((a, b) => a + b, 0);
   const saved = counts.saved ?? 0;
@@ -227,20 +242,7 @@ export function buildEventsReport(text, options = {}) {
         const key = `${e.type}:${e.outcome}`;
         if (!e.committed) { inc(calibrations.notCommitted, key); continue; }
         inc(calibrations.byTypeOutcome, key);
-        // Il periodo di questa calibrazione si chiude col primo `save` dopo di
-        // lei. Se quel save punta a una calibrazione successiva, questa è
-        // stata sostituita nello stesso periodo (Quick rifatto prima di
-        // salvare): non conta né come salvata né come persa.
-        const closing = saves.find(s => s.seq > e.seq);
-        let reason;
-        // Scollegato a metà: il teardown ha già chiuso il periodo (save
-        // 'disconnected' con un seq PRIMA di questo evento), quindi il primo save
-        // successivo è di un'altra storia.
-        if (e.outcome === 'disconnected') reason = 'disconnected';
-        else if (!closing) reason = 'unknown';
-        else if (closing.ref === e.seq) reason = saveReason(closing);
-        else if (closing.ref !== null && closing.ref > e.seq) reason = 'superseded';
-        else reason = saveReason(closing);
+        const { reason, closing } = savingOutcome(e, saves);
         if (reason === 'superseded') { inc(save.byType, `${e.type}:superseded`); continue; }
         const bucket = (obj, k) => { obj[k] ??= {}; inc(obj[k], reason); };
         bucket(save.byType, e.type);
