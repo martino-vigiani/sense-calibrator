@@ -1,4 +1,4 @@
-// X-Forwarded-For -> chiave del rate limit (Express trust proxy = 'loopback': proxy-addr + ipaddr.js 1.9.1).
+// X-Forwarded-For -> chiave del rate limit (Express trust proxy = loopback, piu' Cloudflare subito dopo nginx: proxy-addr + ipaddr.js 1.9.1).
 // Per ogni variante si esaurisce il bucket v1 (10 richieste) con un valore e si prova con altri
 // per capire quali condividono la chiave. Le chiavi fisse (127.0.0.1, ::1...) richiedono un riavvio.
 import { def, V1 } from './util.mjs';
@@ -55,6 +55,8 @@ export function cases() {
   { const n = next(); v('non-ascii', 'valore con byte >= 0x80 (UTF-8 grezzo): Node lo legge come latin1', [Buffer.from(`caff\u00e8-${n}`, 'utf8')], [['stesso (UTF-8)', [Buffer.from(`caff\u00e8-${n}`, 'utf8')]], ['latin1 singolo byte E8', [Buffer.from([...Buffer.from(`caff`), 0xe8, ...Buffer.from(`-${n}`)])]], ['ASCII', [`caff-${n}`]]]); }
   { const n = next(); v('header-vuoto', 'X-Forwarded-For vuoto: come se non ci fosse', [''], [['nessun header', null], ['solo spazi', ['   ']]], { fixed: true }); }
   { const n = next(); v('nessun-xff', 'nessun X-Forwarded-For: chiave 127.0.0.1', null, [['127.0.0.1 esplicito', ['127.0.0.1']], ['Forwarded: for=1.2.3.4 ignorato', 'FORWARDED'], ['X-Real-IP ignorato', 'REALIP']], { fixed: true }); }
+  { const n = next(); const { a, b } = U(n); v('dietro-cloudflare', 'a, nodo Cloudflare: vale a', [`${a}, 172.71.${n}.1`], [['solo a', [a]], ['a da un altro nodo', [`${a}, 162.158.${n}.1`]], ['a da un nodo IPv6', [`${a}, 2400:cb00:${n}::1`]], ['a da ::ffff:nodo', [`${a}, ::ffff:104.16.${n}.1`]], ['b dallo stesso nodo', [`${b}, 172.71.${n}.1`]], ['x scritto dal client, a, nodo', [`${b}, ${a}, 172.71.${n}.1`]]]); }
+  { const n = next(); const { a } = U(n); v('cloudflare-solo-un-passo', 'a, nodo, nodo: vale il primo nodo da sinistra dopo a', [`${a}, 104.17.${n}.1, 172.71.${n}.1`], [['solo a', [a]], ['il nodo interno da solo', [`104.17.${n}.1`]], ['fuori dalle reti', [`${a}, 172.72.${n}.1`]]]); }
   { const n = next(); const { a, b } = U(n); v('altri-header-ignorati', 'X-Real-IP, Forwarded, X-Client-IP, CF-Connecting-IP non contano', [a], [['con X-Real-IP diverso', 'REALIP-A'], ['con CF-Connecting-IP diverso', 'CF-A'], ['con Forwarded diverso', 'FORWARDED-A']]); }
 
   for (const x of variants) {

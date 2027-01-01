@@ -104,6 +104,17 @@ test('per IP al minuto: il quarto è 429, anche se i primi erano sbagliati', asy
   assert.equal((await post()).status, 204, 'another address');
 });
 
+test('dietro Cloudflare la quota è del visitatore, non del nodo', async () => {
+  const [a, b] = [nextIp(), nextIp()];
+  for (let i = 0; i < 3; i++) assert.equal((await post(part, `${a}, 172.71.0.${i}`)).status, 204);
+  assert.equal((await post(part, `${a}, 2400:cb00:1::5`)).status, 429, 'same visitor, another node');
+  assert.equal((await post(part, `${nextIp()}, ${a}, 172.71.0.1`)).status, 429, 'an address written by the client');
+  assert.equal((await post(part, `${b}, 172.71.0.1`)).status, 204, 'another visitor, same node');
+  // Solo il salto subito dopo nginx: un indirizzo di Cloudflare più a sinistra è un client.
+  for (let i = 0; i < 3; i++) assert.equal((await post(part, `${nextIp()}, 104.16.0.1, 172.71.0.1`)).status, 204);
+  assert.equal((await post(part, `${nextIp()}, 104.16.0.1, 172.71.0.1`)).status, 429);
+});
+
 test('per IP al giorno: cinque parti, e la pulizia periodica non le dimentica', async (t) => {
   const ip = nextIp();
   const now = Date.now();

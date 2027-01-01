@@ -22,7 +22,7 @@ What is sent, if you share:
   - everything the controller reports over USB, about 250 times per second: sticks, triggers, buttons, touchpad, motion sensors, battery and its internal counters, with the timing of each report. It starts 10 seconds before and ends 10 seconds after; after a Range it can go on for up to a minute;
   - what the page was doing: the steps of the calibration, which commands it sent and whether they were answered, and the result event described above;
   - at most 10 MB per visit. Recordings are not stored in your browser. The server deletes them after 12 months;
-  - no name or serial number; the server adds only the day. Two recordings from the same controller could still be matched, because motion sensors and sticks differ slightly from one controller to another.
+  - no name, and the page never adds the serial number. Some bytes the controller sends are undocumented, and we haven't yet checked on a real controller that none of them identifies it. The server adds only the day. Two recordings from the same controller could still be matched, because motion sensors and sticks differ slightly from one controller to another.
 
 The v2 events never contain the serial number, a device identifier (the controller key used for local locks is salted and stays in the page), anything you type, error messages or a client timestamp; the server adds only the day it received the event. Every field is a number, a yes/no or a value from a fixed list, and the page and the server both reject anything else. The exact contract is `ops/calib-telemetry/contract/events-v2.schema.json`, also published in the [OpenAPI document](https://subralabs.com/openapi.json).
 

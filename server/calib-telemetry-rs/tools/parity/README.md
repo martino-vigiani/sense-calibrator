@@ -159,7 +159,8 @@ Il banco prende Node com'è. Un Rust "più corretto" risulta DIFF.
   iconv-lite), `utf-7` e `utf-32le` (con corpo in quella codifica) passano; `utf8`, `utf-8x`, `'utf-8'` (apici
   singoli), `iso-8859-1`, `us-ascii` → 415; `charset` vuoto o senza valore è ok.
   Con due header `Content-Type` vale il primo.
-* **X-Forwarded-For** (`trust proxy = loopback`, proxy-addr + ipaddr.js 1.9.1):
+* **X-Forwarded-For** (`trust proxy` = loopback, più le reti di Cloudflare nella
+  sola posizione subito dopo nginx; proxy-addr + ipaddr.js 1.9.1):
   la chiave è la stringa grezza dell'ultimo indirizzo non loopback; se sono tutti
   loopback vale il primo (più a sinistra). `127.0.0.1` e `::1` sono chiavi
   diverse; `::ffff:127.0.0.1`, `[::1]`, `0:0:0:0:0:0:0:1` pure; `2130706433`,

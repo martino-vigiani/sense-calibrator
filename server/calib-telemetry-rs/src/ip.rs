@@ -33,8 +33,30 @@ fn forwarded_list(header: &str) -> Vec<&str> {
     list
 }
 
-/// `proxyaddr(req, 'loopback')`: risale la catena finche' gli indirizzi sono
-/// fidati (127.0.0.1/8, ::1/128); l'ultimo restituito e' `req.ip`.
+/// Reti di Cloudflare (https://www.cloudflare.com/ips/), come in server.js.
+const CLOUDFLARE_V4: &[([u32; 4], u32)] = &[
+    ([173, 245, 48, 0], 20), ([103, 21, 244, 0], 22), ([103, 22, 200, 0], 22), ([103, 31, 4, 0], 22),
+    ([141, 101, 64, 0], 18), ([108, 162, 192, 0], 18), ([190, 93, 240, 0], 20), ([188, 114, 96, 0], 20),
+    ([197, 234, 240, 0], 22), ([198, 41, 128, 0], 17), ([162, 158, 0, 0], 15), ([104, 16, 0, 0], 13),
+    ([104, 24, 0, 0], 14), ([172, 64, 0, 0], 13), ([131, 0, 72, 0], 22),
+];
+/// Primi due gruppi e lunghezza del prefisso (tutti di al piu' 32 bit).
+const CLOUDFLARE_V6: &[(u32, u32, u32)] = &[(0x2400, 0xcb00, 32), (0x2606, 0x4700, 32), (0x2803, 0xf800, 32), (0x2405, 0xb500, 32), (0x2405, 0x8100, 32), (0x2a06, 0x98c0, 29), (0x2c0f, 0xf248, 32)];
+
+fn is_cloudflare(addr: &str) -> bool {
+    let v4 = |o: [u32; 4]| o.iter().fold(0u32, |n, x| n << 8 | x);
+    let in_v4 = |ip: u32| CLOUDFLARE_V4.iter().any(|&(net, bits)| (ip ^ v4(net)) >> (32 - bits) == 0);
+    match parse(addr) {
+        Some(Addr::V4(o)) => in_v4(v4(o)),
+        Some(Addr::V6(p)) if p[..5].iter().all(|&x| x == 0) && p[5] == 0xffff => in_v4(p[6] << 16 | p[7]),
+        Some(Addr::V6(p)) => CLOUDFLARE_V6.iter().any(|&(a, b, bits)| ((p[0] << 16 | p[1]) ^ (a << 16 | b)) >> (32 - bits) == 0),
+        None => false,
+    }
+}
+
+/// `proxyaddr(req, fn)`: risale la catena finche' gli indirizzi sono fidati
+/// (127.0.0.1/8, ::1/128, e Cloudflare solo subito dopo nginx); l'ultimo
+/// restituito e' `req.ip`.
 pub fn client_ip(socket: &str, xff: Option<&str>) -> String {
     let mut addrs = vec![socket];
     if let Some(x) = xff {
@@ -42,7 +64,7 @@ pub fn client_ip(socket: &str, xff: Option<&str>) -> String {
     }
     let mut last = addrs.len() - 1;
     for (i, a) in addrs.iter().enumerate().take(addrs.len() - 1) {
-        if !trusted(a) {
+        if !trusted(a) && !(i == 1 && is_cloudflare(a)) {
             last = i;
             break;
         }
@@ -291,6 +313,21 @@ mod tests {
         assert_eq!(client_ip("127.0.0.1", Some("2130706433")), "2130706433");
         assert_eq!(client_ip("10.0.0.9", Some("1.2.3.4")), "10.0.0.9");
         assert_eq!(client_ip("127.0.0.1", Some("1.2. 3.4")), "1.2. 3.4");
+    }
+
+    #[test]
+    fn dietro_cloudflare() {
+        let ip = |x| client_ip("127.0.0.1", Some(x));
+        assert_eq!(ip("203.0.113.7, 172.71.1.2"), "203.0.113.7");
+        assert_eq!(ip("2001:db8::7, 2400:cb00:1::5"), "2001:db8::7");
+        assert_eq!(ip("203.0.113.7, ::ffff:162.158.0.1"), "203.0.113.7");
+        // Cio' che il client scrive a sinistra non conta.
+        assert_eq!(ip("9.9.9.9, 203.0.113.7, 172.71.1.2"), "203.0.113.7");
+        assert_eq!(ip("9.9.9.9, 104.16.0.1, 172.71.1.2"), "104.16.0.1");
+        // Fuori dalle reti, o senza catena.
+        assert_eq!(ip("203.0.113.7, 172.72.0.1"), "172.72.0.1");
+        assert_eq!(ip("203.0.113.7, 2a06:98c8::1"), "2a06:98c8::1");
+        assert_eq!(ip("172.71.1.2"), "172.71.1.2");
     }
 
     #[test]
