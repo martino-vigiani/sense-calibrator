@@ -70,7 +70,11 @@ async function freshPage(storage = null) {
         'access-control-allow-methods': 'POST, OPTIONS',
         'access-control-allow-headers': 'Content-Type',
       };
-      if (request.method() === 'POST') sent.push({ path: url.pathname, body: JSON.parse(request.postData() ?? 'null') });
+      // Le tracce sono binarie: qui conta solo che non escano prima del consenso.
+      if (request.method() === 'POST') {
+        const body = url.pathname.endsWith('/traces') ? { bytes: request.postDataBuffer()?.length ?? 0 } : JSON.parse(request.postData() ?? 'null');
+        sent.push({ path: url.pathname, body });
+      }
       return route.fulfill({ status: 204, headers: cors });
     }
     return route.abort();

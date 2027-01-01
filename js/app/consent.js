@@ -1,13 +1,15 @@
 // La scelta sulla condivisione: caselle, avviso di primo avvio e lo spazio che
 // l'avviso occupa. Lo stato del consenso è in telemetry.js.
 
+import { TELEMETRY_SCOPE } from '../telemetry-v2.js';
 import { $, toast } from './dom.js';
 import { reduceMotion } from './motion.js';
 import { discardLandings } from './observers.js';
 import {
   flushV2, noticeOpen, noticeSeen, releaseQueues, revokeQueued, saveConsent, saveNoticeSeen, saveScopeAccepted,
-  scopeAccepted, setNoticeOpen, telemetryEnabled,
+  scopeAccepted, setNoticeOpen, TELEMETRY_CONSENT_KEY, TELEMETRY_SCOPE_KEY, telemetryEnabled,
 } from './telemetry.js';
+import { revokeTraces, traceConsentChanged } from './traces.js';
 
 // Due checkbox sincronizzate (dialogo calibrazione rapida + footer):
 // stesso stato in localStorage, cambiarne una aggiorna l'altra.
@@ -18,7 +20,28 @@ function setConsent(on) {
     discardLandings();
   }
   saveConsent(on);
-  for (const box of consentBoxes) box.checked = on;
+  for (const box of consentBoxes) box.checked = telemetryEnabled();
+  traceConsentChanged();
+}
+
+// Le altre schede usano lo stesso localStorage. Una revoca fatta là vale qui per
+// tutto ciò che aspetta, anche se la condivisione è già tornata accesa quando
+// l'evento arriva: conta il valore dell'evento, non quello riletto. Qui non si
+// scrive nulla e l'avviso aperto resta aperto: riaccendere altrove non risponde
+// al suo posto.
+function consentChangedElsewhere({ key, newValue, storageArea }) {
+  try { if (storageArea && storageArea !== localStorage) return; } catch { /* illeggibile: si revoca */ }
+  if (key !== null && key !== TELEMETRY_CONSENT_KEY && key !== TELEMETRY_SCOPE_KEY) return;
+  // key null è localStorage.clear(): spariscono sia la scelta sia lo scope.
+  const revoked = key === null || (key === TELEMETRY_CONSENT_KEY ? newValue !== '1' : !(Number(newValue) >= TELEMETRY_SCOPE));
+  if (revoked || !telemetryEnabled()) {
+    revokeQueued();
+    discardLandings();
+    releaseQueues(false);
+    revokeTraces();
+  }
+  for (const box of consentBoxes) box.checked = telemetryEnabled();
+  traceConsentChanged();
 }
 
 // Spazio che l'avviso telemetria occupa in basso, in --notice-space: il CSS lo
@@ -63,6 +86,7 @@ function resolveNotice(keepSharing) {
 }
 
 export function watchConsentBoxes() {
+  window.addEventListener('storage', consentChangedElsewhere);
   for (const box of consentBoxes) {
     box.checked = telemetryEnabled();
     box.addEventListener('change', () => {
@@ -83,6 +107,7 @@ export function watchConsentBoxes() {
         saveNoticeSeen();
         saveScopeAccepted();
         flushV2(true);
+        traceConsentChanged();
       }
     });
   }

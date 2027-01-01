@@ -8,6 +8,7 @@ import {
 import { rangeCompletion } from '../calib/range-diagnostics.js';
 import { localize } from '../i18n.js';
 import { buildRangeEvent } from '../telemetry-v2.js';
+import { MARK } from '../trace/marks.js';
 import { rangeOutcomeView, rangeStartFailedView, stickTier } from '../ui/outcome.js';
 import { rangeProgress, rangeRequirementsHtml } from '../ui/range-progress.js';
 import { emitCalibV2 } from './calib-events.js';
@@ -27,6 +28,7 @@ import { currentDevice, deviceKey, ds5, ops } from './session.js';
 import { sticks } from './sticks.js';
 import { nameBusyTitle, syncBusyTitle } from './tab-title.js';
 import { recordEvent } from './telemetry.js';
+import { beginTrace, endTrace, endTraceLap, markRun } from './traces.js';
 import {
   centerState, dropRangeRecheck, expectRangeRecheck, rangeLocks, restoreRangeWriteLock, setRangeWriteLock,
 } from './write-lock.js';
@@ -159,7 +161,8 @@ function reportAbandonedRange(session, { now = false } = {}) {
     allEdges: status?.missingDirs.length === 0,
     completion: rangeCompletion(status, session.tracker?.params.minCoverage),
     durMs: performance.now() - session.startTs,
-  }), { device: session.device, controller: session.controller, epoch: session.op.epoch, now });
+  }), { device: session.device, controller: session.controller, epoch: session.op.epoch, now, trace: session.trace });
+  endTrace(session.trace);
   recordEvent('range', { aborted: 'disconnected', incomplete: true, committed: !!session.closing });
 }
 
@@ -169,6 +172,7 @@ export async function startRange() {
   rangeIntro = null;
   const controller = ds5;
   const op = ops.beginOp();
+  const trace = beginTrace('range', controller);
   diagNote('start', { op: 'range' });
   const key = deviceKey;
   const previousLock = rangeLocks.locks.get(key);
@@ -179,7 +183,7 @@ export async function startRange() {
   dropRangeRecheck();
   const opening = { controller, op, key, startTs: performance.now(),
     device: currentDevice(),
-    tracker: null, reported: false, centerBefore };
+    tracker: null, reported: false, centerBefore, trace };
   rangeOpening = opening;
   // Blocco prudenziale scritto prima del comando: una chiusura della pagina
   // durante rangeBegin non può dimenticare la sessione forse aperta.
@@ -192,6 +196,7 @@ export async function startRange() {
   } catch (error) {
     ops.endOp(op);
     if (error.maybeReceived || opening.reported) reportAbandonedRange(opening);
+    endTrace(trace);
     if (error.maybeReceived) {
       // Begin arrivato al firmware e non accettato (o senza risposta): come un
       // calibBegin rifiutato, un nuovo tentativo senza riavvio verrebbe
@@ -310,7 +315,13 @@ function updateRangeUI(ts) {
   const done = $('btn-range-done');
   // Solo se cambiano: ogni scrittura di `disabled`, anche identica, risveglia a
   // ogni frame l'osservatore del fuoco del modale (modals.js).
-  if (done.disabled === st.canFinish) done.disabled = !st.canFinish;
+  if (done.disabled === st.canFinish) {
+    done.disabled = !st.canFinish;
+    if (st.canFinish && !rangeSession.couldFinish) {
+      rangeSession.couldFinish = true;
+      markRun(rangeSession.trace, MARK.R_CAN_FINISH, st.complete ? 1 : 2);
+    }
+  }
   setLive(done, st.finishAnyway ? 'Finish anyway' : 'Done');
 }
 
@@ -348,6 +359,7 @@ export async function finishRange() {
     finishAnyway,
     ms: Math.round(performance.now() - session.startTs),
   };
+  markRun(session.trace, MARK.R_FINISH, finishAnyway ? 2 : 1);
   rangeSession = null;
   // Una chiusura partita e rimasta senza ACK può avere già cambiato la RAM.
   session.closing = true;
@@ -367,7 +379,10 @@ export async function finishRange() {
       coverage: [rangeStats.covL, rangeStats.covR], turns: rangeStats.turns, allEdges: rangeStats.allEdges,
       completion: rangeStats.completion,
       durMs: rangeStats.ms,
-    }), { device: session.device, controller, epoch: op.epoch });
+    }), { device: session.device, controller, epoch: op.epoch, trace: session.trace });
+    if (committed) markRun(session.trace, MARK.COMMITTED);
+    // Un range completo prosegue nel giro di verifica (finishRangeCheck).
+    endTrace(session.trace, { lap: outcome === 'complete' && ds5 === controller });
   };
   // Il blocco si registra anche se il controller non c'è più; se nel frattempo
   // se n'è collegato un altro, gli si applica la stessa regola del
@@ -430,7 +445,7 @@ export async function finishRange() {
     showOutcome(rangeOutcomeView({ checking: true }));
     log('Range calibration complete.');
     ops.endOp(op);
-    startRangeCheck();
+    startRangeCheck(session.trace);
   } catch (error) {
     if (session.reported) return;
     const gone = ds5 !== controller;
@@ -461,10 +476,11 @@ export async function finishRange() {
 const RANGE_EXIT_HINT_SESSION = 'There is no Cancel: to leave without finishing, turn the controller off (hold PS for 10 s).';
 const RANGE_EXIT_HINT_CHECK = 'Nothing is sent to the controller now: rotate once to check, or press Skip check.';
 
-function startRangeCheck() {
+function startRangeCheck(trace) {
   $('range-exit-hint').textContent = RANGE_EXIT_HINT_CHECK;
   const tracker = createRangeTracker();
-  rangeCheck = { tracker, result: null };
+  rangeCheck = { tracker, result: null, trace };
+  markRun(trace, MARK.R_CHECK);
   useRangeTracker(tracker);
   $('range-msg').innerHTML = '<b>Range applied</b> (temporary until you write it to memory). Now check it: rotate '
     + 'both sticks once more along the edge. Nothing is sent to the controller during the check.';
@@ -501,6 +517,8 @@ function updateRangeCheckUI(ts = performance.now()) {
 function finishRangeCheck() {
   const check = rangeCheck;
   rangeCheck = null;
+  markRun(check.trace, MARK.R_CHECK_END, check.result ? 1 : 0);
+  endTraceLap(check.trace);
   recordEvent('range-check', { circ: check.result, skipped: check.result === null });
   if (check.result) log(`Range check: circularity error L ${check.result[0]}% · R ${check.result[1]}%.`);
   closeModal('modal-range');

@@ -13,11 +13,13 @@
 // di uno spegnimento: la pagina non distingue uno spegnimento da uno stacco.
 
 import { createPowerCycleLocks } from '../calib/controller-locks.js';
+import { MARK } from '../trace/marks.js';
 import { diagNote } from './diag-log.js';
 import { log, toast } from './dom.js';
 import { deviceKey, ds5 } from './session.js';
 import { createSignal } from './signal.js';
 import { createTabFlag } from './tab-flag.js';
+import { markTrace } from './traces.js';
 
 // Dopo un reload il segno vale per QUALUNQUE controller finché ciascuno non
 // mostra il proprio riavvio: non dice quanti e quali erano bloccati.
@@ -31,6 +33,7 @@ export const writeLockChanged = createSignal();
 // essersi staccato nel frattempo e teardown dimentica quella corrente.
 export function markPowerCycle(controller, key) {
   powerCycle.mark(controller, key);
+  markTrace(controller, MARK.SESSION_LEFT_OPEN);
   diagNote('power-cycle', { lock: 'marked' });
   writeLockChanged.emit();
 }
@@ -55,6 +58,6 @@ export function powerCycleApplies() {
 
 export function blockedForPowerCycle() {
   if (!powerCycleApplies()) return false;
-  toast('Restart the controller (Restart button, or hold PS for 10 s) before calibrating or saving again. Disconnecting it doesn’t count.', 6000);
+  toast('Use Restart, or hold PS for 10 s, before calibrating or saving again. Disconnecting isn’t enough.', 6000);
   return true;
 }

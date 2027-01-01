@@ -3,6 +3,7 @@
 // dispositivo offre qui il suo `forget…`.
 
 import { DS5, DS5_PID, HID_FILTERS, isOldFirmware, POISONED_MESSAGE, SONY_VID } from '../ds5.js';
+import { MARK } from '../trace/marks.js';
 import { clearBattery } from './battery.js';
 import { calTimeline, closeSaveChapter } from './calib-events.js';
 import { renderDeviceInfo, renderFirmwareWarning } from './device-card.js';
@@ -38,6 +39,7 @@ import { centerSticks, pageClock } from './sticks.js';
 import { syncBusyTitle } from './tab-title.js';
 import { recordEvent } from './telemetry.js';
 import { closeTools } from './tools.js';
+import { markTrace, traceCommand, traceConnected, traceDisconnected } from './traces.js';
 import { currentWriteLock, forgetOutcomes } from './write-lock.js';
 
 // Il DS5 ha smesso di rispondere (timeout): nessun altro comando su questa
@@ -45,6 +47,7 @@ import { currentWriteLock, forgetOutcomes } from './write-lock.js';
 // cambiata, quindi lo stato "non salvato" si alza per prudenza.
 function onControllerPoisoned(controller, error) {
   if (ds5 !== controller) return;
+  markTrace(controller, MARK.POISONED);
   if (error.committed) setUnsaved(true);
   setNvChip({ status: 'poisoned' });
   writeLockChanged.emit();
@@ -101,6 +104,7 @@ async function adopt(device, { explicit = false, previousFocus = document.active
     const candidate = new DS5(device, log, {
       timers: pageClock,
       onPoison: error => onControllerPoisoned(candidate, error),
+      onCommand: (step, command, value) => traceCommand(candidate, step, command, value),
     });
 
     if (candidate.isBluetooth()) {
@@ -110,6 +114,7 @@ async function adopt(device, { explicit = false, previousFocus = document.active
     }
 
     attachController(candidate);
+    traceConnected();
     startDrawing();
     log(`Connected: ${device.productName}`);
     setConnChip(true);
@@ -199,6 +204,7 @@ function teardown(message = null) {
   const hadUnsaved = unsaved;
   const nvAtExit = lastNvStatus;
   forgetController();
+  traceDisconnected();
   forgetFlash();
   renderFirmwareWarning(null);
   forgetRange();
@@ -236,18 +242,16 @@ function teardown(message = null) {
 // Disconnect chiede conferma come Restart: con una calibrazione non salvata o
 // in corso l'utente perde lavoro, e cosa fa lo scollegamento non è verificato.
 export function askToDisconnect() {
-  if (ops.busy && !confirm('A calibration is running. Disconnecting now interrupts it. Disconnect anyway?')) return;
+  if (ops.busy && !confirm('Disconnect and interrupt the calibration?')) return;
   // Con una sessione lasciata aperta, scollegare NON è lo spegnimento che serve:
   // il blocco resta e il testo lo dice invece di lasciarlo intendere.
   if (!ops.busy && powerCycleApplies()) {
-    if (!confirm('This controller was left in the middle of a calibration pass. Disconnecting doesn’t turn it off: '
-      + 'it will still need a restart (Restart button, or hold PS for 10 s) before you can calibrate or save. '
-      + (unsaved ? 'The calibration on it hasn’t been written to memory either. ' : '')
+    if (!confirm('Disconnecting isn’t enough: use Restart, or hold PS for 10 s, before calibrating or saving. '
+      + (unsaved ? 'The calibration on it isn’t saved. ' : '')
       + 'Disconnect anyway?')) return;
     return disconnect();
   }
-  if (!ops.busy && unsaved && !confirm('This calibration hasn’t been written to memory, and disconnecting won’t save it. '
-    + 'We haven’t confirmed whether disconnecting discards it. Disconnect anyway?')) return;
+  if (!ops.busy && unsaved && !confirm('This calibration isn’t saved. Disconnect anyway?')) return;
   return disconnect();
 }
 
@@ -265,7 +269,7 @@ export async function rebootController() {
   if (!ds5 || ops.busy) return;
   // Un controller avvelenato non riceve più comandi: il riavvio va fatto a mano.
   if (ds5.poisoned) { toast(POISONED_MESSAGE, 7000); return; }
-  if (unsaved && !confirm('You have an unsaved calibration: restarting the controller will lose it. Continue?'))
+  if (unsaved && !confirm('Restarting should discard this unsaved calibration. Restart anyway?'))
     return;
   const controller = ds5;
   // Il blocco "sessione aperta" si toglie solo con una prova che il riavvio è
@@ -287,7 +291,7 @@ export async function rebootController() {
   if (!sent) {
     rebootPending = null;
     log('Restart not sent: the controller refused the command and is still connected.');
-    toast('The restart didn’t reach the controller. Hold PS for 10 s until the light goes out, then turn it on again.', 8000, { alert: true });
+    toast('Hold PS for 10 s until the light goes out, then turn it on again: the restart didn’t reach the controller.', 8000, { alert: true });
     return;
   }
   toast('Restart sent: reconnect the controller once it has powered off.', 5000);

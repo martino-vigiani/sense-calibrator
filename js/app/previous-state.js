@@ -19,12 +19,12 @@ export function reapplyCenterWriteLock() {
     adoptCenter(lock.view);
     showOutcome({ ...lock.view, kind: 'previous-result', center: null,
       title: `Previous result: ${lock.view.title}`,
-      lines: ['This result was measured before the controller disconnected. Run the drift test to check its current state.', ...lock.view.lines] });
+      lines: ['Run the drift test: this result is from before the controller disconnected.', ...lock.view.lines] });
   } else {
     showOutcome({ kind: 'reminder', tone: 'warn', title: 'Previous result needs checking',
       lines: [lock.mode === 'guarded'
-        ? 'Write needs confirmation because a previous result needs checking. Run the drift test before saving.'
-        : 'Write is off until a new calibration is measured and checked.'],
+        ? 'Run the drift test before saving: the last result needs checking.'
+        : 'Write is off until you calibrate again.'],
       sticks: [], actions: [], repair: false });
   }
 }
@@ -42,8 +42,7 @@ export function reapplyRangeWriteLock(key) {
     log('A different controller is connected: the range write lock of the previous one does not apply to it (it still applies to that controller).');
     return;
   }
-  const msg = 'This controller may still have the incomplete range calibration from before it was disconnected. '
-    + rangeLockMessage(reason);
+  const msg = rangeLockMessage(reason);
   log(msg);
   toast(msg, 9000);
 }
@@ -82,7 +81,7 @@ export function reapplyPowerCycle() {
 // spento davvero, l'avvio viene rifiutato e il blocco torna, senza commit.
 export function confirmPoweredOff() {
   if (!powerCycleApplies() || ops.busy) return;
-  const ok = confirm('Continue only if you turned the controller off (held PS for 10 s until the light went out, or used Restart) after the calibration pass was left open. Disconnecting or unplugging the cable doesn’t count. Did you turn it off?');
+  const ok = confirm('Since that calibration, did you turn the controller off (PS held for 10 s until the light went out, or Restart)? Unplugging isn’t enough.');
   if (!ok) return;
   calTimeline.op('power-cycle');
   clearPowerCycle('Power-off confirmed by the user: calibration unblocked. A session still open would be refused, never committed.', ds5, deviceKey, 'confirm');

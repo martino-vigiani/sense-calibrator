@@ -6,6 +6,7 @@ import { formatOffset, GUIDED_ONLY_MIN, WITHIN_ONE_STEP_MAX } from '../calib/lat
 import { hasLeftXSignature } from '../calib/quick-policy.js';
 import { runQuick, stablePassXY } from '../calib/quick.js';
 import { buildQuickEvent } from '../telemetry-v2.js';
+import { MARK } from '../trace/marks.js';
 import {
   driftRestedInside, LEFT_X_CAPPED_NOTE, outcomeLogLine, quickEntryRoute, quickOutcomeView, quickPreflightCheckRoute,
   quickPreflightRoute,
@@ -29,6 +30,7 @@ import { currentDevice, deviceKey, ds5, ops } from './session.js';
 import { pageClock, stickSource } from './sticks.js';
 import { syncBusyTitle } from './tab-title.js';
 import { recordSessionOnce } from './telemetry.js';
+import { beginTrace, endTrace, markRun } from './traces.js';
 import { rememberCenterResult } from './write-lock.js';
 
 let quickPreflightBlocked = false;
@@ -159,7 +161,7 @@ function quickProgressHtml({ phase, pass, worst, side, offset }) {
   if (phase === 'settled') return 'Readings are still and centered. Measuring the starting point… <b>Don’t touch the sticks.</b>';
   if (phase === 'off-center') return `The ${side === 'right' ? 'right' : 'left'} stick is still but reads ${formatOffset(offset)} from center. <b>If you’re touching it, let go.</b> Quick only starts within ${GUIDED_ONLY_MIN}%.`;
   if (phase === 'noisy') return 'The readings are jumping around. <b>Let go of both sticks</b>.';
-  if (phase === 'held') return 'Hold detected: <b>let go of the sticks.</b> A held stick would be saved as the new center.';
+  if (phase === 'held') return '<b>Let go of the sticks:</b> a held stick would become the new center.';
   if (phase === 'pass' || phase === 'resumed') return `Pass ${pass}: calibrating. <b>Don’t touch the sticks.</b>`;
   if (phase === 'unstable') return `Pass ${pass}: unstable signal. <b>Don’t touch the sticks.</b>`;
   if (phase === 'stalled') return `Pass ${pass} is not settling. <b>Let go of both sticks</b>, or cancel.`;
@@ -196,6 +198,8 @@ export async function quickCalibrate({ anyway = false } = {}) {
   const drift = freshDriftResult(controller);
   cancelDriftTest();
   const op = ops.beginOp();
+  const quickStart = recovery ? 'recovery' : force ? 'forced' : 'normal';
+  const trace = beginTrace('quick', controller, quickStart);
   diagNote('start', { op: 'quick' });
   clearOutcome();
   const bar = $('quick-bar');
@@ -212,7 +216,6 @@ export async function quickCalibrate({ anyway = false } = {}) {
   let run = null;
   const startedAt = performance.now();
   const quickDevice = currentDevice();
-  const quickStart = recovery ? 'recovery' : force ? 'forced' : 'normal';
   // Evento v2 della corsa, una volta sola come l'evento locale (stessa
   // WeakSet): `outcome` è quello di runQuick, o 'error' per un errore della
   // pagina dopo di lei.
@@ -222,7 +225,8 @@ export async function quickCalibrate({ anyway = false } = {}) {
     reportedV2.add(session);
     emitCalibV2(ctx => buildQuickEvent(ctx, {
       session, outcome, start: quickStart, committed, needsPowerCycle, durMs: performance.now() - startedAt,
-    }), { device: quickDevice, controller, epoch: op.epoch });
+    }), { device: quickDevice, controller, epoch: op.epoch, trace });
+    endTrace(trace, { preflight: run?.preflight });
   };
   // Vero appena la pagina ha alzato `unsaved` per un commit di QUESTA corsa
   // (evento 'committed' di runQuick): il teardown di uno scollegamento
@@ -282,6 +286,7 @@ export async function quickCalibrate({ anyway = false } = {}) {
           else if (event.bar !== undefined || ['pass', 'resumed', 'verify', 'next', 'off-center', 'settled'].includes(event.phase)) quickHoldKnown = false;
         }
         if (event.phase === 'committed') {
+          markRun(trace, MARK.COMMITTED);
           // La RAM è appena cambiata (calibEnd, o riparazione di calibBegin):
           // `unsaved` si alza ORA, non a fine ciclo, così uno scollegamento
           // nella passata successiva trova lo stato giusto (avviso all'uscita,
@@ -303,6 +308,7 @@ export async function quickCalibrate({ anyway = false } = {}) {
         const html = quickProgressHtml(event);
         if (html !== null) setLive(msg, html, { html: true });
       },
+      onMark: (...mark) => markRun(trace, ...mark),
       log,
       meta: currentDevice(),
     });
@@ -460,6 +466,7 @@ export async function quickCalibrate({ anyway = false } = {}) {
     // blocco è già stato segnato e il rilascio non fa nulla; se non lo fosse
     // (run.needsPowerCycle senza markPowerCycle) il segno resta, per prudenza.
     if (!run?.needsPowerCycle) powerCycle.releaseGuard(guard);
+    endTrace(trace);
     quickStallCancelable = false;
     // Un ciclo orfano (controller scollegato e magari già sostituito) non tocca
     // né il flag busy né il modale dell'operazione nuova.

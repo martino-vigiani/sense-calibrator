@@ -34,6 +34,7 @@ import { setSticks, waitForStable } from './app/sticks.js';
 import { syncBusyTitle } from './app/tab-title.js';
 import { sentEvents } from './app/telemetry.js';
 import { openGame, openPreview, openToolFromTab, switchControllerTool, updateToolSwitch } from './app/tools.js';
+import { traceStates, traceVisibility } from './app/traces.js';
 import { currentWriteLock } from './app/write-lock.js';
 
 /* --------- controller --------- */
@@ -111,6 +112,8 @@ for (const button of document.querySelectorAll('[data-tool]')) {
 /* --------- pagina: background e uscita --------- */
 
 document.addEventListener('visibilitychange', syncBusyTitle);
+document.addEventListener('visibilitychange', traceVisibility);
+traceVisibility();
 
 // Uscita dalla pagina con una calibrazione non salvata: chiude il periodo come
 // 'left'. pagehide, non beforeunload (che può essere annullato dall'avviso qui
@@ -200,6 +203,8 @@ window.__senseDiagnostics = () => (diag.started ? diag.report(performance.now())
 // Eventi v2 di questa pagina con il loro stato (queued, sending, sent, failed,
 // discarded). Solo memoria: ricaricare la pagina li perde.
 window.__senseTelemetryV2 = sentEvents;
+// Tracce di questa pagina: numeri e stato, mai i contenuti.
+window.__senseTraces = traceStates;
 window.__senseDials = { dialL, dialR, dialWizL, dialWizR, dialRangeL, dialRangeR };
 // Apre il gioco bypassando il gate isAvailable: utile per testare senza controller
 // in coppia con __senseSimulate.

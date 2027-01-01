@@ -2,7 +2,7 @@
 // input report (input-router.js); chi vuole ogni campione si iscrive a
 // `stickSource`, la stessa interfaccia che usa il simulatore.
 
-import { measureOffset as measureOffsetFrom, waitForStable as waitForStableFrom } from '../calib/sampling.js';
+import { measureOffset as measureOffsetFrom, usableEventTime, waitForStable as waitForStableFrom } from '../calib/sampling.js';
 import { sleep } from './dom.js';
 
 export let sticks = { lx: 0, ly: 0, rx: 0, ry: 0 };
@@ -18,9 +18,8 @@ export function setSticks(next) {
 }
 export function publishSticks(next, handledAt, eventAt) {
   // Il timestamp dell'evento risale al report, non al momento in cui il main
-  // thread riesce a gestirlo. Rifiutiamo formati epoch o valori impossibili.
-  lastStickReportAt = Number.isFinite(eventAt) && eventAt > 0
-    && eventAt <= handledAt + 50 && eventAt >= handledAt - 60_000 ? eventAt : handledAt;
+  // thread riesce a gestirlo.
+  lastStickReportAt = usableEventTime(eventAt, handledAt) ? eventAt : handledAt;
   setSticks(next);
 }
 // Fuori da un controller i quadranti non disegnano l'ultima posizione; nessun

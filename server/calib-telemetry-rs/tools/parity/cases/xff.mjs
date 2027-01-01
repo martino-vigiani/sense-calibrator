@@ -1,4 +1,4 @@
-// X-Forwarded-For -> chiave del rate limit (Express trust proxy = 'loopback': proxy-addr + ipaddr.js 1.9.1).
+// X-Forwarded-For -> chiave del rate limit (Express trust proxy = loopback, piu' Cloudflare subito dopo nginx: proxy-addr + ipaddr.js 1.9.1).
 // Per ogni variante si esaurisce il bucket v1 (10 richieste) con un valore e si prova con altri
 // per capire quali condividono la chiave. Le chiavi fisse (127.0.0.1, ::1...) richiedono un riavvio.
 import { def, V1 } from './util.mjs';
@@ -43,6 +43,7 @@ export function cases() {
   { const n = next(); const { a } = U(n); v('ripetuto-loopback', 'header ripetuto: 127.0.0.1 poi a', ['127.0.0.1', `10.77.${n}.1`], [['a da solo', [`10.77.${n}.1`]]]); }
   { const n = next(); const { a } = U(n); v('ripetuto-tre', 'header ripetuto 3 volte', [`10.77.${n}.1`, `10.77.${n}.2`, `10.77.${n}.3`], [['solo 3', [`10.77.${n}.3`]], ['solo 2', [`10.77.${n}.2`]]]); }
   { const n = next(); v('ipv6-non-loopback', 'IPv6 globale', [`2001:db8::${n}`], [['maiuscole', [`2001:DB8::${n}`]], ['forma estesa', [`2001:0db8:0000:0000:0000:0000:0000:${n.toString(16).padStart(4, '0')}`]], ['stesso', [`2001:db8::${n}`]]]); }
+  { const n = next(); v('ipv6-stessa-rete', 'un IPv6 vale per il suo /64', [`2001:db8:5:${n}::1`], [['stesso /64', [`2001:db8:5:${n}:ffff::2`]], ['altro /64', [`2001:db8:6:${n}::1`]]]); }
   { const n = next(); v('ipv4-mapped-pubblico', '::ffff:a.b.c.d', [`::ffff:10.77.${n}.1`], [['IPv4 semplice', [`10.77.${n}.1`]], ['stesso', [`::ffff:10.77.${n}.1`]]]); }
   { const n = next(); v('con-porta', 'a:porta (non e\' un IP)', [`10.77.${n}.1:5000`], [['senza porta', [`10.77.${n}.1`]], ['stesso', [`10.77.${n}.1:5000`]]]); }
   { const n = next(); v('ipv6-con-parentesi', '[ipv6]:porta', [`[2001:db8::${n}]:443`], [['senza parentesi', [`2001:db8::${n}`]]]); }
@@ -55,6 +56,8 @@ export function cases() {
   { const n = next(); v('non-ascii', 'valore con byte >= 0x80 (UTF-8 grezzo): Node lo legge come latin1', [Buffer.from(`caff\u00e8-${n}`, 'utf8')], [['stesso (UTF-8)', [Buffer.from(`caff\u00e8-${n}`, 'utf8')]], ['latin1 singolo byte E8', [Buffer.from([...Buffer.from(`caff`), 0xe8, ...Buffer.from(`-${n}`)])]], ['ASCII', [`caff-${n}`]]]); }
   { const n = next(); v('header-vuoto', 'X-Forwarded-For vuoto: come se non ci fosse', [''], [['nessun header', null], ['solo spazi', ['   ']]], { fixed: true }); }
   { const n = next(); v('nessun-xff', 'nessun X-Forwarded-For: chiave 127.0.0.1', null, [['127.0.0.1 esplicito', ['127.0.0.1']], ['Forwarded: for=1.2.3.4 ignorato', 'FORWARDED'], ['X-Real-IP ignorato', 'REALIP']], { fixed: true }); }
+  { const n = next(); const { a, b } = U(n); v('dietro-cloudflare', 'a, nodo Cloudflare: vale a', [`${a}, 172.71.${n}.1`], [['solo a', [a]], ['a da un altro nodo', [`${a}, 162.158.${n}.1`]], ['a da un nodo IPv6', [`${a}, 2400:cb00:${n}::1`]], ['a da ::ffff:nodo', [`${a}, ::ffff:104.16.${n}.1`]], ['b dallo stesso nodo', [`${b}, 172.71.${n}.1`]], ['x scritto dal client, a, nodo', [`${b}, ${a}, 172.71.${n}.1`]]]); }
+  { const n = next(); const { a } = U(n); v('cloudflare-solo-un-passo', 'a, nodo, nodo: vale il primo nodo da sinistra dopo a', [`${a}, 104.17.${n}.1, 172.71.${n}.1`], [['solo a', [a]], ['il nodo interno da solo', [`104.17.${n}.1`]], ['fuori dalle reti', [`${a}, 172.72.${n}.1`]]]); }
   { const n = next(); const { a, b } = U(n); v('altri-header-ignorati', 'X-Real-IP, Forwarded, X-Client-IP, CF-Connecting-IP non contano', [a], [['con X-Real-IP diverso', 'REALIP-A'], ['con CF-Connecting-IP diverso', 'CF-A'], ['con Forwarded diverso', 'FORWARDED-A']]); }
 
   for (const x of variants) {

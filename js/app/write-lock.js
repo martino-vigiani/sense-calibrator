@@ -7,7 +7,6 @@
 import { createCenterLocks, createRangeLocks } from '../calib/controller-locks.js';
 import { writeLockFor } from '../ui/outcome.js';
 import { $, toast } from './dom.js';
-import { lastNvStatus } from './nv.js';
 import { powerCycleApplies, writeLockChanged } from './power-cycle.js';
 import { deviceKey, ds5 } from './session.js';
 import { createTabFlag } from './tab-flag.js';
@@ -92,20 +91,10 @@ export function currentWriteLock() {
 }
 
 export function rangeLockMessage(reason) {
-  const off = lastNvStatus === 'locked'
-    ? ' Turning the controller off (hold PS for 10 s) should discard the stored range, but Write stays disabled until a complete range calibration.'
-    : '';
-  if (reason === 'closed') {
-    return 'Writing to memory is disabled: the stored range is unknown. '
-      + `Repeat the range calibration first.${off}`;
-  }
-  if (reason === 'error') {
-    return 'Writing to memory is disabled: the range calibration failed after it may have changed the controller. '
-      + 'If the session may still be open, turn the controller off (hold PS for 10 s) before trying again. Repeat the range calibration before writing.';
-  }
-  if (reason === 'reload')
-    return 'Writing to memory is disabled: a previous range session may still be open or incomplete. Turn the controller off (hold PS for 10 s) before trying again, then complete Range calibration before saving.';
-  return `Writing to memory is disabled: the range calibration was finished incomplete. Repeat the range calibration.${off}`;
+  if (reason === 'closed') return 'Write is off. Run Range calibration again: the last one didn’t finish normally.';
+  if (reason === 'error' || reason === 'reload')
+    return 'Write is off. Turn the controller off (hold PS for 10 s), then run Range calibration again: the last one may still be open.';
+  return 'Write is off. Run Range calibration again: the last one was incomplete.';
 }
 
 // `key`: il controller a cui il blocco appartiene. finishRange passa la chiave

@@ -106,6 +106,11 @@ oltre 180 giorni, 644, estranei, symlink, sottocartelle, nomi quasi giusti),
 `seededdir` (una directory vecchia chiamata come un report), `envnum` e
 `envbad` (variabili numeriche esotiche o non valide: `Number()` di JS).
 
+`traces` e `tracesquota` provano `POST /api/calib/v2/traces`: il primo con le quote
+vere (fixture, mutazioni, 1.600 corpi casuali ripetibili dal seme, code spezzate),
+il secondo con quote piccole e `TRACES_DIR` esplicita. I file `*.sctp` entrano nella
+vista del disco con nome relativo a oggi, modo, dimensione e impronta.
+
 ## Gravità
 
 I casi con `severity: 'bassa'` (marcati `[gravita bassa]`) dipendono da dettagli
@@ -154,11 +159,11 @@ Il banco prende Node com'è. Un Rust "più corretto" risulta DIFF.
   iconv-lite), `utf-7` e `utf-32le` (con corpo in quella codifica) passano; `utf8`, `utf-8x`, `'utf-8'` (apici
   singoli), `iso-8859-1`, `us-ascii` → 415; `charset` vuoto o senza valore è ok.
   Con due header `Content-Type` vale il primo.
-* **X-Forwarded-For** (`trust proxy = loopback`, proxy-addr + ipaddr.js 1.9.1):
-  la chiave è la stringa grezza dell'ultimo indirizzo non loopback; se sono tutti
-  loopback vale il primo (più a sinistra). `127.0.0.1` e `::1` sono chiavi
-  diverse; `::ffff:127.0.0.1`, `[::1]`, `0:0:0:0:0:0:0:1` pure; `2130706433`,
-  `0x7f.0.0.1`, `0177.0.0.1`, `127.1` **non** sono loopback (sono testo). Gli
+* **X-Forwarded-For** (`trust proxy` = loopback, più le reti di Cloudflare nella
+  sola posizione subito dopo nginx; proxy-addr + ipaddr.js 1.9.1):
+  la chiave viene dall'ultimo indirizzo non fidato (se sono tutti fidati, dal
+  primo a sinistra): un IPv4 in forma normale, un IPv6 come il suo /64, il testo
+  com'è. `2130706433`, `0x7f.0.0.1`, `0177.0.0.1`, `127.1` **non** sono loopback. Gli
   spazi si tagliano, i tab no; una voce vuota in coda si ignora; l'header
   ripetuto equivale a `a, b`; `Forwarded`, `X-Real-IP`, `CF-Connecting-IP` si
   ignorano; senza header la chiave è `127.0.0.1`.

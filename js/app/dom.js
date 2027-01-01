@@ -5,6 +5,9 @@ import { isTranslating, localize } from '../i18n.js';
 import { escapeHtml } from '../ui/outcome.js';
 import { translateTree } from './translate-dom.js';
 
+// Solo qui esistono gli strumenti sperimentali e l'esportazione delle tracce.
+export const LOCAL_PREVIEW_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const $ = id => document.getElementById(id);
 export const esc = escapeHtml;

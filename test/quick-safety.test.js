@@ -575,6 +575,16 @@ test('a failed hold before pass 2 sends nothing more and reports the applied pas
   assert.deepEqual(session.after.off, [2, 0.6]);
 });
 
+test('an onMark that throws changes neither the commands nor the result', async () => {
+  const plain = scripted({});
+  const broken = scripted({});
+  let calls = 0;
+  const [a, b] = [await plain.run(), await broken.run({ onMark: () => { calls += 1; throw new Error('mark'); } })];
+  assert.ok(calls > 0);
+  assert.deepEqual(broken.events, plain.events);
+  assert.deepEqual([b.outcome, b.committed, b.session.passes], [a.outcome, a.committed, a.session.passes]);
+});
+
 test('a controller that goes away mid-pass gets no further command', async () => {
   const samples = events => events.filter(e => e === 'sample').length;
   for (const [goneWhen, committed, label] of [
@@ -745,7 +755,7 @@ test('app: an HID error mid-pass blocks every command until a power cycle and ne
   assert.equal(h.$('btn-flash').disabled, true);
   const panel = h.$('calib-outcome').innerHTML;
   assert.doesNotMatch(panel, /Nothing was changed/);
-  assert.match(panel, /left mid-calibration/);
+  assert.match(panel, /hold PS for 10 s.*a calibration was left open/);
   const sent = dev.commandLog.length;
   await h.click('btn-quick');
   assert.equal(h.visible('modal-quick'), false, 'Quick refuses until the controller is power-cycled');
@@ -771,7 +781,7 @@ test('app: unsaved is raised as soon as a Quick pass commits, so an unplug in pa
   assert.equal(dev.counts.end, 1);
   assert.equal(unsavedInPass2, true, 'unsaved during pass 2');
   assert.equal(session.get('sense-unsaved-in-tab'), '1', 'the tab flag survives a reload');
-  assert.ok(h.toasts().some(t => /never written to memory/.test(t)), 'the unsaved-on-exit notice is shown');
+  assert.ok(h.toasts().some(t => /calibration wasn’t saved/.test(t)), 'the unsaved-on-exit notice is shown');
 });
 
 test('app: a calibEnd that never answers shows the poisoned copy, not an earlier pass or a raw HID message', async () => {

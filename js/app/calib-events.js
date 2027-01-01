@@ -8,6 +8,7 @@ import { buildSaveEvent } from '../telemetry-v2.js';
 import { diagCalib } from './diag-log.js';
 import { ds5, ops } from './session.js';
 import { emitV2 } from './telemetry.js';
+import { labelTrace } from './traces.js';
 import { currentWriteLock } from './write-lock.js';
 
 // La cronologia della visita: tempo dall'ultima calibrazione e rilasci da allora.
@@ -27,9 +28,11 @@ const CALIB_SEED_MS = 5000;
 // spenta), `diagSeq` quella del report diagnostico in corso (null senza
 // registrazione). Il periodo le tiene separate, così il `save` di ciascuno
 // rimanda a un evento che sta nello stesso flusso.
+// `options.trace`: la traccia grezza della corsa, che porta lo stesso evento.
 export function emitCalibV2(build, options) {
   const diagEvent = diagCalib(build, options?.device ?? null);
   const event = emitV2(build, { ...options, diag: false });
+  labelTrace(options?.trace, event, build);
   noteCalibTimeline(event, build, options);
   const sample = event ?? diagEvent;
   if (!sample) return;

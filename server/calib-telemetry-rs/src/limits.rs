@@ -1,6 +1,6 @@
-//! Rate limit in memoria per IP, come in server.js: tre bucket separati
+//! Rate limit in memoria per IP, come in server.js: quattro bucket separati
 //! (v1 10/min, eventi v2 30/min, report diagnostici 3/ora e
-//! `DIAG_IP_DAY_MAX`/giorno), applicati prima del parse del body. Una
+//! `DIAG_IP_DAY_MAX`/giorno, tracce per minuto, giorno e byte), applicati prima del parse del body. Una
 //! mappa che supera 50.000 chiavi si svuota (`capMap`).
 
 use std::collections::HashMap;
@@ -55,9 +55,40 @@ pub struct Limits {
     post: HashMap<String, Vec<i64>>,
     events: HashMap<String, Vec<i64>>,
     diag: HashMap<String, Vec<i64>>,
+    traces: HashMap<String, Vec<TraceHit>>,
+    trace_ids: u64,
 }
 
-fn cap(map: &mut HashMap<String, Vec<i64>>) {
+/// Una parte ammessa: i byte sono quelli prenotati finche' il corpo non e'
+/// arrivato.
+struct TraceHit {
+    ts: i64,
+    bytes: f64,
+    id: u64,
+}
+
+/// Quote per IP delle tracce (variabili d'ambiente `TRACES_IP_*`).
+pub struct TraceQuota {
+    pub minute_max: f64,
+    pub day_max: f64,
+    pub day_max_bytes: f64,
+}
+
+pub const TRACE_POLICY: &str = "calibration-traces";
+
+/// `setTraceRateLimitHeaders` (il massimo al minuto viene dall'ambiente).
+pub fn trace_headers(q: &TraceQuota, s: &RateState) -> [(&'static str, String); 5] {
+    let (max, left, reset) = (js_num(q.minute_max), js_num(s.remaining), js_num(s.reset_seconds));
+    [
+        ("ratelimit-policy", format!("\"{TRACE_POLICY}\";q={max};w=60")),
+        ("ratelimit", format!("\"{TRACE_POLICY}\";r={left};t={reset}")),
+        ("ratelimit-limit", max),
+        ("ratelimit-remaining", left),
+        ("ratelimit-reset", reset),
+    ]
+}
+
+fn cap<T>(map: &mut HashMap<String, Vec<T>>) {
     if map.len() > RATE_LIMIT_MAX_KEYS {
         map.clear();
     }
@@ -125,6 +156,45 @@ impl Limits {
         RateState { allowed: true, remaining, reset_seconds }
     }
 
+    /// `checkTraceRateLimit`: prenota `reserve` byte prima di leggere, cosi'
+    /// richieste contemporanee non superano la quota. L'id serve a
+    /// `set_trace_bytes`.
+    pub fn check_trace(&mut self, ip: &str, now: i64, q: &TraceQuota, reserve: f64) -> (RateState, u64) {
+        cap(&mut self.traces);
+        let wait = |first: Option<i64>, window: i64| match first {
+            None => ceil_s(window),
+            Some(ts) => ceil_s(ts + window - now).max(1.0),
+        };
+        let refused = |reset_seconds| (RateState { allowed: false, remaining: 0.0, reset_seconds }, 0);
+        let fresh = |h: &&TraceHit| now - h.ts < DIAG_IP_DAY_WINDOW_MS;
+        let all = self.traces.get(ip).map(Vec::as_slice).unwrap_or(&[]);
+        let day_len = all.iter().filter(fresh).count() as f64;
+        let used: f64 = all.iter().filter(fresh).map(|h| h.bytes).sum();
+        if day_len >= q.day_max || used + reserve > q.day_max_bytes {
+            return refused(wait(all.iter().find(fresh).map(|h| h.ts), DIAG_IP_DAY_WINDOW_MS));
+        }
+        let in_minute = |h: &&TraceHit| now - h.ts < POST_RATE_WINDOW_MS;
+        let minute_len = all.iter().filter(in_minute).count() as f64;
+        let reset_seconds = wait(all.iter().find(in_minute).map(|h| h.ts), POST_RATE_WINDOW_MS);
+        if minute_len >= q.minute_max {
+            return refused(reset_seconds);
+        }
+        self.trace_ids += 1;
+        let id = self.trace_ids;
+        let hits = self.traces.entry(ip.to_string()).or_default();
+        hits.retain(|h| now - h.ts < DIAG_IP_DAY_WINDOW_MS);
+        hits.push(TraceHit { ts: now, bytes: reserve, id });
+        let remaining = (q.minute_max - minute_len - 1.0).min(q.day_max - day_len - 1.0);
+        (RateState { allowed: true, remaining, reset_seconds }, id)
+    }
+
+    /// La lunghezza vera del corpo al posto di quella prenotata.
+    pub fn set_trace_bytes(&mut self, ip: &str, id: u64, bytes: f64) {
+        if let Some(h) = self.traces.get_mut(ip).and_then(|hits| hits.iter_mut().find(|h| h.id == id)) {
+            h.bytes = bytes;
+        }
+    }
+
     /// `pruneRateLimits(now)`: ogni mappa tiene la finestra piu' lunga che
     /// il suo limiter legge (24 ore per la diagnostica).
     pub fn prune(&mut self, now: i64) {
@@ -137,10 +207,14 @@ impl Limits {
         keep(&mut self.post, POST_RATE_WINDOW_MS);
         keep(&mut self.events, EVENT_RATE_WINDOW_MS);
         keep(&mut self.diag, DIAG_IP_DAY_WINDOW_MS);
+        self.traces.retain(|_, hits| {
+            hits.retain(|h| now - h.ts < DIAG_IP_DAY_WINDOW_MS);
+            !hits.is_empty()
+        });
     }
 
     pub fn is_empty(&self) -> bool {
-        self.post.is_empty() && self.events.is_empty() && self.diag.is_empty()
+        self.post.is_empty() && self.events.is_empty() && self.diag.is_empty() && self.traces.is_empty()
     }
 }
 

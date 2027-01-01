@@ -94,7 +94,7 @@ export async function doFlash() {
       noteFlash(null, nv);
       if (!current) return;
       toast(nv?.status === 'unlocked' ? `Save not confirmed: ${NV_UNLOCKED_MESSAGE}`
-        : 'Save not confirmed: memory status could not be verified. Keep this calibration unsaved and check the controller before trying again.', 8000, { alert: true });
+        : 'Save not confirmed: treat it as unsaved and run the drift test before trying again.', 8000, { alert: true });
       log(`Flash not confirmed: NVS ${nv?.status ?? 'unknown'}.`);
       return;
     }

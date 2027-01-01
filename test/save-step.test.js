@@ -32,7 +32,7 @@ test('the save step sits right after the outcome panel, before the sticks and th
   assert.match(step, /id="btn-flash"[^>]*>Write to memory</);
   assert.match(step, /id="banner-lock"/);
   // H10 non è verificato: il testo resta attenuato.
-  assert.match(step, /should be lost when the controller turns off/);
+  assert.match(step, /turning the controller off should lose it/);
   assert.match(tagOf(html, 'banner-unsaved'), /aria-labelledby="save-step-title"/);
   assert.match(tagOf(html, 'save-step-live'), /role="status"/);
   assert.match(tagOf(html, 'save-reminder'), /class="save-reminder hidden"/);
@@ -190,18 +190,18 @@ test('the outcome panel offers Write only after a good result that is unsaved an
   }
 });
 
-test('save copy stays honest: power-off "should", unplugging only as unconfirmed (H10, H11)', async () => {
-  // "unplug" compare solo nella frase che dice che non è confermato.
-  const unplugSentences = text => text.split(/(?<=[.:;])\s+/).filter(s => /unplug/i.test(s));
-  for (const s of unplugSentences(SAVE_CTA_TEXT)) assert.match(s, /not confirmed|haven’t confirmed/, s);
+test('save copy stays honest: power-off "should", nothing promised about unplugging (H10, H11)', async () => {
+  // Di "unplug" non si dice nulla finché H11 non è verificato.
+  assert.doesNotMatch(SAVE_CTA_TEXT, /unplug/i);
   assert.match(SAVE_CTA_TEXT, /Not saved yet/); // il perché sta nel blocco di salvataggio, subito sotto
   assert.doesNotMatch(SAVE_CTA_TEXT, /will (be )?(lost|discard)/i);
   const lost = unsavedLostView();
-  for (const line of lost.lines) for (const s of unplugSentences(line)) assert.match(s, /haven’t confirmed/, s);
-  assert.match(lost.lines.join(' '), /turning the controller off should/);
+  assert.doesNotMatch(lost.lines.join(' '), /unplug|discard|\blost\b/i);
+  assert.match(lost.lines.join(' '), /drift test shows where the sticks are now/);
   assert.deepEqual(lost.actions, [], 'no new action: Write follows only a calibration from this connection');
   const step = (await read('index.html')).match(/<p class="save-step-text">([^<]*)<\/p>/)[1];
-  for (const s of unplugSentences(step)) assert.match(s, /not confirmed/, s);
+  assert.doesNotMatch(step, /unplug/i);
+  assert.match(step, /should lose it/);
 });
 
 test('after a centered Quick the panel shows Write, which opens the same Write modal and counts as an open', async () => {
@@ -287,7 +287,7 @@ test('unplugged with a savable calibration: the same controller comes back to a 
   const seenToasts = h.toasts().length;
   unplug(h, A);
   await h.advance(100);
-  assert.ok(h.toasts().slice(seenToasts).some(t => /never written to memory/.test(t)), 'the disconnect toast is unchanged');
+  assert.ok(h.toasts().slice(seenToasts).some(t => /calibration wasn’t saved/.test(t)), 'the disconnect toast is unchanged');
 
   // Un altro controller: la nota non è sua.
   const B = await plug(h, clock, 'A1B2C3D4E5F6', 42);

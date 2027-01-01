@@ -75,6 +75,7 @@
   <link rel="modulepreload" href="js/app/tab-title.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/telemetry.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/tools.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/app/traces.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/translate-dom.js" fetchpriority="low">
   <link rel="modulepreload" href="js/app/write-lock.js" fetchpriority="low">
   <link rel="modulepreload" href="js/calib/contact-fault.js" fetchpriority="low">
@@ -102,6 +103,12 @@
   <link rel="modulepreload" href="js/telemetry-v2-schema.js" fetchpriority="low">
   <link rel="modulepreload" href="js/telemetry-v2.js" fetchpriority="low">
   <link rel="modulepreload" href="js/telemetry.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/trace/encode.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/trace/format.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/trace/marks.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/trace/recorder.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/trace/traces-schema.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/trace/upload.js" fetchpriority="low">
   <link rel="modulepreload" href="js/ui/connect-help.js" fetchpriority="low">
   <link rel="modulepreload" href="js/ui/contact-fault-view.js" fetchpriority="low">
   <link rel="modulepreload" href="js/ui/hands-off.js" fetchpriority="low">
@@ -172,7 +179,7 @@
           {
             "@type": "Question",
             "name": "Is it safe for my controller?",
-            "acceptedAnswer": { "@type": "Answer", "text": "The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. We haven't confirmed yet that turning it off undoes an unsaved change. This is an unofficial tool." }
+            "acceptedAnswer": { "@type": "Answer", "text": "The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. This is an unofficial tool." }
           },
           {
             "@type": "Question",
@@ -187,7 +194,7 @@
           {
             "@type": "Question",
             "name": "Is it really free?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes: open source, no account, no ads. Sharing anonymous results is on by default, but nothing is sent until you answer the notice on your first visit. You can turn it off there or in the footer." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes: open source, no account, no ads. Sharing calibration results and controller recordings is on by default; nothing is sent until you choose in the first notice. You can turn it off there or in the footer." }
           }
         ]
       }
@@ -366,7 +373,7 @@
       </details>
       <details>
         <summary>Is it safe for my controller?</summary>
-        <p>The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. We haven't confirmed yet that turning it off undoes an unsaved change. This is an unofficial tool.</p>
+        <p>The tests only read. Calibration changes the controller: with its memory locked, nothing is saved until you choose Write to memory. This is an unofficial tool.</p>
       </details>
       <details>
         <summary>Why do I need a USB cable and Chrome or Edge?</summary>
@@ -378,7 +385,7 @@
       </details>
       <details>
         <summary>Is it really free?</summary>
-        <p>Yes: open source, no account, no ads. Sharing anonymous results is on by default, but nothing is sent until you answer the notice on your first visit. You can turn it off there or in the footer.</p>
+        <p>Yes: open source, no account, no ads. Sharing calibration results and controller recordings is on by default; nothing is sent until you choose in the first notice. You can turn it off there or in the footer.</p>
       </details>
     </section>
 
@@ -465,7 +472,7 @@
       <div class="save-step-body">
         <p id="save-step-kicker" class="save-step-kicker">Last step</p>
         <h3 id="save-step-title" class="save-step-title">Save it to the controller</h3>
-        <p class="save-step-text">Until you save, it should be lost when the controller turns off. Unplugging the cable may lose it too (not confirmed).</p>
+        <p class="save-step-text">Until you save, turning the controller off should lose it.</p>
         <p id="save-step-numbers" class="save-step-numbers hidden"></p>
         <span id="banner-lock" class="banner-lock hidden"></span>
       </div>
@@ -624,9 +631,9 @@
   <span>Calibration protocol derived from <a href="https://github.com/dualshock-tools/dualshock-tools.github.io" target="_blank" rel="noopener">dualshock-tools</a> (MIT).</span>
   <span>Unofficial tool &middot; use at your own risk.</span>
   <span><button id="btn-diag-open" class="footer-link" type="button" aria-controls="diag-panel" aria-expanded="false">Diagnostic recording</button></span>
-  <label class="telemetry-label" title="Anonymous calibration results and stick readings; no serial number or device ID">
+  <label class="telemetry-label">
     <input type="checkbox" id="telemetry-consent-footer">
-    <span>Share anonymous calibration results and stick readings. No serial number or device ID (on by default; <a href="https://github.com/martino-vigiani/sense-calibrator#telemetry--privacy" target="_blank" rel="noopener">what&rsquo;s sent &amp; why</a>)</span>
+    <span>Share calibration results and controller recordings (<a href="https://github.com/martino-vigiani/sense-calibrator/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">details</a>)</span>
   </label>
 </footer>
 
@@ -638,9 +645,9 @@
     <p id="quick-handsoff" class="handsoff" data-level="unknown">Waiting for the controller…</p>
     <p id="quick-battery" class="hint battery-hint hidden"></p>
     <div class="progress" role="progressbar" aria-label="Calibration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="quick-bar"></i></div>
-    <label class="telemetry-label" title="Anonymous calibration results and stick readings; no serial number or device ID">
+    <label class="telemetry-label">
       <input type="checkbox" id="telemetry-consent">
-      <span>Share anonymous calibration results</span>
+      <span>Share calibration results and controller recordings</span>
     </label>
     <div class="modal-actions">
       <button id="btn-quick-cancel" class="btn btn-ghost">Cancel</button>
@@ -665,7 +672,7 @@
         <line id="wizard-line" x1="60" y1="60" x2="26" y2="26" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
         <circle id="wizard-target" cx="26" cy="26" r="9" fill="currentColor"/>
       </svg>
-      <p id="wizard-msg" role="status">Keep this page open and the controller connected. <b>Stop</b> ends it without applying a partial calibration; the controller then needs a restart.</p>
+      <p id="wizard-msg" role="status">Keep this page open and the controller connected. If you press <b>Stop</b>, nothing is committed but the controller needs a restart.</p>
     </div>
     <p id="wizard-handsoff" class="handsoff" data-level="unknown">Waiting for the controller…</p>
     <p id="wizard-battery" class="hint battery-hint hidden"></p>
@@ -693,7 +700,7 @@
     <h3 id="range-title">Range calibration</h3>
     <div id="range-intro">
       <p><b>Rotate both sticks slowly against the rim</b>: two full turns, then at least half a turn back.</p>
-      <p><b>Once it starts there is no Cancel.</b> The only way out without finishing is to turn the controller off (hold PS for 10 s).</p>
+      <p><b>Once it starts there is no Cancel.</b> To leave, turn the controller off (hold PS for 10 s).</p>
       <p id="range-intro-pinned" class="hint hidden"></p>
     </div>
     <p id="range-msg" class="hidden">The controller is sampling. Keep each stick gently against the rim.</p>
@@ -914,8 +921,8 @@
     <h4 id="notice-title">Help improve the calibration</h4>
     <p id="notice-changed" class="hidden"><b>What&rsquo;s shared has changed.</b></p>
     <p>
-      Sharing sends anonymous calibration results: signed axis positions, Quick stability, missing Range checks, saving, resting stick noise, where sticks stop after release and time since calibration. No serial number or device ID. <b>On by default</b>; nothing from this visit has been sent yet.
-      <a href="https://github.com/martino-vigiani/sense-calibrator#telemetry--privacy" target="_blank" rel="noopener">Details</a>
+      Sharing sends your calibration results and <b>a full recording of the controller during each calibration</b>, plus the moments before and after. It&rsquo;s on by default; nothing is sent until you choose.
+      <a href="https://github.com/martino-vigiani/sense-calibrator/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">Details</a>
     </p>
   </div>
   <div class="notice-actions">

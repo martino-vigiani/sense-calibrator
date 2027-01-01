@@ -2,6 +2,14 @@
 
 Notable changes to Sense Calibrator. Dates are ISO 8601.
 
+## 2027-01-02
+
+App build 20270102. No change to how a calibration works and no new controller command.
+
+- **Sharing now includes a full recording of the controller during each calibration**, plus the moments before and after, to study why some attempts miss. Anyone who already shares sees the notice again first. What is recorded and for how long: [Privacy details](docs/PRIVACY.md).
+- Shorter sharing notice, footer and README section.
+- **Shorter warnings, in every language.** Each one says what to do first, then why. When they appear and what they block hasn't changed.
+
 ## 2026-12-28
 
 App build unchanged (20261219): no change to calibration, HID commands or shared data.

@@ -79,17 +79,32 @@ function timeoutError(what) {
   return Object.assign(new Error(`Controller not responding (${what} timed out)`), { name: 'TimeoutError', timeout: true });
 }
 
+// I comandi che l'osservatore (`onCommand`) vede, per numero (docs/raw-traces.md,
+// sezione 4). Ogni altra richiesta, il seriale per prima, resta invisibile: 0.
+function commandNumber(reportId, [a, b, c]) {
+  if (reportId === 0x82) return { '1,1,1': 1, '3,1,1': 2, '2,1,1': 3, '1,1,2': 4, '2,1,2': 5 }[`${a},${b},${c}`] ?? 0;
+  if (reportId === 0x80) return { '3,3': 6, '3,2': 7, '3,1': 8 }[`${a},${b}`] ?? 0;
+  return 0;
+}
+const RESTART = 9; // reboot(), senza risposta
+// Perché un comando osservato è fallito.
+const FAIL = { timeout: 1, send: 2, receive: 3, reply: 4, poisoned: 5 };
+
 export class DS5 {
   // options.timers: { setTimeout, clearTimeout } per il timeout delle risposte
   //   (nella pagina i timer del browser, nel simulatore l'orologio virtuale).
   // options.onPoison(error): chiamata una volta, quando il dispositivo diventa
   //   inutilizzabile; `error.committed` dice se il comando appeso era un commit.
-  constructor(device, logger = null, { timers = defaultTimers, timeoutMs = HID_REPLY_TIMEOUT_MS, onPoison = null } = {}) {
+  // options.onCommand(step, command, value): osservatore passivo e sincrono dei
+  //   comandi, 'send' | 'sent' | 'reply' | 'fail'. Non si attende mai, e una
+  //   sua eccezione non arriva al comando.
+  constructor(device, logger = null, { timers = defaultTimers, timeoutMs = HID_REPLY_TIMEOUT_MS, onPoison = null, onCommand = null } = {}) {
     this.device = device;
     this.logger = logger;
     this.timers = timers;
     this.timeoutMs = timeoutMs;
     this.onPoison = onPoison;
+    this.onCommand = onCommand;
     // Dopo un timeout la prossima risposta letta potrebbe essere quella del
     // comando scaduto: nessun altro comando su questa connessione. Solo una
     // nuova istanza (riconnessione) riparte pulita.
@@ -102,6 +117,11 @@ export class DS5 {
 
   log(msg) {
     if (this.logger) this.logger(msg);
+  }
+
+  observe(step, command, value = 0) {
+    if (!command || !this.onCommand) return;
+    try { this.onCommand(step, command, value); } catch { /* chi guarda non tocca il comando */ }
   }
 
   get opened() {
@@ -145,9 +165,12 @@ export class DS5 {
 
   // Esegue `fn` da solo sul dispositivo. Un dispositivo avvelenato rifiuta
   // subito, prima di inviare qualunque byte.
-  exclusive(fn) {
+  exclusive(fn, command = 0) {
     const run = this.queue.then(() => {
-      if (this.poisoned) throw this.poisonedError();
+      if (this.poisoned) {
+        this.observe('fail', command, FAIL.poisoned);
+        throw this.poisonedError();
+      }
       return fn();
     });
     this.queue = run.catch(() => {});
@@ -214,18 +237,28 @@ export class DS5 {
 
   // Coppia richiesta/risposta sotto mutex e timeout.
   request(reportId, data, replyId, { commits = false, decode = view => view } = {}) {
+    const command = commandNumber(reportId, data);
     return this.exclusive(async () => {
       let sent = false;
+      let received = false;
       try {
+        this.observe('send', command);
         await this.sendFeature(reportId, data);
         sent = true;
+        this.observe('sent', command);
         // Il decode resta nella stessa transazione: una risposta troncata o
         // incoerente arriva DOPO l'invio e deve conservare i flag di sicurezza.
-        return decode(await this.recvFeature(replyId));
+        const view = await this.recvFeature(replyId);
+        received = true;
+        const reply = decode(view);
+        // Della risposta esce solo la parola di stato di 0x83.
+        this.observe('reply', command, reportId === 0x82 ? view.getUint32(0, false) : 0);
+        return reply;
       } catch (error) {
+        this.observe('fail', command, error.timeout ? FAIL.timeout : !sent ? FAIL.send : received ? FAIL.reply : FAIL.receive);
         throw this.settleFailure(error, commits, sent);
       }
-    });
+    }, command);
   }
 
   receiveOnly(reportId) {
@@ -430,9 +463,14 @@ export class DS5 {
   async reboot() {
     try {
       await this.exclusive(async () => {
+        this.observe('send', RESTART);
         try { await this.sendFeature(0x80, [1, 1]); }
-        catch (error) { throw this.settleFailure(error, false, false); }
-      });
+        catch (error) {
+          this.observe('fail', RESTART, error.timeout ? FAIL.timeout : FAIL.send);
+          throw this.settleFailure(error, false, false);
+        }
+        this.observe('sent', RESTART);
+      }, RESTART);
       return { sent: true };
     } catch (error) {
       return { sent: !this.opened, error };

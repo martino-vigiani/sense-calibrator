@@ -7,18 +7,23 @@ import { TELEMETRY_SCOPE, uploadEventV2, validateEventV2 } from '../telemetry-v2
 import { uploadCalibrationEvent } from '../telemetry.js';
 import { diagCalib } from './diag-log.js';
 import { log } from './dom.js';
-import { CALIB_STORE_KEY, storageAvailable, storageRead, storageWrite } from './local-store.js';
+import { CALIB_STORE_KEY, storageProbe, storageRead, storageRemove, storageWrite } from './local-store.js';
 import { deviceInfo } from './session.js';
 
-// localStorage sempre. L'upload è attivo di default: i dati sono anonimi per
-// costruzione (mai seriale, ID, IP o fingerprint) e servono ad addestrare
-// miglioramenti data-driven dell'algoritmo. '0' esplicito = opt-out persistito.
-const TELEMETRY_CONSENT_KEY = 'sense-telemetry-consent';
+// localStorage sempre. L'upload è attivo di default e comprende le registrazioni
+// del controller (js/app/traces.js). Mai seriale o ID; niente parte prima della
+// risposta all'avviso. '0' esplicito = opt-out persistito.
+export const TELEMETRY_CONSENT_KEY = 'sense-telemetry-consent';
 const TELEMETRY_NOTICE_KEY = 'sense-telemetry-notice';
 
+// Un "no" che localStorage ha rifiutato di scrivere: vale per questa pagina.
+let refusedHere = false;
+
+// Un consenso che non si riesce a leggere vale come spento.
 export const telemetryEnabled = () => {
-  const value = storageRead(TELEMETRY_CONSENT_KEY);
-  return storageAvailable && value !== '0';
+  if (refusedHere) return false;
+  const value = storageProbe(TELEMETRY_CONSENT_KEY);
+  return value !== undefined && value !== '0';
 };
 export const noticeSeen = () => storageRead(TELEMETRY_NOTICE_KEY) === '1';
 
@@ -90,8 +95,8 @@ export function recordSessionOnce(session) {
 function uploadEvent(entry) {
   if (!telemetryEnabled() || noticeOpen) return;
   uploadCalibrationEvent(entry)
-    .then(sent => { if (sent) log('Anonymous calibration telemetry sent.'); })
-    .catch(error => log(`Anonymous telemetry not sent: ${error.message}`));
+    .then(sent => { if (sent) log('Calibration result sent.'); })
+    .catch(error => log(`Calibration result not sent: ${error.message}`));
 }
 
 // Stesso consenso di v1, più un livello: `sense-telemetry-scope` è la versione
@@ -102,14 +107,15 @@ function uploadEvent(entry) {
 // l'avviso una volta, con il testo nuovo: le categorie nuove (esiti di tutte
 // le calibrazioni, salvataggio, rumore a riposo) non sono quelle a cui aveva
 // detto sì.
-const TELEMETRY_SCOPE_KEY = 'sense-telemetry-scope';
+export const TELEMETRY_SCOPE_KEY = 'sense-telemetry-scope';
 export const scopeAccepted = () => Number(storageRead(TELEMETRY_SCOPE_KEY)) >= TELEMETRY_SCOPE;
 export let noticeOpen = false;
 // Il sid v2 (8 cifre esadecimali, contratto) è suo, non SESSION_ID: quello
 // finisce nello storico locale (`sense-calib-sessions`), e un codice scritto su
 // disco collegherebbe gli eventi inviati a chi ha accesso al browser. Questo
-// vive solo in memoria, per un caricamento di pagina.
-const V2_SID = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
+// vive solo in memoria, per un caricamento di pagina. Lo portano anche le
+// tracce (traces.js).
+export const VISIT_SID = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('');
 const V2_PENDING_MAX = 24;
 const V2_MAX_PER_LOAD = 60;
 let v2Seq = 0;
@@ -134,7 +140,7 @@ function sendV2(item, { now = false } = {}) {
     item.state = 'sending';
     return uploadEventV2(item.event)
       .then(sent => { item.state = sent ? 'sent' : 'invalid'; })
-      .catch(error => { item.state = 'failed'; log(`Anonymous telemetry v2 not sent: ${error.message}`); });
+      .catch(error => { item.state = 'failed'; log(`Calibration event not sent: ${error.message}`); });
   };
   // In fila, uno alla volta: al "Keep sharing" la coda parte senza raffiche.
   // `now` (uscita dalla pagina) salta la fila: dopo pagehide le continuazioni
@@ -154,7 +160,7 @@ export function emitV2(build, { device = null, now = false, diag = true, diagBui
   if (diag) diagCalib(diagBuild, device);
   if (!telemetryEnabled() || v2Seq >= V2_MAX_PER_LOAD || v2Seq > 255) return null;
   const ctx = {
-    sid: V2_SID,
+    sid: VISIT_SID,
     seq: v2Seq,
     board: device ? device.board : deviceInfo?.board ?? null,
     fw: device ? device.fw : deviceInfo?.fwversion ?? null,
@@ -184,7 +190,13 @@ export function revokeQueued() {
   consentEpoch += 1;
   for (const item of v2Outbox) if (item.state === 'queued') item.state = 'discarded';
 }
-export const saveConsent = on => storageWrite(TELEMETRY_CONSENT_KEY, on ? '1' : '0');
+// Un "no" non scritto toglie almeno lo scope accettato (togliere non chiede
+// spazio): al prossimo caricamento ricompare l'avviso, e niente parte prima.
+export function saveConsent(on) {
+  const saved = storageWrite(TELEMETRY_CONSENT_KEY, on ? '1' : '0');
+  refusedHere = !on && !saved;
+  if (refusedHere) storageRemove(TELEMETRY_SCOPE_KEY);
+}
 export const saveNoticeSeen = () => storageWrite(TELEMETRY_NOTICE_KEY, '1');
 export const saveScopeAccepted = () => storageWrite(TELEMETRY_SCOPE_KEY, String(TELEMETRY_SCOPE));
 export function setNoticeOpen(open) { noticeOpen = open; }

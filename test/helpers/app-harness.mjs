@@ -281,18 +281,22 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
   hid.chooser.push(...chooser);
   // "Avviso letto" vuol dire l'avviso attuale: v1 (notice) e v2 (scope).
   const store = new Map(Object.entries({
-    ...(telemetryNoticeSeen ? { 'sense-telemetry-notice': '1', 'sense-telemetry-scope': '5' } : {}),
+    ...(telemetryNoticeSeen ? { 'sense-telemetry-notice': '1', 'sense-telemetry-scope': String(TELEMETRY_V2.TELEMETRY_SCOPE) } : {}),
     ...storage,
   }));
   const uploads = [];
   // Eventi v2 che hanno raggiunto uploadEventV2 (builder e validatore reali,
   // solo fetch sostituito).
   const uploadsV2 = [];
+  // Parti di traccia che hanno raggiunto la rete: { body, at, signal }.
+  const traceUploads = [];
   const consoleCalls = [];
   const raf = { paused: false, queue: [], pending: new Map(), frameMs: 16 };
   const windowListeners = new Map();
   const h = {
-    clock, doc, hid, store, uploads, uploadsV2, consoleCalls, raf,
+    clock, doc, hid, store, uploads, uploadsV2, traceUploads, consoleCalls, raf,
+    // Risposta del servizio alle tracce: uno stato, o una funzione che può lanciare.
+    traceAnswer: () => 204,
     confirmAnswer: true,
     toasts: () => doc.appended.map(el => el.textContent),
   };
@@ -330,6 +334,7 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
     performance: { now: clock.now },
     crypto: pageCrypto,
     TextEncoder,
+    AbortController,
     confirm: () => h.confirmAnswer,
     structuredClone,
     URLSearchParams,
@@ -349,6 +354,14 @@ export async function loadApp({ authorized = [], chooser = [], hidAvailable = tr
         if (TELEMETRY_V2.validateEventV2(event) !== null) return false;
         uploadsV2.push(structuredClone(event));
         return true;
+      },
+    },
+    'js/trace/upload.js': {
+      ...HOST['js/trace/upload.js'],
+      postTracePart: async (body, signal) => {
+        const part = { body, at: clock.now(), signal };
+        traceUploads.push(part);
+        return { status: await h.traceAnswer(part) };
       },
     },
   });

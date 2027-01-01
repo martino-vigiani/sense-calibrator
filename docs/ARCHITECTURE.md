@@ -41,6 +41,7 @@ The table goes from the bottom of `js/app/` to the top.
 | `hands-off` `controller-history` | the movement meter in the modals; what already failed on each controller in this page |
 | `quick-flow` `guided-flow` (+ `guided-view`) `range-flow` | one modal and one calibration session each |
 | `observers` | resting noise, release points, unstable contact: watched while nobody calibrates |
+| `traces` | the raw trace recorder and its upload queue (`js/trace/`, [raw-traces.md](raw-traces.md)). It only listens: if it throws, it switches itself off |
 | `consent` `tools` `live-view` | the sharing notice and checkboxes; precision test and local previews; the draw loop |
 | `input-router` | nothing: takes each HID report and hands it to every consumer in a fixed order |
 | `connection` | connect, disconnect, restart, and the pending restart confirmation |

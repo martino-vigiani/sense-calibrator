@@ -294,6 +294,17 @@ test('v1 e v2 restano separati: file, contratti e bucket del rate limit', async 
   assert.equal((await postEvent(v1, { ip, url: '/api/calib/v1/sessions' })).status, 204);
 });
 
+test('rate limit: un IPv6 vale per il suo /64, su tutti gli endpoint', async () => {
+  const send = (path, ip) => testFetch(`${baseUrl}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip }, body: '{}',
+  });
+  for (const [n, path, max] of [[1, '/api/calib/v1/sessions', 10], [2, '/api/calib/v2/events', 30], [3, '/api/calib/v2/diagnostics', 3]]) {
+    for (let i = 1; i <= max; i++) assert.equal((await send(path, `2001:db8:0:${n}::${i}`)).status, 400, path);
+    assert.equal((await send(path, `2001:db8:0:${n}:ffff::1`)).status, 429, path);
+    assert.equal((await send(path, `2001:db8:1:${n}::1`)).status, 400, path);
+  }
+});
+
 test('rate limit v2: 30 per minuto per IP, poi 429 con Retry-After e header della policy', async () => {
   const ip = nextIp();
   let last;

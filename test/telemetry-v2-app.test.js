@@ -54,7 +54,7 @@ test('first visit: nothing leaves the browser until Keep sharing, then v1 and v2
   await h.advance(50);
   assert.equal(v1Sent(h), 1, 'the complete Quick session on v1, unchanged');
   assert.deepEqual(h.uploadsV2.map(e => e.type), ['quick']);
-  assert.equal(h.store.get('sense-telemetry-scope'), '5');
+  assert.equal(h.store.get('sense-telemetry-scope'), '6');
   assert.equal(h.store.get('sense-telemetry-consent'), '1');
   // da qui gli eventi partono subito
   await h.click('btn-flash');
@@ -96,7 +96,7 @@ test('a v1 sharer sees the notice again, with what changed, and even v1 waits fo
   assert.deepEqual(h.uploadsV2.map(e => e.type), ['quick']);
 });
 
-for (const previousScope of ['2', '3', '4']) test(`a scope ${previousScope} sharer sees the current description before anything leaves`, async () => {
+for (const previousScope of ['2', '3', '4', '5']) test(`a scope ${previousScope} sharer sees the current description before anything leaves`, async () => {
   const { h } = await setup({
     telemetryNoticeSeen: false,
     storage: { 'sense-telemetry-notice': '1', 'sense-telemetry-scope': previousScope, 'sense-telemetry-consent': '1' },
@@ -107,7 +107,7 @@ for (const previousScope of ['2', '3', '4']) test(`a scope ${previousScope} shar
   assert.equal(h.uploads.length + h.uploadsV2.length, 0);
   await h.click('btn-notice-ok');
   await h.advance(50);
-  assert.equal(h.store.get('sense-telemetry-scope'), '5');
+  assert.equal(h.store.get('sense-telemetry-scope'), '6');
   assert.equal(v1Sent(h), 1);
   assert.deepEqual(h.uploadsV2.map(e => e.type), ['quick']);
 });
@@ -174,7 +174,7 @@ test("ticking the Quick dialog's box turns sharing back on but leaves v2 waiting
   assert.ok(outbox(h).every(item => item.state === 'queued'));
 });
 
-for (const previousScope of [null, '4']) test(`Don't share does not accept the description: the Quick box afterwards leaves v2 waiting (scope ${previousScope ?? 'none'})`, async () => {
+for (const previousScope of [null, '5']) test(`Don't share does not accept the description: the Quick box afterwards leaves v2 waiting (scope ${previousScope ?? 'none'})`, async () => {
   const { h } = await setup({
     telemetryNoticeSeen: false,
     storage: previousScope
@@ -204,7 +204,7 @@ test('ticking the footer box later accepts the current description and sends fro
     storage: { 'sense-telemetry-notice': '1', 'sense-telemetry-consent': '0' },
   });
   change(h, 'telemetry-consent-footer', true);
-  assert.equal(h.store.get('sense-telemetry-scope'), '5');
+  assert.equal(h.store.get('sense-telemetry-scope'), '6');
   await quick(h);
   await h.advance(50);
   assert.deepEqual(h.uploadsV2.map(e => e.type), ['quick']);
@@ -538,23 +538,25 @@ test('Range finished anyway: an incomplete range event, and the save period ends
   assert.deepEqual([save.result, save.lock, save.reasons, save.ref], ['left', 'disabled', ['range-incomplete'], r[0].seq]);
 });
 
-// Il banner corto: meno di 50 parole, ogni categoria e il nuovo dato per
-// asse nominati (Keep sharing accetta lo scope 5), "Details" verso il README.
-test('the consent banner is short, names every v2 category and links the full description', async () => {
+// Il banner corto (due frasi, decisione del 1 gennaio 2027): dice che si
+// registra tutto il controller, perché è ciò che si accetta. L'elenco dei
+// segnali e i tempi stanno solo in PRIVACY.md, dove porta "Details".
+test('the consent banner is two short sentences, names the full recording and links the details', async () => {
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const notice = html.slice(html.indexOf('id="telemetry-notice"'), html.indexOf('class="notice-actions"'));
-  const body = notice.slice(notice.indexOf('<p>')).replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, "'").replace(/\s+/g, ' ').trim();
+  const notice = html.slice(html.indexOf('id="telemetry-notice"'), html.indexOf('</div>', html.indexOf('class="notice-actions"')));
+  const body = notice.slice(notice.indexOf('<p>'), notice.indexOf('</p>', notice.indexOf('<p>')))
+    .replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, "'").replace(/\s+/g, ' ').trim();
   const words = body.split(' ').length;
-  assert.ok(words <= 48, `${words} words: ${body}`);
-  for (const category of [/calibration results/, /saving/, /resting stick noise/]) assert.match(body, category);
-  assert.match(body, /signed axis positions/);
-  assert.match(body, /Quick stability/);
-  assert.match(body, /missing Range checks/);
-  assert.match(body, /where sticks stop after release/);
-  assert.match(body, /time since calibration/);
-  assert.match(body, /No serial number or device ID/);
-  assert.match(body, /nothing from this visit has been sent yet/);
-  assert.match(notice, /href="https:\/\/github\.com\/martino-vigiani\/sense-calibrator#telemetry--privacy"[^>]*>Details</);
+  assert.ok(words <= 35, `${words} words: ${body}`);
+  assert.match(body, /your calibration results/);
+  assert.match(body, /a full recording of the controller during each calibration/);
+  assert.match(body, /plus the moments before and after/);
+  assert.match(body, /on by default; nothing is sent until you choose/);
+  assert.match(notice, /href="https:\/\/github\.com\/martino-vigiani\/sense-calibrator\/blob\/main\/docs\/PRIVACY\.md"[^>]*>Details</);
   assert.match(notice, /id="notice-changed"[^>]*><b>What&rsquo;s shared has changed\.<\/b>/);
+  assert.match(notice, /id="btn-notice-optout"[^>]*>Don&rsquo;t share</);
+  assert.doesNotMatch(html, /anonymous/i, 'a full recording is not anonymous');
+  const privacy = readFileSync(new URL('../docs/PRIVACY.md', import.meta.url), 'utf8');
+  for (const detail of [/motion sensors/, /10 seconds before/, /12 months/, /could still be matched/]) assert.match(privacy, detail);
 });

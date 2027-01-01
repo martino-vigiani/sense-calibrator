@@ -29,6 +29,10 @@ export const QUICK_STABLE_TIMEOUT = 5000;
 export const STICK_LSB = 1 / 127.5;
 export const MAX_REPORT_GAP_MS = 100;
 export const MAX_MEASURE_GAP_RETRIES = 2;
+// Il timestamp di un evento HID è usabile? Rifiuta formati epoch o valori
+// impossibili: allora vale il momento in cui la pagina l'ha gestito.
+export const usableEventTime = (eventAt, handledAt) => Number.isFinite(eventAt) && eventAt > 0
+  && eventAt <= handledAt + 50 && eventAt >= handledAt - 60_000;
 // Tempo di un input report: il timestamp dell'evento HID quando c'è.
 export const reportTimeOf = source => Number.isFinite(source.reportTime) ? source.reportTime : source.now();
 const sampleTime = reportTimeOf;

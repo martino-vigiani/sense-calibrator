@@ -22,7 +22,7 @@ test('firmwareRefusesCalibration: only BDM-050 with firmware 0x010F0000', () => 
   assert.equal(firmwareRefusesCalibration({ board: null, fw: null }), false);
   assert.equal(firmwareRefusesCalibration(), false);
   for (const text of [FIRMWARE_WARNING, FIRMWARE_UPDATE_LINE]) {
-    assert.match(text, /^In our data so far/, 'a hint, not a fact');
+    assert.match(text, /In our data so far/, 'a hint, not a fact');
     assert.match(text, /Wireless Controller Device Software/);
     assert.match(text, /Firmware updater for DualSense wireless controller/);
   }
@@ -104,8 +104,8 @@ test('a refused Quick start on that firmware adds the update line; the power-off
   assert.equal(dev.counts.sample, 0);
   const panel = h.$('calib-outcome').innerHTML;
   assert.ok(panel.includes(FIRMWARE_UPDATE_LINE), panel);
-  assert.match(panel, /Turn it off \(hold PS for 10 s\)/);
-  assert.ok(panel.indexOf('Turn it off') < panel.indexOf(FIRMWARE_UPDATE_LINE), 'after the power-off advice');
+  assert.match(panel, /Turn the controller off \(hold PS for 10 s\)/);
+  assert.ok(panel.indexOf('Turn the controller off') < panel.indexOf(FIRMWARE_UPDATE_LINE), 'after the power-off advice');
 });
 
 test('a refused Guided start (step 0) and a refused Range start add the update line', async () => {
