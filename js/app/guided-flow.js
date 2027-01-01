@@ -178,7 +178,7 @@ function wizardTimeout(w, diagnosis = null) {
     const s = wizardSticksPhrase(far, diagnosis.radius);
     msg = w.stuck
       ? `<b>${s.what} ${s.verb} about ${s.amount} from center with nobody touching ${far.length === 2 ? 'them' : 'it'}.</b> `
-        + 'Choose <b>Stop and turn off controller</b>: it’s probably stuck, and pressing Continue again won’t help.'
+        + 'Choose <b>Stop and turn off controller</b>: something looks stuck, and pressing Continue again won’t help.'
       : `<b>${s.what} ${s.verb} about ${s.amount} from center.</b> `
         + '<b>Let go of both sticks</b>, then press <b>Continue</b>. If nobody is touching them, choose <b>Stop and turn off controller</b>.';
   } else if (far.length && diagnosis.dist) {

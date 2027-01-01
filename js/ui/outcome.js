@@ -249,7 +249,7 @@ export const LOCK_REASONS = Object.freeze({
   poisoned: { mode: 'disabled', text: 'Turn the controller off (hold PS for 10 s) and reconnect it: it stopped responding.' },
   'needs-power-cycle': { mode: 'disabled', text: 'Turn the controller off (hold PS for 10 s) and reconnect it: a calibration was left open.' },
   catastrophic: { mode: 'disabled', text: 'Saving would make the drift permanent: the result is 15% or more off-center.' },
-  pinned: { mode: 'disabled', text: 'Saving would store a broken calibration: an axis is stuck at the edge.' },
+  pinned: { mode: 'disabled', text: 'Saving would store a broken calibration: an axis reads at the edge.' },
   'range-incomplete': { mode: 'disabled', text: 'Run Range calibration again: the last one didn’t cover the whole edge.' },
   // Il codice copre ogni range dall'esito ignoto: già chiuso (code 3), fallito,
   // interrotto, non partito o ereditato da un reload (telemetria v2: 6 save
@@ -505,7 +505,7 @@ export function quickOutcomeView(run, { nvStatus = null } = {}) {
   // Prima del 15%: un asse al bordo dà sempre un offset ben oltre, e il
   // consiglio giusto è Range, non Guided. Write resta spento per entrambi.
   if (pinned) {
-    return view('bad', 'An axis is stuck at the edge', [
+    return view('bad', 'An axis reads at the edge', [
       'Don’t save this: it would store a broken calibration.',
       PINNED_HELD_CHECK,
       revert,
@@ -645,7 +645,7 @@ export function guidedOutcomeView({ before = null, after = null, error = null, c
   }
   // Come nella rapida: prima del 15%.
   if (pinned) {
-    return view('pinned', 'bad', 'An axis is stuck at the edge', [
+    return view('pinned', 'bad', 'An axis reads at the edge', [
       'Don’t save this: it would store a broken calibration.',
       PINNED_HELD_CHECK,
       revert,

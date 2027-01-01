@@ -269,7 +269,7 @@ export async function rebootController() {
   if (!ds5 || ops.busy) return;
   // Un controller avvelenato non riceve più comandi: il riavvio va fatto a mano.
   if (ds5.poisoned) { toast(POISONED_MESSAGE, 7000); return; }
-  if (unsaved && !confirm('This calibration isn’t saved. Restart anyway?'))
+  if (unsaved && !confirm('Restarting should discard this unsaved calibration. Restart anyway?'))
     return;
   const controller = ds5;
   // Il blocco "sessione aperta" si toglie solo con una prova che il riavvio è

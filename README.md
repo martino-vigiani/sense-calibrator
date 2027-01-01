@@ -104,7 +104,7 @@ Sensitivity Finder and Gameplay Lab are unfinished experiments. They appear only
 
 ## Telemetry & privacy
 
-Sharing sends your calibration results and a full recording of the controller during each calibration. It's on by default, and nothing is sent until you choose **Keep sharing**. You can turn it off in the notice, in the footer or in the Quick dialog.
+Sharing sends your calibration results and a full recording of the controller during each calibration, plus the moments before and after. It's on by default, and nothing is sent until you choose **Keep sharing**. You can turn it off in the notice, in the footer or in the Quick dialog.
 
 The footer also has a **diagnostic recording** for a stick that drifts again soon after a calibration. It stays in the tab unless you send it, and it's separate from sharing.
 

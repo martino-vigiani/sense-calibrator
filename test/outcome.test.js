@@ -421,7 +421,7 @@ test('pinned after calibration disables Write and routes to Range, then Guided',
   assert.equal(pinnedFromSummary(after), true);
   const view = quickOutcomeView({ outcome: 'residual', worst: 100.1, beforeWorst: 4, session: { before: summary([4, 0.555]), after } });
   assert.equal(writeLockFor({ center: view.center }).mode, 'disabled');
-  assert.equal(view.title, 'An axis is stuck at the edge');
+  assert.equal(view.title, 'An axis reads at the edge');
   assert.deepEqual(view.actions.map(a => a.id), ['range', 'guided']);
   // Il vero esito di runQuick da lì è `catastrophic`: il consiglio non cambia.
   const real = quickOutcomeView({ outcome: 'catastrophic', worst: 100.1, beforeWorst: 4, session: { before: summary([4, 0.555]), after } });

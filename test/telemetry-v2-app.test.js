@@ -548,10 +548,11 @@ test('the consent banner is two short sentences, names the full recording and li
   const body = notice.slice(notice.indexOf('<p>'), notice.indexOf('</p>', notice.indexOf('<p>')))
     .replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, "'").replace(/\s+/g, ' ').trim();
   const words = body.split(' ').length;
-  assert.ok(words <= 32, `${words} words: ${body}`);
+  assert.ok(words <= 35, `${words} words: ${body}`);
   assert.match(body, /your calibration results/);
   assert.match(body, /a full recording of the controller during each calibration/);
-  assert.match(body, /on by default/);
+  assert.match(body, /plus the moments before and after/);
+  assert.match(body, /on by default; nothing is sent until you choose/);
   assert.match(notice, /href="https:\/\/github\.com\/martino-vigiani\/sense-calibrator\/blob\/main\/docs\/PRIVACY\.md"[^>]*>Details</);
   assert.match(notice, /id="notice-changed"[^>]*><b>What&rsquo;s shared has changed\.<\/b>/);
   assert.match(notice, /id="btn-notice-optout"[^>]*>Don&rsquo;t share</);
