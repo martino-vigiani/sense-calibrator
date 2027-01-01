@@ -82,18 +82,29 @@ pub fn weak_etag(body: &[u8]) -> String {
 }
 
 // ============================================================================
-// CRC32 (coda dei body gzip)
+// CRC32 (coda dei body gzip, payload delle tracce)
 // ============================================================================
 
 pub fn crc32(data: &[u8]) -> u32 {
-    let mut crc = 0xFFFF_FFFFu32;
-    for &b in data {
-        crc ^= u32::from(b);
-        for _ in 0..8 {
+    // Una tabella di 256 voci: le parti delle tracce arrivano a 960 KB.
+    const TABLE: [u32; 256] = crc_table();
+    !data.iter().fold(0xFFFF_FFFFu32, |crc, &b| (crc >> 8) ^ TABLE[((crc ^ u32::from(b)) & 0xff) as usize])
+}
+
+const fn crc_table() -> [u32; 256] {
+    let mut table = [0u32; 256];
+    let mut i = 0;
+    while i < 256 {
+        let mut crc = i as u32;
+        let mut bit = 0;
+        while bit < 8 {
             crc = if crc & 1 != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+            bit += 1;
         }
+        table[i] = crc;
+        i += 1;
     }
-    !crc
+    table
 }
 
 // ============================================================================

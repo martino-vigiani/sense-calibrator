@@ -109,6 +109,12 @@ test('contratto: impronte fissate', () => {
   assert.deepEqual(TRACES_SCHEMA, JSON.parse(SCHEMA_TEXT));
 });
 
+test('contratto: la componente OpenAPI è lo schema dell\'intestazione', () => {
+  const { NAMING, openapiComponentsFromSchema } = require('./contract/openapi-components');
+  const { $schema, $id, ...root } = TRACES_SCHEMA;
+  assert.deepEqual(openapiComponentsFromSchema(TRACES_SCHEMA, NAMING.traces), { RawTraceHeaderV1: root });
+});
+
 test('fixture valide: 204 e byte salvati identici, in ordine, in un file 600 dentro una cartella 700', async () => {
   const parts = FIXTURES.valid.map(bytesOf);
   for (const [i, part] of parts.entries()) {

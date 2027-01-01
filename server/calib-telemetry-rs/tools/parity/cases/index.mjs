@@ -7,9 +7,11 @@ import { cases as quota } from './quota.mjs';
 import { cases as xff } from './xff.mjs';
 import { cases as general } from './general.mjs';
 import { cases as files } from './files.mjs';
+import { cases as traces } from './traces.mjs';
 
 export async function buildCatalog() {
-  const all = [...v1(), ...http(), ...v2(), ...diag(), ...quota(), ...xff(), ...general(), ...files()];
+  const t = await traces();
+  const all = [...v1(), ...http(), ...v2(), ...diag(), ...quota(), ...xff(), ...general(), ...files(), ...t];
   const seen = new Set();
   for (const c of all) {
     if (seen.has(c.id)) throw new Error(`id duplicato: ${c.id}`);

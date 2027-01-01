@@ -4,7 +4,7 @@ Riscrittura in Rust di [`../calib-telemetry/`](../calib-telemetry/) (Express 5,
 Node 22): stesso contratto HTTP (percorsi, status, problem JSON con le chiavi
 nello stesso ordine, header, CORS, quote), stessi file su disco byte per byte
 (`sessions.jsonl`, `events-v2.jsonl`, `diagnostics/SC-*.json` con permessi e
-mtime), stesse variabili d'ambiente, stesso nome pm2 e stessa porta. Il JS resta
+mtime, `traces/*.sctp`), stesse variabili d'ambiente, stesso nome pm2 e stessa porta. Il JS resta
 la specifica: le differenze volute sono in [DEVIAZIONI.md](DEVIAZIONI.md).
 
 Il contratto non viene copiato: il binario incorpora al build
@@ -36,7 +36,7 @@ PORT=3040 DATA_PATH=... DATA_V2_PATH=... target/release/calib-telemetry-rs
 
 Variabili: quelle di server.js (`PORT`, `DATA_PATH`, `DATA_V2_PATH`,
 `DIAG_DIR`, `DIAG_DIR_LIMIT`, `DIAG_MAX_FILES`, `DIAG_DAILY_MAX_REPORTS`,
-`DIAG_DAILY_MAX_BYTES`, `DIAG_IP_DAY_MAX`, `NODE_ENV=test` per
+`DIAG_DAILY_MAX_BYTES`, `DIAG_IP_DAY_MAX`, `TRACES_DIR` e le altre `TRACES_*`, `NODE_ENV=test` per
 `/__test/throw-500`) piu' `HOST` (default `127.0.0.1`, come il `listen` di
 server.js). Come server.js, nessun `.env`.
 
@@ -46,15 +46,18 @@ server.js). Come server.js, nessun `.env`.
 bash scripts/test.sh            # payload dal browser, cargo test, banco Node contro Rust
 ```
 
-- `cargo test`: 58 test, compreso il porting dei quattro `*.test.js`.
-- Banco di parita' ([tools/parity/README.md](tools/parity/README.md)): 145 casi,
-  ~13.800 passi confrontati fra Node e Rust (risposte, file, permessi, mtime,
-  log). Node contro Node: tutto PASS. Node contro Rust: tutto PASS, con 84 passi
+- `cargo test`: 62 test, compreso il porting dei test JS.
+- Banco di parita' ([tools/parity/README.md](tools/parity/README.md)): 163 casi,
+  ~14.400 passi confrontati fra Node e Rust (risposte, file, permessi, mtime,
+  log). Node contro Node: tutto PASS. Node contro Rust: tutto PASS, con 85 passi
   non eseguiti perche' coperti da una deviazione nota (`tools/parity/lib/deviazioni.mjs`).
 - `tools/genera-payload.mjs` scrive in `tests/payload/` (non versionata) i
   payload piu' grandi costruiti con i builder veri della pagina.
 
 ## Deploy
+
+Prima: la [lista di controllo](../calib-telemetry/README.md#deploy-checklist)
+(limite del proxy, spazio su disco, server prima della pagina).
 
 Dal Mac, nella radice del repo:
 

@@ -22,6 +22,7 @@ use crate::util::js_num;
 
 pub const EVENTS_SCHEMA: &str = include_str!("../../calib-telemetry/contract/events-v2.schema.json");
 pub const DIAGNOSTICS_SCHEMA: &str = include_str!("../../calib-telemetry/contract/diagnostics-v1.schema.json");
+pub const TRACES_SCHEMA: &str = include_str!("../../calib-telemetry/contract/traces-v1.schema.json");
 
 const ANNOTATIONS: &[&str] = &["$schema", "$id", "title", "description", "discriminator", "$defs"];
 const KEYWORDS: &[&str] = &[
@@ -421,11 +422,16 @@ impl Schema {
 pub struct Contracts {
     pub events: Schema,
     pub diagnostics: Schema,
+    pub traces: Schema,
 }
 
 impl Contracts {
     pub fn load() -> Result<Contracts, String> {
-        Ok(Contracts { events: Schema::compile(EVENTS_SCHEMA)?, diagnostics: Schema::compile(DIAGNOSTICS_SCHEMA)? })
+        Ok(Contracts {
+            events: Schema::compile(EVENTS_SCHEMA)?,
+            diagnostics: Schema::compile(DIAGNOSTICS_SCHEMA)?,
+            traces: Schema::compile(TRACES_SCHEMA)?,
+        })
     }
 
     /// `validateEventV2(event)` di events-v2.js.

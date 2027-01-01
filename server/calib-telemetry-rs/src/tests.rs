@@ -1005,3 +1005,128 @@ fn quota_per_ip_sulle_24_ore_e_pulizia() {
         assert_eq!(post(&app, DIAG, &small, "10.44.0.1").await.status, 201);
     });
 }
+
+// ============================================================================
+// tracce grezze (calib-traces.test.js, calib-traces-quota.test.js)
+// ============================================================================
+
+const TRACES: &str = "/api/calib/v2/traces";
+const TRACES_SHA: (&str, &str) = (
+    "a15940d313dd40476885677c0fcc11d21fd59e7b99bcb580672b1a87899b7c41",
+    "4edfc45b2a2b5631e658d053266a1cdae0b1a74e5763c1b0190187723e30ff1d",
+);
+
+fn from_base64(s: &str) -> Vec<u8> {
+    let val = |c: u8| b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".iter().position(|x| *x == c).unwrap() as u32;
+    let mut out = Vec::new();
+    for q in s.as_bytes().chunks(4) {
+        let used = q.iter().filter(|c| **c != b'=').count();
+        let n = q.iter().filter(|c| **c != b'=').fold(0u32, |n, c| (n << 6) | val(*c)) << (6 * (4 - used));
+        out.extend_from_slice(&n.to_be_bytes()[1..used]);
+    }
+    out
+}
+
+fn trace_fixtures(kind: &str) -> Vec<(String, Vec<u8>)> {
+    let f = fixtures("traces-v1.fixtures.json");
+    fixture_list(&f, kind, "base64")
+        .into_iter()
+        .map(|(name, v)| match v {
+            V::Str(s) => (name, from_base64(&String::from_utf16(s).unwrap())),
+            _ => panic!("{name}"),
+        })
+        .collect()
+}
+
+fn records(parts: &[&[u8]]) -> Vec<u8> {
+    parts.iter().flat_map(|p| [&(p.len() as u32).to_le_bytes()[..], p].concat()).collect()
+}
+
+fn trace_file(app: &Rc<App>, days_ago: i64) -> PathBuf {
+    app.cfg.traces_dir.join(format!("{}.sctp", crate::util::iso_day(crate::util::now_ms() - days_ago * crate::diag::DAY_MS)))
+}
+
+async fn post_trace(app: &Rc<App>, body: &[u8], ip: &str) -> Res {
+    call(app, Method::POST, TRACES, &[("content-type", "application/octet-stream"), ("x-forwarded-for", ip)], Some(body)).await
+}
+
+#[test]
+fn tracce_contratto_e_fixture() {
+    assert_eq!(sha256_hex(crate::schema::TRACES_SCHEMA.as_bytes()), TRACES_SHA.0);
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../calib-telemetry/contract/traces-v1.fixtures.json");
+    assert_eq!(sha256_hex(&std::fs::read(file).unwrap()), TRACES_SHA.1);
+    rt().block_on(async {
+        let (app, _d) = app("traces");
+        let mut n = 0;
+        for (name, body) in trace_fixtures("invalid") {
+            let res = post_trace(&app, &body, &ip(&mut n, "10.50")).await;
+            assert!(res.problem(400, "invalid_request").starts_with('$'), "{name}");
+        }
+        assert!(!app.cfg.traces_dir.exists());
+        let valid = trace_fixtures("valid");
+        for (name, body) in &valid {
+            let res = post_trace(&app, body, &ip(&mut n, "10.50")).await;
+            assert_eq!(res.status, 204, "{name}: {}", String::from_utf8_lossy(&res.body));
+        }
+        let parts: Vec<&[u8]> = valid.iter().map(|(_, b)| &b[..]).collect();
+        assert!(std::fs::read(trace_file(&app, 0)).unwrap() == records(&parts));
+        assert_eq!(mode(&trace_file(&app, 0)), 0o600);
+        assert_eq!(mode(&app.cfg.traces_dir), 0o700);
+        let h = get(&app, "/health").await.json();
+        assert_eq!(h.get("tracePartsToday").and_then(V::as_num), Some(valid.len() as f64));
+    });
+}
+
+#[test]
+fn tracce_coda_spezzata_e_conservazione() {
+    rt().block_on(async {
+        let (app, _d) = app("traces-torn");
+        let valid = trace_fixtures("valid");
+        let (a, b) = (&valid[0].1[..], &valid[1].1[..]);
+        std::fs::create_dir_all(&app.cfg.traces_dir).unwrap();
+        let whole = records(&[a, b]);
+        let first = records(&[a]).len();
+        let mut n = 0;
+        for cut in [first + 1, first + 4, first + 30, whole.len() - 1] {
+            std::fs::write(trace_file(&app, 0), &whole[..cut]).unwrap();
+            app.cleanup_traces(crate::util::now_ms());
+            assert!(std::fs::read(trace_file(&app, 0)).unwrap() == whole[..first], "{cut}");
+            assert_eq!(post_trace(&app, b, &ip(&mut n, "10.51")).await.status, 204);
+            assert!(std::fs::read(trace_file(&app, 0)).unwrap() == whole);
+        }
+        for d in [364, 365, 366] {
+            std::fs::write(trace_file(&app, d), "x").unwrap();
+        }
+        std::fs::write(app.cfg.traces_dir.join("notes.txt"), "x").unwrap();
+        assert_eq!(app.cleanup_traces(crate::util::now_ms()), 2);
+        assert_eq!(reports(&app.cfg.traces_dir).len(), 3);
+        assert!(trace_file(&app, 364).exists());
+    });
+}
+
+#[test]
+fn tracce_quote_e_posti_in_lettura() {
+    rt().block_on(async {
+        let valid = trace_fixtures("valid");
+        let part = &valid[0].1[..];
+        let size = 4.0 + part.len() as f64;
+        let (app, _d) = app_with("traces-quota", |c| {
+            c.trace_caps.daily_limit = size * 3.0;
+            c.trace_quota = crate::limits::TraceQuota { minute_max: 2.0, day_max: 80.0, day_max_bytes: 1_200_000.0 };
+        });
+        assert_eq!(post_trace(&app, part, "10.52.0.1").await.status, 204);
+        assert_eq!(post_trace(&app, b"x", "10.52.0.1").await.status, 400);
+        let res = post_trace(&app, part, "10.52.0.1").await;
+        res.problem(429, "rate_limit_exceeded");
+        assert!(res.h("retry-after").is_some());
+        assert_eq!(post_trace(&app, part, "10.52.0.2").await.status, 204);
+        assert_eq!(post_trace(&app, part, "10.52.0.3").await.status, 204);
+        let res = post_trace(&app, part, "10.52.0.4").await;
+        res.problem(507, "storage_capacity_reached");
+        assert!(res.h("retry-after").is_some() && res.h("ratelimit").is_none());
+
+        // Un posto si libera anche se la richiesta viene buttata a meta'.
+        let (app, _d) = app_with("traces-busy", |c| c.traces_max_reading = 0.0);
+        post_trace(&app, part, "10.52.0.5").await.problem(503, "temporarily_busy");
+    });
+}

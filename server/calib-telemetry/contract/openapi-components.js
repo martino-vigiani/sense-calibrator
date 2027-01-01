@@ -12,6 +12,7 @@ const DIAGNOSTICS_ROOT_NAME = 'DiagnosticsReportV1';
 const NAMING = {
   events: { rootName: ROOT_NAME, prefix: 'EventV2' },
   diagnostics: { rootName: DIAGNOSTICS_ROOT_NAME, prefix: 'DiagV1' },
+  traces: { rootName: 'RawTraceHeaderV1', prefix: 'RawTraceV1' }, // solo l'intestazione: il corpo è binario
 };
 
 function rewriteRefs(node, prefix) {
@@ -28,7 +29,7 @@ function rewriteRefs(node, prefix) {
 function openapiComponentsFromSchema(schema, { rootName = ROOT_NAME, prefix = 'EventV2' } = {}) {
   const { $schema, $id, $defs, ...root } = schema;
   const components = { [rootName]: rewriteRefs(root, prefix) };
-  for (const [name, def] of Object.entries($defs)) components[`${prefix}${name}`] = rewriteRefs(def, prefix);
+  for (const [name, def] of Object.entries($defs ?? {})) components[`${prefix}${name}`] = rewriteRefs(def, prefix);
   return components;
 }
 
@@ -38,5 +39,6 @@ if (require.main === module) {
   process.stdout.write(`${JSON.stringify({
     ...openapiComponentsFromSchema(require('./events-v2.schema.json'), NAMING.events),
     ...openapiComponentsFromSchema(require('./diagnostics-v1.schema.json'), NAMING.diagnostics),
+    ...openapiComponentsFromSchema(require('./traces-v1.schema.json'), NAMING.traces),
   }, null, 2)}\n`);
 }

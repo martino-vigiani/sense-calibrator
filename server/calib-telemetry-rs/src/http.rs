@@ -130,6 +130,11 @@ impl Req {
         }
     }
 
+    /// Il body deve arrivare entro `max` (mai oltre il limite generale).
+    pub fn limit_time(&mut self, max: Duration) {
+        self.deadline = self.deadline.min(tokio::time::Instant::now() + max);
+    }
+
     /// Prossimo pezzo del body (None a fine body).
     pub async fn next_chunk(&mut self) -> Result<Option<Bytes>, BodyError> {
         loop {
