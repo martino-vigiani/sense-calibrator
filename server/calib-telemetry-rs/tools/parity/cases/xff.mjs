@@ -43,6 +43,7 @@ export function cases() {
   { const n = next(); const { a } = U(n); v('ripetuto-loopback', 'header ripetuto: 127.0.0.1 poi a', ['127.0.0.1', `10.77.${n}.1`], [['a da solo', [`10.77.${n}.1`]]]); }
   { const n = next(); const { a } = U(n); v('ripetuto-tre', 'header ripetuto 3 volte', [`10.77.${n}.1`, `10.77.${n}.2`, `10.77.${n}.3`], [['solo 3', [`10.77.${n}.3`]], ['solo 2', [`10.77.${n}.2`]]]); }
   { const n = next(); v('ipv6-non-loopback', 'IPv6 globale', [`2001:db8::${n}`], [['maiuscole', [`2001:DB8::${n}`]], ['forma estesa', [`2001:0db8:0000:0000:0000:0000:0000:${n.toString(16).padStart(4, '0')}`]], ['stesso', [`2001:db8::${n}`]]]); }
+  { const n = next(); v('ipv6-stessa-rete', 'un IPv6 vale per il suo /64', [`2001:db8:5:${n}::1`], [['stesso /64', [`2001:db8:5:${n}:ffff::2`]], ['altro /64', [`2001:db8:6:${n}::1`]]]); }
   { const n = next(); v('ipv4-mapped-pubblico', '::ffff:a.b.c.d', [`::ffff:10.77.${n}.1`], [['IPv4 semplice', [`10.77.${n}.1`]], ['stesso', [`::ffff:10.77.${n}.1`]]]); }
   { const n = next(); v('con-porta', 'a:porta (non e\' un IP)', [`10.77.${n}.1:5000`], [['senza porta', [`10.77.${n}.1`]], ['stesso', [`10.77.${n}.1:5000`]]]); }
   { const n = next(); v('ipv6-con-parentesi', '[ipv6]:porta', [`[2001:db8::${n}]:443`], [['senza parentesi', [`2001:db8::${n}`]]]); }

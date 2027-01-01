@@ -526,9 +526,9 @@ fn post_diagnostics(app: &App, req: &mut Req, body: Option<V>) -> Resp {
     Resp::json(201, "application/json; charset=utf-8", Out::obj().str("code", &code).end())
 }
 
-/// IP per le quote (`req.ip`).
+/// Chiave di tutti i limiti per indirizzo (`getClientIp`).
 fn client_ip(req: &Req) -> String {
-    crate::ip::client_ip(&req.remote.to_string(), req.header("x-forwarded-for").as_deref())
+    crate::ip::limit_key(&crate::ip::client_ip(&req.remote.to_string(), req.header("x-forwarded-for").as_deref()))
 }
 
 fn trace_full(req: &mut Req, full: Full, now: i64) -> Resp {
@@ -607,7 +607,7 @@ async fn post_trace(app: &Rc<App>, req: &mut Req) -> Resp {
         return trace_full(req, full, now);
     }
 
-    let ip = crate::ip::trace_key(&client_ip(req));
+    let ip = client_ip(req);
     let quota = &app.cfg.trace_quota;
     let (state, hit) = app.limits.borrow_mut().check_trace(&ip, now_ms(), quota, reserve);
     app.arm_prune();

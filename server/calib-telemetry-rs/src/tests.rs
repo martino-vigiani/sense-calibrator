@@ -1228,7 +1228,7 @@ fn tracce_pulizia_file_che_non_si_cancella() {
 
 #[test]
 fn tracce_chiave_e_tetto_della_tabella() {
-    let key = crate::ip::trace_key;
+    let key = crate::ip::limit_key;
     for ip in ["2001:db8:0:7::1", "2001:DB8::7:0:0:0:2", "2001:0db8:0000:0007:ffff:ffff:ffff:ffff"] {
         assert_eq!(key(ip), "2001:db8:0:7::/64");
     }

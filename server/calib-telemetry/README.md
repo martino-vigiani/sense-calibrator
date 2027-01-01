@@ -150,8 +150,7 @@ Checks, in this order; any refusal stores nothing:
 | Prefix, header, event, lengths, decompression capped at the declared size, CRC | 400 |
 
 - "IP" here is the /64 for IPv6, since one connection usually owns a whole /64,
-  and an IPv4 written as IPv6 is that IPv4. The other endpoints keep using the
-  full address.
+  and an IPv4 written as IPv6 is that IPv4. The other endpoints use the same key.
 - MB and GB are decimal. A request that reaches the per-IP check counts even if
   it is then refused. Its bytes are reserved before reading (the declared
   length, or 1 MB without one), so simultaneous requests cannot pass the quota

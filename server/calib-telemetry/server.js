@@ -134,7 +134,7 @@ const RATE_LIMIT_POLICY = 'calibration-submissions';
 function capMap(map) { if (map.size > RATE_LIMIT_MAX_KEYS) map.clear(); }
 
 function getClientIp(req) {
-  return req.ip || req.socket?.remoteAddress || 'unknown';
+  return ipKey(req.ip || req.socket?.remoteAddress || 'unknown');
 }
 
 function checkPostRateLimit(ip) {
@@ -438,11 +438,11 @@ const traceStore = createTraceStore({
 let tracesReading = 0;
 const tracesReadingByIp = new Map();
 
-// La chiave delle quote per le tracce: un IPv6 vale per il suo /64, che di
+// La chiave di tutti i limiti per indirizzo: un IPv6 vale per il suo /64, che di
 // solito è di una sola persona (con l'indirizzo intero una rete di casa ne ha
 // quanti ne vuole); un IPv4 scritto come IPv6 (::ffff:a.b.c.d) è un IPv4.
 // ipaddr.js è la libreria con cui Express legge già X-Forwarded-For.
-function traceIpKey(ip) {
+function ipKey(ip) {
   if (!ipaddr.isValid(ip)) return ip;
   const address = ipaddr.process(ip);
   return address.kind() === 'ipv4'
@@ -544,7 +544,7 @@ app.post('/api/calib/v2/traces', async (req, res) => {
   const full = traceStore.capacity(Date.now(), Number.isFinite(declared) ? reserve : 0);
   if (full) return sendTraceCapacityProblem(req, res, full, Date.now());
 
-  const ip = traceIpKey(getClientIp(req));
+  const ip = getClientIp(req);
   const rateLimit = checkTraceRateLimit(ip, reserve);
   setTraceRateLimitHeaders(res, rateLimit);
   if (!rateLimit.allowed) {

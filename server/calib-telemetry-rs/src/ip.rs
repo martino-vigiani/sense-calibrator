@@ -72,9 +72,9 @@ pub fn client_ip(socket: &str, xff: Option<&str>) -> String {
     addrs[last].to_string()
 }
 
-/// `traceIpKey`: chiave delle quote delle tracce. Un IPv6 vale per il suo /64,
+/// `ipKey`: chiave di tutti i limiti per indirizzo. Un IPv6 vale per il suo /64,
 /// un IPv4 scritto come IPv6 e' un IPv4; cio' che non e' un indirizzo resta com'e'.
-pub fn trace_key(ip: &str) -> String {
+pub fn limit_key(ip: &str) -> String {
     match parse(ip) {
         Some(Addr::V4(o)) => format!("{}.{}.{}.{}", o[0], o[1], o[2], o[3]),
         Some(Addr::V6(p)) if p[..5].iter().all(|&x| x == 0) && p[5] == 0xffff => {
