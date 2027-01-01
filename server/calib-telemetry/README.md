@@ -145,10 +145,13 @@ Checks, in this order; any refusal stores nothing:
 | `application/octet-stream`, no content encoding | 415 |
 | Folder 12 GB (`TRACES_DIR_LIMIT`), all senders 100 MB per UTC day (`TRACES_DAILY_MAX_BYTES`) | 507; `Retry-After` until midnight UTC for the daily quota only |
 | Per IP: 20 parts a minute (`TRACES_IP_MINUTE_MAX`), 80 parts (`TRACES_IP_DAY_MAX`) and 15 MB (`TRACES_IP_DAY_MAX_BYTES`) in 24 hours | 429 |
-| At most 16 bodies being received (`TRACES_MAX_READING`) | 503, `Retry-After: 30` |
+| Bodies being received: at most 16 (`TRACES_MAX_READING`), 3 per IP (`TRACES_IP_MAX_READING`) | 503, `Retry-After: 30` |
 | Body up to 1,000,000 bytes, counted while reading, within 60 s (`TRACES_BODY_TIMEOUT_MS`) | 413, 408 |
 | Prefix, header, event, lengths, decompression capped at the declared size, CRC | 400 |
 
+- "IP" here is the /64 for IPv6, since one connection usually owns a whole /64,
+  and an IPv4 written as IPv6 is that IPv4. The other endpoints keep using the
+  full address.
 - MB and GB are decimal. A request that reaches the per-IP check counts even if
   it is then refused. Its bytes are reserved before reading (the declared
   length, or 1 MB without one), so simultaneous requests cannot pass the quota
@@ -162,7 +165,9 @@ Checks, in this order; any refusal stores nothing:
 - At startup, daily, and whenever today's file is not as the service left it,
   a torn last record is cut off. Damage in the middle stays: readers skip it.
 - Files of days 365 or more days ago are deleted at startup and once a day, by
-  file name. Anything else in the folder is left alone.
+  file name. Anything else in the folder is left alone. A file that cannot be
+  deleted is logged, keeps counting towards the cap and is tried again the next
+  day.
 
 The reader is `ops/calib-telemetry/traces-report-cli.mjs`.
 
@@ -241,8 +246,12 @@ logs rotate daily and are kept 14 days (`/etc/logrotate.d/nginx`).
    1,048,576) and its read timeout must not be shorter than the page's 60 s.
    Check with a body of 1,000,000 zero bytes: the answer must be the service's
    400 problem document, not an nginx 413. With 1,000,001 it must be 413.
+   Keep request buffering on (`proxy_request_buffering on`, the default) for
+   this path: nginx then waits for slow senders, and the service's few reading
+   places are held only for the local copy.
 3. **Client address.** The per-IP limits use the address nginx passes on. Check
-   that it is the visitor's, not one shared by everyone behind the CDN.
+   that it is the visitor's, not one shared by everyone behind the CDN, and
+   that IPv6 visitors arrive with their own address.
 4. **Disk.** Free space on the volume of `TRACES_DIR` must exceed 12 GB plus
    what the other files and the system need; otherwise lower
    `TRACES_DIR_LIMIT`. Look at it again when the log warns at 80%.

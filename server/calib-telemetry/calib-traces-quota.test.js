@@ -205,13 +205,12 @@ test('corpi lenti dallo stesso indirizzo: il terzo è 503, gli altri visitatori 
   assert.equal((await a.res).status, 408);
   assert.equal((await b.res).status, 408);
   assert.equal((await post(part, '2001:db8:5:2::1')).status, 204);
-  const again = await slow(1000, { ip: '2001:db8:5:3::1' });
-  const more = await slow(1000, { ip: '2001:db8:5:3::1' });
-  again.close(); more.close();
+  const other = '2001:db8:5:3::1';
+  (await slow(1000, { ip: other })).close();
   await wait(50);
-  const freed = await slow(part.length, { ip: '2001:db8:5:3::1', send: 0 });
-  freed.end(part);
-  assert.equal((await freed.res).status, 204, 'both places of this address are free again');
+  const held = await slow(1000, { ip: other });
+  assert.equal((await post(part, other)).status, 204, 'the closed one gave its place back');
+  held.close();
 });
 
 test('la quota è di un /64 per gli IPv6, e un IPv4 scritto come IPv6 è lo stesso IPv4', async () => {

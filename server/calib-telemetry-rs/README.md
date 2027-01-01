@@ -46,9 +46,9 @@ server.js). Come server.js, nessun `.env`.
 bash scripts/test.sh            # payload dal browser, cargo test, banco Node contro Rust
 ```
 
-- `cargo test`: 62 test, compreso il porting dei test JS.
-- Banco di parita' ([tools/parity/README.md](tools/parity/README.md)): 163 casi,
-  ~14.400 passi confrontati fra Node e Rust (risposte, file, permessi, mtime,
+- `cargo test`: 67 test, compreso il porting dei test JS.
+- Banco di parita' ([tools/parity/README.md](tools/parity/README.md)): 166 casi,
+  ~14.500 passi confrontati fra Node e Rust (risposte, file, permessi, mtime,
   log). Node contro Node: tutto PASS. Node contro Rust: tutto PASS, con 84 passi
   non eseguiti perche' coperti da una deviazione nota (`tools/parity/lib/deviazioni.mjs`).
 - `tools/genera-payload.mjs` scrive in `tests/payload/` (non versionata) i
