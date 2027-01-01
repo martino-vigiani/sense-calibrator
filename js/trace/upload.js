@@ -25,17 +25,19 @@ export const UPLOAD_DEFAULTS = Object.freeze({
 });
 
 // deps:
-//   consent()   'on' | 'waiting' | altro: riletto prima di ogni passo
+//   consent()   'on' | 'waiting' | altro: riletto prima di ogni passo. 'waiting'
+//               trattiene; un altro valore, o un errore, è una revoca
 //   busy()      vero mentre una calibrazione è in corso
 //   context()   { scope, sid, app, skipped } per l'intestazione
 //   send(body, signal) → Promise<{ status }>
 //   clock       { now, setTimeout, clearTimeout }
 //   CompressionStream, AbortController  null se mancano
 //   release(trace), skip()  dal registratore
+//   onRevoked() la coda ha visto una revoca e si è svuotata
 //   onStop()    il servizio ha chiuso il canale per questa visita
 export function createTraceQueue({
   consent, busy, context, send, clock, CompressionStream = null, AbortController = null,
-  release = () => {}, skip = () => {}, onStop = () => {}, params = {},
+  release = () => {}, skip = () => {}, onRevoked = () => {}, onStop = () => {}, params = {},
 }) {
   const p = { ...UPLOAD_DEFAULTS, ...params };
   const sleep = ms => new Promise(resolve => clock.setTimeout(resolve, ms));
@@ -48,11 +50,21 @@ export function createTraceQueue({
   let stopped = false;
 
   const cancelled = () => Object.assign(new Error('cancelled'), { cancelled: true });
+  function read() {
+    try { return consent(); } catch { return 'off'; }
+  }
+  // Vero solo con il consenso acceso. Spento, anche per un attimo, scarta ciò
+  // che c'era: se torna acceso non deve ripartire.
+  function allowed() {
+    const now = read();
+    if (now !== 'on' && now !== 'waiting' && (queue.length || inFlight)) { discard(); onRevoked(); }
+    return now === 'on';
+  }
   // Il permesso di fare il prossimo passo: aspetta la fine di una calibrazione,
   // poi rilegge tutto.
   async function turn(mine) {
-    while (mine === generation && busy()) await sleep(p.busyPollMs);
-    if (mine !== generation || stopped || consent() !== 'on') throw cancelled();
+    while (allowed() && mine === generation && busy()) await sleep(p.busyPollMs);
+    if (!allowed() || mine !== generation || stopped) throw cancelled();
   }
   function breather(mine) {
     let since = clock.now();
@@ -114,7 +126,7 @@ export function createTraceQueue({
     if (running) return;
     running = true;
     try {
-      while (queue.length && !stopped && consent() === 'on') {
+      while (!stopped && allowed() && queue.length) {
         const { trace, state } = queue[0];
         const mine = generation;
         let outcome;
@@ -126,6 +138,7 @@ export function createTraceQueue({
       }
     } finally {
       running = false;
+      allowed();
     }
   }
 
@@ -154,6 +167,7 @@ export function createTraceQueue({
       states.push(state);
       if (stopped) { state.state = 'discarded'; release(trace); return; }
       queue.push({ trace, state });
+      allowed();
       pump();
     },
     // La scelta sull'avviso è arrivata: ciò che aspettava parte.

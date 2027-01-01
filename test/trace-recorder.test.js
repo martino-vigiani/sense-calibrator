@@ -409,3 +409,48 @@ test('nothing is encoded or sent while a calibration runs, and one that starts p
   assert.equal(sent.length, 1);
   assert.ok(sent[0] >= 7000, `sent at ${sent[0]}`);
 });
+
+test('a consent seen off, even for one read or as an error, discards what was queued for good', async () => {
+  const unreadable = () => { throw new Error('storage'); };
+  for (const off of [() => 'off', () => null, unreadable]) {
+    for (let at = 1; at <= 12; at++) {
+      // La n-esima lettura del consenso trova spento: all'aggiunta, a metà
+      // codifica, prima dell'invio, fra due parti.
+      const clock = new VClock();
+      const source = rig();
+      const trace = source.rec.begin(START, 1000);
+      for (let k = 0; k < 12_001; k++) source.send(1000 + k * 4);
+      source.rec.disconnect(60_000);
+      let reads = 0;
+      let revokedAt = null;
+      const sent = [];
+      let revoked = 0;
+      const queue = createTraceQueue({
+        consent: () => { reads += 1; if (reads === at) { revokedAt = sent.length; return off(); } return 'on'; },
+        busy: () => false, context: () => CONTEXT, clock, AbortController, params: { sliceMs: 0 },
+        send: async () => { sent.push(clock.now()); return { status: 204 }; }, onRevoked: () => { revoked += 1; },
+      });
+      queue.add(trace);
+      await clock.run(new Promise(r => clock.setTimeout(r, 60_000)), Infinity);
+      queue.kick();
+      await clock.run(new Promise(r => clock.setTimeout(r, 60_000)), Infinity);
+      assert.notEqual(revokedAt, null);
+      assert.equal(sent.length, revokedAt, `read ${at}`);
+      assert.equal(queue.states()[0].state, 'discarded');
+      assert.equal(revoked, 1);
+    }
+  }
+});
+
+test('an open notice holds the queue without discarding it', async () => {
+  const q = queueRig();
+  q.state.consent = 'waiting';
+  q.queue.add(q.make());
+  q.queue.kick();
+  await q.wait(60_000);
+  assert.deepEqual([q.state.sent.length, q.queue.states()[0].state], [0, 'waiting']);
+  q.state.consent = 'on';
+  q.queue.kick();
+  await q.wait(1000);
+  assert.equal(q.state.sent.length, 1);
+});

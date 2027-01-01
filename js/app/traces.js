@@ -46,6 +46,7 @@ const traceQueue = createTraceQueue({
   AbortController: typeof AbortController === 'function' ? AbortController : null,
   release: releaseTrace,
   skip: () => { guarded(() => recorder.noteSkipped()); },
+  onRevoked: () => { guarded(syncRecorder); },
   onStop: () => { traceOff = true; syncRecorder(); },
 });
 
@@ -190,14 +191,18 @@ function handOver(trace) {
   while (keptTraces.length > KEEP_MAX) releaseTrace(keptTraces.shift());
 }
 
-// Dopo ogni cambio di consenso. Spento: anello, traccia aperta e tutto ciò che
-// aspetta spariscono, e una richiesta in volo si interrompe.
+// Una revoca: anello, traccia aperta e tutto ciò che aspetta spariscono, e una
+// richiesta in volo si interrompe. Vale anche se intanto il consenso è tornato.
+export function revokeTraces() {
+  if (keepLocal) return;
+  for (const [trace, timer] of unlabelled) { pageClock.clearTimeout(timer); releaseTrace(trace); }
+  unlabelled.clear();
+  traceQueue.discard();
+  guarded(() => recorder.setOn(false));
+}
+// Dopo ogni cambio di consenso.
 export function traceConsentChanged() {
-  if (!keepLocal && traceConsent() === 'off') {
-    for (const [trace, timer] of unlabelled) { pageClock.clearTimeout(timer); releaseTrace(trace); }
-    unlabelled.clear();
-    traceQueue.discard();
-  }
+  if (traceConsent() === 'off') revokeTraces();
   guarded(syncRecorder);
   traceQueue.kick();
 }

@@ -7,18 +7,19 @@ import { TELEMETRY_SCOPE, uploadEventV2, validateEventV2 } from '../telemetry-v2
 import { uploadCalibrationEvent } from '../telemetry.js';
 import { diagCalib } from './diag-log.js';
 import { log } from './dom.js';
-import { CALIB_STORE_KEY, storageAvailable, storageRead, storageWrite } from './local-store.js';
+import { CALIB_STORE_KEY, storageProbe, storageRead, storageWrite } from './local-store.js';
 import { deviceInfo } from './session.js';
 
 // localStorage sempre. L'upload è attivo di default e comprende le registrazioni
 // del controller (js/app/traces.js). Mai seriale o ID; niente parte prima della
 // risposta all'avviso. '0' esplicito = opt-out persistito.
-const TELEMETRY_CONSENT_KEY = 'sense-telemetry-consent';
+export const TELEMETRY_CONSENT_KEY = 'sense-telemetry-consent';
 const TELEMETRY_NOTICE_KEY = 'sense-telemetry-notice';
 
+// Un consenso che non si riesce a leggere vale come spento.
 export const telemetryEnabled = () => {
-  const value = storageRead(TELEMETRY_CONSENT_KEY);
-  return storageAvailable && value !== '0';
+  const value = storageProbe(TELEMETRY_CONSENT_KEY);
+  return value !== undefined && value !== '0';
 };
 export const noticeSeen = () => storageRead(TELEMETRY_NOTICE_KEY) === '1';
 
@@ -102,7 +103,7 @@ function uploadEvent(entry) {
 // l'avviso una volta, con il testo nuovo: le categorie nuove (esiti di tutte
 // le calibrazioni, salvataggio, rumore a riposo) non sono quelle a cui aveva
 // detto sì.
-const TELEMETRY_SCOPE_KEY = 'sense-telemetry-scope';
+export const TELEMETRY_SCOPE_KEY = 'sense-telemetry-scope';
 export const scopeAccepted = () => Number(storageRead(TELEMETRY_SCOPE_KEY)) >= TELEMETRY_SCOPE;
 export let noticeOpen = false;
 // Il sid v2 (8 cifre esadecimali, contratto) è suo, non SESSION_ID: quello

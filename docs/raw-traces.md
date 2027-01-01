@@ -272,6 +272,7 @@ Choices made while building the page:
 - **A part that fails for good drops the rest of its trace.** The parts already sent stay valid on their own.
 - `DRIFT_END` has `b` = 1 when the test ended without a measurement.
 - The command observer also sees the restart command (`a` = 9), which doesn't go through `request()`.
+- **Sharing turned off in another tab** counts here at once, through the `storage` event: everything held is discarded (v1, v2 and traces), even if sharing is already on again when the event arrives. The listener writes nothing and never answers an open notice. The queue also treats any "off" it reads, or a consent it can't read, as a revocation.
 - **Export, localhost only** (D4): `__senseTraceKeep()` in the console records even with sharing off and uploads nothing; `__senseTraceSave()` downloads the last 20 traces. The file is a sequence of a `u32` length and a part, for every part. Neither function exists on the public site.
 
 ### Missed reports

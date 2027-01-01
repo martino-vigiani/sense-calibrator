@@ -22,6 +22,17 @@ export function storageRead(key, fallback = null) {
   }
 }
 
+// Il valore (null se non c'è), o undefined se non si riesce a leggere: per il
+// consenso le due cose non sono uguali.
+export function storageProbe(key) {
+  if (!storageAvailable) return undefined;
+  try { return localStorage.getItem(key); }
+  catch (error) {
+    if (isSecurityError(error)) storageAvailable = false;
+    return undefined;
+  }
+}
+
 // Ultime STORE_TRIM_ON_QUOTA sessioni locali, o un array vuoto se il valore
 // salvato non è un array leggibile.
 function trimmedSessions(json) {
