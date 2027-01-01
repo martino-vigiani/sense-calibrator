@@ -7,7 +7,7 @@ import { TELEMETRY_SCOPE, uploadEventV2, validateEventV2 } from '../telemetry-v2
 import { uploadCalibrationEvent } from '../telemetry.js';
 import { diagCalib } from './diag-log.js';
 import { log } from './dom.js';
-import { CALIB_STORE_KEY, storageProbe, storageRead, storageWrite } from './local-store.js';
+import { CALIB_STORE_KEY, storageProbe, storageRead, storageRemove, storageWrite } from './local-store.js';
 import { deviceInfo } from './session.js';
 
 // localStorage sempre. L'upload è attivo di default e comprende le registrazioni
@@ -16,8 +16,12 @@ import { deviceInfo } from './session.js';
 export const TELEMETRY_CONSENT_KEY = 'sense-telemetry-consent';
 const TELEMETRY_NOTICE_KEY = 'sense-telemetry-notice';
 
+// Un "no" che localStorage ha rifiutato di scrivere: vale per questa pagina.
+let refusedHere = false;
+
 // Un consenso che non si riesce a leggere vale come spento.
 export const telemetryEnabled = () => {
+  if (refusedHere) return false;
   const value = storageProbe(TELEMETRY_CONSENT_KEY);
   return value !== undefined && value !== '0';
 };
@@ -186,7 +190,13 @@ export function revokeQueued() {
   consentEpoch += 1;
   for (const item of v2Outbox) if (item.state === 'queued') item.state = 'discarded';
 }
-export const saveConsent = on => storageWrite(TELEMETRY_CONSENT_KEY, on ? '1' : '0');
+// Un "no" non scritto toglie almeno lo scope accettato (togliere non chiede
+// spazio): al prossimo caricamento ricompare l'avviso, e niente parte prima.
+export function saveConsent(on) {
+  const saved = storageWrite(TELEMETRY_CONSENT_KEY, on ? '1' : '0');
+  refusedHere = !on && !saved;
+  if (refusedHere) storageRemove(TELEMETRY_SCOPE_KEY);
+}
 export const saveNoticeSeen = () => storageWrite(TELEMETRY_NOTICE_KEY, '1');
 export const saveScopeAccepted = () => storageWrite(TELEMETRY_SCOPE_KEY, String(TELEMETRY_SCOPE));
 export function setNoticeOpen(open) { noticeOpen = open; }

@@ -131,3 +131,22 @@ test('a consent that cannot be read counts as off', async () => {
   change(h, 'telemetry-consent', false); // e la pagina continua a rispondere
   assert.equal(h.peek().busy, false);
 });
+
+// "Don't share" vale anche quando localStorage rifiuta la scrittura.
+for (const [how, options, say] of [
+  ['the footer', {}, h => change(h, 'telemetry-consent-footer', false)],
+  ['the notice', { telemetryNoticeSeen: false }, h => h.click('btn-notice-optout')],
+]) {
+  test(`a "no" from ${how} that cannot be saved still holds on this page, and the next load asks again`, async () => {
+    const { h } = await setup(options);
+    const before = counts(h);
+    h.eval('localStorage').setItem = () => { throw Object.assign(new Error('full'), { name: 'QuotaExceededError' }); };
+    await say(h);
+    await quick(h);
+    await h.advance(60_000);
+    assert.deepEqual(counts(h), before);
+    assert.deepEqual(boxes(h), [false, false]);
+    assert.deepEqual([h.eval('telemetryEnabled()'), h.eval('recorder.on')], [false, false]);
+    assert.equal(h.store.get(SCOPE) ?? null, null, 'without the accepted scope the notice comes back');
+  });
+}

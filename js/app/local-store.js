@@ -33,6 +33,10 @@ export function storageProbe(key) {
   }
 }
 
+export function storageRemove(key) {
+  try { localStorage.removeItem(key); } catch { /* negato: non c'è nulla da togliere */ }
+}
+
 // Ultime STORE_TRIM_ON_QUOTA sessioni locali, o un array vuoto se il valore
 // salvato non è un array leggibile.
 function trimmedSessions(json) {

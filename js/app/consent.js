@@ -20,7 +20,7 @@ function setConsent(on) {
     discardLandings();
   }
   saveConsent(on);
-  for (const box of consentBoxes) box.checked = on;
+  for (const box of consentBoxes) box.checked = telemetryEnabled();
   traceConsentChanged();
 }
 
