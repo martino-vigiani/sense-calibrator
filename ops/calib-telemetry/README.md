@@ -147,6 +147,24 @@ Legacy events without them stay `unknown`: missing data is not evidence of a
 stable catastrophic result, full coverage, or a missing direction reversal.
 The report exposes counts and privacy-safe groups, never individual visits.
 
+## Compare two builds or periods
+
+`compare-builds.mjs` compares two cohorts chosen by app build, received day or
+both. Its definitions, cohort rules and caveats are the ones to use, instead of
+a new analysis script each time:
+
+```sh
+node ops/calib-telemetry/compare-builds.mjs \
+  --before-app 20261019 --before-from 2026-11-01 --before-to 2026-12-18 \
+  --after-app 20261219
+```
+
+It prints a table, or JSON with `--json`. Intervals resample whole visits with a
+fixed seed, so the same files always give the same output. A release that keeps
+its build number needs a line in `RELEASES_BY_BUILD`. The v1 rollback rules are
+reported, never acted on. Definitions and traps:
+`.claude/skills/telemetry-analysis/SKILL.md`.
+
 ## VPS deployment
 
 The report is deployed privately, outside every nginx document root:
