@@ -30,7 +30,9 @@ let keepLocal = false;
 const KEEP_MAX = 20;
 let keptTraces = [];
 
-const LABEL_WAIT_MS = 5000;
+// Uno stacco durante Quick lascia un ciclo orfano che se ne accorge anche dopo
+// una decina di secondi: con 5 s la traccia partiva senza esito.
+const LABEL_WAIT_MS = 30_000;
 let traceOff = false; // un errore del registratore, o il servizio ha chiuso
 const unlabelled = new Map(); // traccia chiusa senza esito → timer
 

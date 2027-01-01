@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MARK } from '../js/trace/marks.js';
 import { decodePart } from '../ops/calib-telemetry/trace-part.mjs';
-import { change, decoded, FAR, guided, hangReplies, OFF, quick, rotate, setup, touch, tracesOf, unplug } from './helpers/trace-app.mjs';
+import { change, corner, CORNERS, decoded, FAR, guided, hangReplies, OFF, quick, rotate, setup, touch, tracesOf, unplug } from './helpers/trace-app.mjs';
 
 /* ------------- 7, 8, 9. cosa c'è in ogni traccia ------------- */
 
@@ -25,6 +25,9 @@ test('a complete Quick: one trace with its event, both frames and the commands',
   assert.ok(replies.at(-1).i < trace.header.reportsTotal, 'and after the last reply');
   const calib = A.commandLog.filter(c => ['begin', 'sample', 'end'].includes(c.op)).length;
   assert.ok(sends.length >= calib, `${sends.length} sends, ${calib} calibration commands`);
+  // Le parole di stato 0x83 del modello: begin e sample accettati, poi end.
+  const words = replies.filter(m => m.a >= 1 && m.a <= 3).map(m => m.v.toString(16));
+  assert.deepEqual([...new Set(words)], ['83010101', '83010102']);
   for (const code of [MARK.RUN_START, MARK.Q_BASELINE_END, MARK.Q_HOLD, MARK.Q_VERIFY_END, MARK.COMMITTED, MARK.RUN_END]) assert.ok(codes.includes(code), code.toString(16));
 });
 
@@ -38,7 +41,10 @@ const EXITS = {
     await h.advance(70_000);
     await h.click('btn-quick-cancel');
     await h.run(go);
-  }, t => assert.equal(t.header.kind, 'quick')],
+  }, t => {
+    assert.equal(t.header.event.outcome, 'preflight');
+    assert.deepEqual(t.header.preflight, { stage: 'settle', reason: 'moving', side: null, offset: null });
+  }],
   'Quick poisoned': [{ prepare: d => hangReplies(d, 'sample') }, async ({ h }) => quick(h), t => {
     assert.ok(t.markers.some(m => m.code === MARK.POISONED) && t.markers.some(m => m.code === MARK.HID_FAIL));
     assert.equal(t.header.event.type, 'quick');
@@ -51,6 +57,18 @@ const EXITS = {
     await h.advance(6000);
     await h.run(go);
   }, t => assert.deepEqual([t.header.end, t.header.event.outcome], ['disconnect', 'disconnected'])],
+  'Guided unplugged': [{ drift: FAR }, async ({ h, A }) => {
+    await h.click('btn-wizard');
+    await h.startGuided();
+    await corner(h, A, CORNERS[0]);
+    await h.run(h.click('btn-wizard-next'));
+    unplug(h, A);
+  }, t => assert.deepEqual([t.header.end, t.header.event?.type, t.header.event?.outcome], ['disconnect', 'guided', 'disconnected'])],
+  'Range unplugged': [{}, async ({ h, A }) => {
+    await h.run(h.click('btn-range')); await h.run(h.click('btn-range-start'));
+    await h.advance(2000);
+    unplug(h, A);
+  }, t => assert.deepEqual([t.header.end, t.header.event?.type, t.header.event?.outcome], ['disconnect', 'range', 'error'])],
   'Guided complete': [{ drift: FAR }, async ({ h, A }) => guided(h, A), t => assert.deepEqual([t.header.event.type, t.header.notStarted, t.header.start], ['guided', null, null])],
   'Guided stopped': [{ drift: [[-90, 2], [1, -1]] }, async ({ h }) => {
     // Stick a fondo scala: parte solo con "Try anyway", poi compare Stop.
@@ -71,7 +89,11 @@ const EXITS = {
   'Range refused': [{ prepare: d => {
     const command = d.command.bind(d);
     d.command = (id, buf) => { command(id, buf); if (id === 0x82 && buf[2] === 2 && buf[0] === 1) d.response = [0x83, 1, 2, 3]; };
-  } }, async ({ h }) => { await h.run(h.click('btn-range')); await h.run(h.click('btn-range-start')); }, t => assert.equal(t.header.kind, 'range')],
+  } }, async ({ h }) => { await h.run(h.click('btn-range')); await h.run(h.click('btn-range-start')); }, t => {
+    assert.deepEqual([t.header.event.type, t.header.event.outcome, t.header.event.committed], ['range', 'error', false]);
+    assert.ok(t.markers.some(m => m.code === MARK.HID_REPLY && m.v === 0x83010203), 'the refusal word');
+    assert.ok(t.markers.some(m => m.code === MARK.SESSION_LEFT_OPEN));
+  }],
 };
 for (const [name, [options, act, check]] of Object.entries(EXITS)) {
   test(`one trace with its label: ${name}`, async () => {
@@ -85,6 +107,38 @@ for (const [name, [options, act, check]] of Object.entries(EXITS)) {
     check(traces[0]);
   });
 }
+
+// Il ciclo orfano può metterci più di 5 s ad accorgersi dello stacco.
+for (const ms of [200, 1500, 2500, 4000]) {
+  test(`Quick unplugged after ${ms} ms: the trace waits for its event`, async () => {
+    const { h, A } = await setup();
+    await h.click('btn-quick');
+    const go = h.click('btn-quick-go');
+    await h.advance(ms);
+    unplug(h, A);
+    await h.advance(60_000);
+    await h.run(go);
+    const [trace, ...rest] = tracesOf(h);
+    assert.equal(rest.length, 0);
+    assert.equal(trace.header.end, 'disconnect');
+    assert.deepEqual(trace.header.event, h.uploadsV2.find(e => e.type === 'quick'));
+    assert.ok(['preflight', 'disconnected'].includes(trace.header.event.outcome));
+    assert.equal(h.eval('recorder.heldBytes'), 0, 'nothing stays in memory');
+  });
+}
+
+test('a marker of another controller never enters the open trace', async () => {
+  const { h } = await setup();
+  await h.click('btn-quick');
+  const go = h.click('btn-quick-go');
+  await h.advance(1000);
+  const before = h.eval('recorder.current.markers.length');
+  h.eval("markTrace({}, MARK.SESSION_LEFT_OPEN); traceCommand({}, 'send', 3, 0)");
+  assert.equal(h.eval('recorder.current.markers.length'), before);
+  h.eval('markTrace(ds5, MARK.SESSION_LEFT_OPEN)');
+  assert.equal(h.eval('recorder.current.markers.length'), before + 1, 'its own does');
+  await h.run(go);
+});
 
 test('an orphan loop never writes into the next controller’s trace', async () => {
   const { h, A, B } = await setup({ devices: 2 });

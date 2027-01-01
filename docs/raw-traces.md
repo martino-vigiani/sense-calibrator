@@ -179,7 +179,7 @@ Three cases need more than the v2 event:
 
 - **Guided starts that sent nothing** have no v2 event. `event` is `null` and `notStarted` is one of `moving`, `no-data`, `noisy`, `already-centered`, `quick-zone`, `far-start`.
 - **Blocked Quick starts** have an event without the reason. `preflight` carries what `runQuick` already returns: `stage`, `reason`, `side`, `offset`.
-- **No result** (the 60-events cap, or an orphan loop): the trace waits 5 s after its tail, then leaves with `event: null`.
+- **No result**: an orphan loop after an unplug can take several seconds to notice. A closed trace waits up to 30 s for its event, then leaves with `event: null`. Past the 60-events cap there is no event to wait for, and it leaves at once. The wait holds memory only, inside the recorder's limits (section 3).
 
 Whether the calibration was written to memory comes from joining the v2 `save` event on `sid` and `ref`.
 

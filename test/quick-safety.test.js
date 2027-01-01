@@ -575,6 +575,16 @@ test('a failed hold before pass 2 sends nothing more and reports the applied pas
   assert.deepEqual(session.after.off, [2, 0.6]);
 });
 
+test('an onMark that throws changes neither the commands nor the result', async () => {
+  const plain = scripted({});
+  const broken = scripted({});
+  let calls = 0;
+  const [a, b] = [await plain.run(), await broken.run({ onMark: () => { calls += 1; throw new Error('mark'); } })];
+  assert.ok(calls > 0);
+  assert.deepEqual(broken.events, plain.events);
+  assert.deepEqual([b.outcome, b.committed, b.session.passes], [a.outcome, a.committed, a.session.passes]);
+});
+
 test('a controller that goes away mid-pass gets no further command', async () => {
   const samples = events => events.filter(e => e === 'sample').length;
   for (const [goneWhen, committed, label] of [
