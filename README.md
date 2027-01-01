@@ -104,15 +104,11 @@ Sensitivity Finder and Gameplay Lab are unfinished experiments. They appear only
 
 ## Telemetry & privacy
 
-The tool keeps up to **200 calibration events** in your browser, even when sharing is off. Sharing is selected by default, but nothing is uploaded until you choose **Keep sharing**. **Don't share** discards queued data and turns uploads off. You can change this later with the sharing checkboxes.
+Sharing sends your calibration results and a full recording of the controller during each calibration. It's on by default, and nothing is sent until you choose **Keep sharing**. You can turn it off in the notice, in the footer or in the Quick dialog.
 
-Shared data covers calibration results and signed stick positions, Quick verification stability, missing Range checks, memory-write attempts, saving outcomes, short resting-noise summaries and where the sticks stop after you let go. Times are only relative: seconds since the last calibration of the visit, rounded to 10 seconds. It includes hardware and firmware information; complete Quick uploads include a timestamp. A random code links events within one visit. Controller serial numbers, device identifiers, typed text and error messages are excluded.
+The footer also has a **diagnostic recording** for a stick that drifts again soon after a calibration. It stays in the tab unless you send it, and it's separate from sharing.
 
-Uploads also carry network details. The telemetry service does not store your IP address in its records, but website access logs include IP addresses, request times, paths and browser information. Those logs are kept for **14 days**. Cloudflare also processes request data under its own policy.
-
-**Diagnostic recording** is separate from telemetry. It starts by itself when you connect a controller and starts over every 30 minutes; **Stop recording** in the footer panel turns it off for the visit. For up to 30 minutes it keeps, in that tab only, connections, each calibration and Write, where each stick stops after you let go, and its resting position once per second. Times count from the start of the recording, never the time of day; there is no serial number, device ID or raw stick report. It leaves the browser only when you press **Send to the developer** (or **Review and send**, which the page offers once per visit after a result worth a look) and confirm, whatever your telemetry setting. Its calibration results are the same values telemetry sends, so if you also share telemetry, a report can be matched to that visit's events. The server keeps it for **180 days** and gives you a code (`SC-…`) to quote in a GitHub issue. You can also download the JSON and attach it yourself.
-
-[Read the full privacy details](docs/PRIVACY.md) for every shared field, the data contracts, storage and consent.
+Every shared field, how long it's kept and what the server logs: [Privacy details](docs/PRIVACY.md).
 
 ## Guides and project notes
 

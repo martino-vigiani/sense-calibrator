@@ -1,8 +1,8 @@
 # Raw traces: specification
 
-**Status: specification, nothing built.** A fourth upload channel: every input report the controller sends during a calibration run, losslessly, with markers for each HID command and phase. The maintainer has decided to collect everything at full precision. This document says how.
+**Status: page side built, tested with a simulated controller only.** Nothing here has run on a real controller ([H-T1 to H-T4](#12-acceptance-checks)). A fourth upload channel: every input report the controller sends during a calibration run, losslessly, with markers for each HID command and phase. The maintainer has decided to collect everything at full precision. This document says how.
 
-"Must" marks what an implementation is checked against ([Acceptance checks](#12-acceptance-checks)). Open choices are in [Decisions](#11-decisions-for-the-maintainer); each has a default, so the work can start without them, but D1 must be settled before release.
+"Must" marks what an implementation is checked against ([Acceptance checks](#12-acceptance-checks)). Open choices are in [Decisions](#11-decisions-for-the-maintainer); each has a default. D1 is decided.
 
 How sure each statement is:
 
@@ -266,6 +266,14 @@ What the sections above left open, agreed between page and server:
 - **Gzip**: exactly one member, no optional header fields, ending where the body ends.
 - **Irregular entries** have at most 128 bytes and a zero `u16`; the payload must end exactly after the last one. The values of `i`, `t` and `code` in markers and irregular entries are not checked by the server.
 
+Choices made while building the page:
+
+- **Parts are encoded one at a time, right before sending**, so encoded data never piles up: the 10 MB limit on encoded data waiting can't be reached. Raw traces count against the 32 MB memory limit until sent.
+- **A part that fails for good drops the rest of its trace.** The parts already sent stay valid on their own.
+- `DRIFT_END` has `b` = 1 when the test ended without a measurement.
+- The command observer also sees the restart command (`a` = 9), which doesn't go through `request()`.
+- **Export, localhost only** (D4): `__senseTraceKeep()` in the console records even with sharing off and uploads nothing; `__senseTraceSave()` downloads the last 20 traces. The file is a sequence of a `u32` length and a part, for every part. Neither function exists on the public site.
+
 ### Missed reports
 
 Nothing is filled in or reordered. A gap is visible in the event time, the handling delay and, if byte 6 is confirmed, the counter. Reports with the same timestamp are kept as they are.
@@ -377,15 +385,15 @@ The recordings also show a person's hands: how they hold, press and move for a f
 
 The mechanism can stay: `TELEMETRY_SCOPE` goes from 5 to 6, returning sharers see the notice again, and nothing leaves until **Keep sharing**. Only that button and the footer checkbox accept the scope, as today.
 
-Proposed notice, in place of the current paragraph:
+Notice (texts shortened at the maintainer's request, 1 January 2027):
 
-> Sharing sends your calibration results, as before, and now **a full recording of the controller during each calibration**: sticks, motion sensors, buttons, triggers, touchpad, battery and timing, from 10 seconds before to 10 seconds after. Recordings have no name or serial number, but two from the same controller could be matched. They are deleted after 12 months. **On by default**; nothing from this visit has been sent yet.
+> Sharing sends your calibration results and **a full recording of the controller during each calibration**. It's on by default and helps improve the tool. [Details](PRIVACY.md)
 
-The old notice listed every v2 category, and a test pins that. "Calibration results, as before" does not. Either keep the old list as a second sentence or change the rule and the test on purpose.
+Footer and Quick dialog: "Share calibration results and controller recordings", with a Details link in the footer. The Quick checkbox still does not accept the scope.
 
-Footer checkbox: "Share calibration results and controller recordings. No serial number or device ID". Quick dialog: "Share calibration results" (it still does not accept the scope).
+The list of signals, the 10 seconds before and after, the 12 months and the possible matching of two recordings are in `PRIVACY.md` only, once. The test that pinned the old list of v2 categories now pins this content.
 
-**A separate choice is needed, in my view.** The raised scope works technically and this specification assumes it, but one button now covers two very different things: a few rounded numbers and a complete recording of someone's hands. Two reasons to split them: people who refuse the recording would also stop sending the results we already depend on; and consent is clearer when it names one thing. A second checkbox in the notice, "Also share full recordings", not ticked in advance, solves both, at the cost of fewer traces. This is a judgement, not legal advice, and nobody has reviewed it as such. See D1.
+**One choice covers everything, on by default** (decided by the maintainer on 1 January 2027, D1). There is no separate checkbox for recordings. What makes this acceptable stays fixed: nothing leaves until the person answers the notice, returning sharers included; the notice names the full recording plainly and links to the details; **Don't share** is as easy to find as before; turning sharing off discards what is waiting and aborts a request in flight. The known cost: people who refuse the recording also stop sending the results. Nobody has reviewed this as legal advice. In the page, one function (`traceConsent` in `js/app/traces.js`) decides whether traces are allowed.
 
 ### Sentences in PRIVACY.md that become false
 
@@ -467,7 +475,7 @@ Not on this data, and not soon.
 
 | | Question | Default in this specification | Recommendation |
 |---|---|---|---|
-| D1 | One choice for everything, or a separate one for recordings? | One, with the raised scope | Separate checkbox, not ticked in advance |
+| D1 | One choice for everything, or a separate one for recordings? | One, with the raised scope | **Decided, 1 Jan 2027 (maintainer)**: one single choice, on by default |
 | D2 | Windows outside calibrations: one 10 s rest after connecting and up to four releases of 4 s per visit? About 26 s, 0.13 MB a visit, 15% more in total | Not collected | Decide after four weeks of traces. They help 3 and 6, but widen the recording beyond calibrations |
 | D3 | Bytes 55–62: 40% of the size, no known use | Collected | Keep for the first month. If they look random on several controllers, ask again |
 | D4 | A bench set with known truth (hand or no hand, worn or good) | Not planned | Do it: without it, questions 3 and 6 stay open. A localhost-only export of a trace is enough |

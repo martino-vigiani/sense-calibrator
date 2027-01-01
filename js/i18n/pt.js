@@ -120,7 +120,7 @@ export default {
   'This is an unofficial tool.': 'Esta é uma ferramenta não oficial.',
   'Calibration is only reliable over USB, and only Chromium browsers such as Chrome and Edge can talk to the controller.': 'A calibração só é confiável por USB, e só navegadores Chromium, como Chrome e Edge, conseguem se comunicar com o controle.',
   'Yes: open source, no account, no ads.': 'Sim: código aberto, sem conta e sem anúncios.',
-  'Sharing anonymous results is on by default, but nothing is sent until you answer the notice on your first visit.': 'O compartilhamento anônimo de resultados vem ativado por padrão, mas nada é enviado até você responder ao aviso da primeira visita.',
+  'Sharing calibration results and controller recordings is on by default.': 'O compartilhamento dos resultados das calibrações e das gravações do controle vem ativado por padrão.',
   'PS5 stick drift FAQ': 'Perguntas frequentes sobre o drift dos analógicos do PS5',
   'How do I test a DualSense for stick drift?': 'Como testo se um DualSense tem drift?',
   'What causes PS5 stick drift?': 'O que causa o drift dos analógicos do PS5?',
@@ -132,7 +132,7 @@ export default {
   'Does it work with DualSense Edge or DualShock 4?': 'Funciona com o DualSense Edge ou o DualShock 4?',
   'No.': 'Não.', 'Only the standard PS5 DualSense is supported.': 'Só o DualSense padrão do PS5 é compatível.',
   'Is it really free?': 'É grátis mesmo?', 'Yes.': 'Sim.',
-  'You can turn it off there or in the footer.': 'Você pode desativar ali ou no rodapé.',
+  'You can turn it off in the first notice or in the footer.': 'Você pode desativar no primeiro aviso ou no rodapé.',
 
   // Guide (le pagine restano in inglese)
   'Guides': 'Guias (em inglês)',
@@ -485,11 +485,9 @@ export default {
   'Sent.': 'Enviado.', 'Your report code is <code>{code}</code>.': 'O código do seu relatório é <code>{code}</code>.', 'Quote it in a GitHub issue so the developer can find the report.': 'Informe esse código em uma issue no GitHub para o desenvolvedor encontrar o relatório.', 'Open an issue with this code': 'Abrir uma issue com este código', '<b>Sent, thank you.</b>': '<b>Enviado, obrigado.</b>', 'Report code <code>{code}</code>.': 'Código do relatório <code>{code}</code>.', '<a>Open an issue with this code</a> if you want to add details.': '<a>Abra uma issue com este código</a> se quiser acrescentar detalhes.',
 
   // Fondo pagina e condivisione
-  'Share anonymous calibration results and stick readings.': 'Compartilhar de forma anônima os resultados das calibrações e as leituras dos analógicos.',
-  'No serial number or device ID (on by default; <a>what’s sent & why</a>)': 'Sem número de série nem ID do dispositivo (ativado por padrão; <a>o que é enviado e por quê</a>)',
-  'Anonymous calibration results and stick readings; no serial number or device ID': 'Resultados anônimos das calibrações e leituras dos analógicos; sem número de série nem ID do dispositivo',
+  'Share calibration results and controller recordings (<a>details</a>)': 'Compartilhar resultados das calibrações e gravações do controle (<a>detalhes em inglês</a>)',
   'Built by <a>SubraLabs</a>': 'Feito por <a>SubraLabs</a>', 'Calibration protocol derived from <a>dualshock-tools</a> (MIT).': 'Protocolo de calibração derivado do <a>dualshock-tools</a> (MIT).', 'Unofficial tool · use at your own risk.': 'Ferramenta não oficial · use por sua conta e risco.',
-  'Share anonymous calibration results': 'Compartilhar resultados anônimos das calibrações', 'Help improve the calibration': 'Ajude a melhorar a calibração', 'What’s shared has changed.': 'O que é compartilhado mudou.',
-  'Sharing sends anonymous calibration results: signed axis positions, Quick stability, missing Range checks, saving, resting stick noise, where sticks stop after release and time since calibration.': 'O compartilhamento envia resultados anônimos das calibrações: posições dos eixos com sinal, estabilidade da rápida, verificações de alcance que faltaram, salvamentos, ruído dos analógicos em repouso, onde os analógicos param depois de soltos e o tempo desde a calibração.', 'No serial number or device ID.': 'Sem número de série nem ID do dispositivo.', '<b>On by default</b>; nothing from this visit has been sent yet.': '<b>Ativado por padrão</b>; nada desta visita foi enviado ainda.', '<a>Details</a>': '<a>Detalhes (em inglês)</a>', 'Don’t share': 'Não compartilhar', 'Keep sharing': 'Continuar compartilhando',
+  'Share calibration results and controller recordings': 'Compartilhar resultados das calibrações e gravações do controle', 'Help improve the calibration': 'Ajude a melhorar a calibração', 'What’s shared has changed.': 'O que é compartilhado mudou.',
+  'Sharing sends your calibration results and <b>a full recording of the controller during each calibration</b>.': 'O compartilhamento envia os resultados das suas calibrações e <b>uma gravação completa do controle durante cada calibração</b>.', 'It’s on by default and helps improve the tool.': 'Vem ativado por padrão e ajuda a melhorar a ferramenta.', '<a>Details</a>': '<a>Detalhes (em inglês)</a>', 'Don’t share': 'Não compartilhar', 'Keep sharing': 'Continuar compartilhando',
   'Sharing is off.': 'O compartilhamento está desativado.', 'Nothing from this visit was sent, and nothing more will be.': 'Nada desta visita foi enviado, e nada mais será.', 'You can turn it back on in the footer.': 'Você pode reativar no rodapé.', 'Nothing was sent.': 'Nada foi enviado.', 'You can re-enable sharing anytime in the footer.': 'Você pode reativar o compartilhamento quando quiser no rodapé.',
 };

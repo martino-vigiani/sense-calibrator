@@ -27,11 +27,12 @@ export const EVENTS_V2_ENDPOINT = 'https://subralabs.com/api/calib/v2/events';
 // mescolati a 20261013). 20261019: Quick a una passata sui controller che
 // hanno mostrato la firma X sinistra. 20261219: Guided sotto il 15% propone
 // prima Quick, e le viste di esito non mandano più a Guided sotto il 15%.
-export const TELEMETRY_APP_BUILD = 20261219;
+// 20270102: registrazioni del controller (js/trace/); calibrazioni invariate.
+export const TELEMETRY_APP_BUILD = 20270102;
 // Versione della descrizione a cui acconsente chi sceglie "Keep sharing".
 // Salvata in localStorage (`sense-telemetry-scope`): se la pagina ne mostra una
 // più nuova, l'avviso ricompare prima che partano le categorie nuove.
-export const TELEMETRY_SCOPE = 5;
+export const TELEMETRY_SCOPE = 6;
 
 /* ------------------------------ validatore ------------------------------ */
 

@@ -25,6 +25,7 @@ import {
 } from './sampling.js';
 import { POLICY_DEFAULTS, classifyOutcome, decideAfterPass, decideBeforeStart } from './quick-policy.js';
 import { createQuickPreflightProbe } from '../quick-center-guard.js';
+import { MARK } from '../trace/marks.js';
 
 export const QUICK_MAX_PASSES = 4;
 export const QUICK_SAMPLES_PER_PASS = 12;
@@ -210,6 +211,10 @@ export function stablePassXY(session) {
 //               segno di sessione aperta prima del comando (un reload a metà
 //               passata torna bloccato) e lo toglie solo a sessione chiusa
 //
+//   onMark      (code, a, b, v) sincrono, per le tracce grezze (js/trace/):
+//               dice a che punto è la corsa e non decide nulla; una sua
+//               eccezione si ignora
+//
 // Non lancia: un errore HID diventa { outcome: 'error', error, committed,
 // needsPowerCycle? }. `committed` è vero se la RAM del controller può essere
 // cambiata (almeno un calibEnd riuscito, una riparazione di calibBegin che ha
@@ -230,11 +235,15 @@ export async function runQuick({
   sampler = null,
   repairStaleSession = true,
   onSession = () => {},
+  onMark = null,
 }) {
   const p = { ...QUICK_DEFAULTS, ...params };
   const waitForStable = sampler?.waitForStable ?? (opts => waitForStableFrom(source, clock, opts));
   const measureOffset = sampler?.measureOffset ?? ((ms, opts) => measureOffsetFrom(source, clock, ms, opts));
   const now = () => source?.now?.() ?? 0;
+  const mark = (code, a = 0, b = 0, v = 0) => {
+    try { onMark?.(code, a, b, v); } catch { /* una traccia non ferma una calibrazione */ }
+  };
   const sessionStart = now();
   // Tempo da tenere libero dopo il campionamento: calibEnd, due misure di
   // verifica e la tenuta fra le due.
@@ -338,6 +347,8 @@ export async function runQuick({
   // Tenuta prima di una passata. Il messaggio "lascia gli stick" parte da un
   // timer solo come UI: la decisione resta sugli input report.
   const holdBeforePass = async pass => {
+    mark(MARK.Q_HOLD, pass);
+    let passed = false;
     let prompt = null;
     if (clock?.setTimeout) {
       prompt = clock.setTimeout(() => {
@@ -346,13 +357,17 @@ export async function runQuick({
       }, p.holdPromptMs);
     }
     try {
-      return await waitForStable({ spread: p.preflightSpread, holdMs: p.stableMs, timeoutMs: p.holdTimeoutMs, requireCentered: true });
+      const held = await waitForStable({ spread: p.preflightSpread, holdMs: p.stableMs, timeoutMs: p.holdTimeoutMs, requireCentered: true });
+      passed = !!held;
+      return held;
     } finally {
+      mark(MARK.Q_HOLD_END, pass, passed ? 1 : 0);
       if (prompt !== null) clock.clearTimeout(prompt);
     }
   };
   try {
     onProgress({ phase: 'preflight' });
+    mark(MARK.Q_SETTLE);
     const settled = await waitForStable({
       spread: p.preflightSpread, holdMs: p.stableMs, timeoutMs: p.preflightTimeoutMs, requireCentered: true,
       isCancelled: () => stopProbe !== null && probe.stillOffMs(reportTimeOf(source)) >= p.preflightOffCenterMs,
@@ -361,7 +376,9 @@ export async function runQuick({
     // Dopo un invito a lasciare gli stick, la UI torna a dire cosa succede.
     if (preflightPrompt !== null) onProgress({ phase: 'settled' });
     preflightStage = 'baseline';
+    mark(MARK.Q_BASELINE);
     const before = await measureOffset(p.baselineMs, { requireCentered: true });
+    mark(MARK.Q_BASELINE_END, before ? 1 : 0);
     if (!before || !isCurrent()) return blocked();
     preflightStage = 'hold';
     session.before = summarizeResult(before);
@@ -493,6 +510,7 @@ export async function runQuick({
           giveUpAt = Math.min(t + p.stallGraceMs, samplingDeadline);
           session.stallPrompts = (session.stallPrompts ?? 0) + 1;
           promptShown = true;
+          mark(MARK.Q_STALL, pass);
           onProgress({ phase: 'stalled', pass });
           log(`Pass ${pass}: the sticks are not settling. Let go of both sticks, or cancel.`);
         }
@@ -508,6 +526,7 @@ export async function runQuick({
           // di pagare il timeout su ogni campione successivo; mai oltre
           // DRIFT_MOVE_SPREAD.
           session.unstableEvents += 1;
+          mark(MARK.Q_GATE_TIMEOUT, pass, Math.round(gateSpread * 1000));
           if (gateSpread < p.stableSpreadMax) {
             gateSpread = Math.min(p.stableSpreadMax, gateSpread * p.gateWiden);
             gateMax = Math.max(gateMax, gateSpread);
@@ -521,11 +540,15 @@ export async function runQuick({
           // Dopo una ripresa, un nuovo blocco rimostra il prompt (e Cancel).
           if (giveUpAt !== null && !promptShown) {
             promptShown = true;
+            mark(MARK.Q_STALL, pass);
             onProgress({ phase: 'stalled', pass });
           }
           continue;
         }
-        if (ref === null && typeof stable === 'object') ref = stable.center;
+        if (ref === null && typeof stable === 'object') {
+          ref = stable.center;
+          mark(MARK.Q_REFERENCE, pass);
+        }
         if (promptShown) {
           promptShown = false;
           onProgress({ phase: 'resumed', pass });
@@ -581,12 +604,14 @@ export async function runQuick({
           released = !!await holdBeforePass(pass);
           ensureCurrent();
         }
+        mark(MARK.Q_VERIFY, pass, attempt);
         const r = await measureOffset(p.verifyMs);
         ensureCurrent();
         const stable = r && stableEnough(r);
         const belowCeiling = r && Math.max(r.left.offset, r.right.offset) < p.catastrophicPct;
         // Registra il criterio sui valori originali: arrotondamento e clamp
         // della sola diagnostica non devono spostare una decisione di soglia.
+        mark(MARK.Q_VERIFY_END, pass, attempt, stable && belowCeiling ? 1 : 0);
         const criterion = !stable ? 'none' : r.stableFraction == null ? 'legacy'
           : r.stableFraction >= DRIFT_MIN_STABLE ? 'stable-fraction' : 'baseline-noise';
         recordVerification(pass, attempt, r, released, !!(stable && belowCeiling), criterion);

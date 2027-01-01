@@ -2,6 +2,7 @@
 // locale, Sensitivity Finder e Gameplay Lab.
 
 import { initGame } from '../game.js';
+import { LOCAL_PREVIEW_HOSTS } from './dom.js';
 import { cancelDriftTest, lastDriftResult } from './drift-test.js';
 import { closeModal, openModal } from './modals.js';
 import { deviceInfo, ds5, ops } from './session.js';
@@ -11,7 +12,6 @@ import { recordEvent } from './telemetry.js';
 // Sensitivity Finder e Gameplay Lab restano disponibili per sviluppo con
 // `?preview=1`, ma non fanno parte del prodotto pubblico finché non sono pronti.
 // I loro moduli si scaricano solo lì (openPreview): per chiunque altro restano null.
-const LOCAL_PREVIEW_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const EXPERIMENTAL_PREVIEW = LOCAL_PREVIEW_HOSTS.has(location.hostname)
   && new URLSearchParams(location.search).has('preview');
 

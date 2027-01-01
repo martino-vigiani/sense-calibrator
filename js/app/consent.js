@@ -8,6 +8,7 @@ import {
   flushV2, noticeOpen, noticeSeen, releaseQueues, revokeQueued, saveConsent, saveNoticeSeen, saveScopeAccepted,
   scopeAccepted, setNoticeOpen, telemetryEnabled,
 } from './telemetry.js';
+import { traceConsentChanged } from './traces.js';
 
 // Due checkbox sincronizzate (dialogo calibrazione rapida + footer):
 // stesso stato in localStorage, cambiarne una aggiorna l'altra.
@@ -19,6 +20,7 @@ function setConsent(on) {
   }
   saveConsent(on);
   for (const box of consentBoxes) box.checked = on;
+  traceConsentChanged();
 }
 
 // Spazio che l'avviso telemetria occupa in basso, in --notice-space: il CSS lo
@@ -83,6 +85,7 @@ export function watchConsentBoxes() {
         saveNoticeSeen();
         saveScopeAccepted();
         flushV2(true);
+        traceConsentChanged();
       }
     });
   }

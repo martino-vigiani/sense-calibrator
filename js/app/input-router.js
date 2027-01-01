@@ -12,11 +12,14 @@ import { feedContactFault, feedLandings, feedRestNoise } from './observers.js';
 import { feedRange } from './range-flow.js';
 import { publishSticks } from './sticks.js';
 import { feedPlaytest } from './tools.js';
+import { feedTrace } from './traces.js';
 
 export function onInputReport(event) {
+  const handledAt = performance.now();
+  // Prima di tutto e con ogni report, anche quelli che la pagina non legge.
+  feedTrace(event, handledAt);
   const parsed = parseSticks(event.reportId, event.data);
   if (!parsed) return;
-  const handledAt = performance.now();
   publishSticks(parsed, handledAt, event.timeStamp);
   feedDiag();
   feedPlaytest(performance.now());

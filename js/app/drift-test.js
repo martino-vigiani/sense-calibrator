@@ -7,6 +7,7 @@ import {
   extractStableSamples, summarizeResult, verdictFor,
 } from '../calib/measure.js';
 import { MAX_REPORT_GAP_MS } from '../calib/sampling.js';
+import { MARK } from '../trace/marks.js';
 import { driftMessage, rangeRecheckView } from '../ui/outcome.js';
 import { diagNote } from './diag-log.js';
 import { offerDiagIfDriftedBack } from './diag-panel.js';
@@ -16,6 +17,7 @@ import { commitSeq, unsaved } from './save-step.js';
 import { ds5, ops } from './session.js';
 import { lastStickReportAt, sticks } from './sticks.js';
 import { recordEvent } from './telemetry.js';
+import { markTrace } from './traces.js';
 import { currentWriteLock, dropRangeRecheck, rangeRecheck } from './write-lock.js';
 
 export let driftTest = null;
@@ -43,6 +45,7 @@ export function forgetDrift() {
 
 export function cancelDriftTest() {
   if (!driftTest) return;
+  markTrace(ds5, MARK.DRIFT_END, 0, 1);
   stopDriftLoop();
   driftTest = null;
   $('drift-card').dataset.state = 'idle';
@@ -64,6 +67,7 @@ export function startDriftTest(auto = false) {
     gapRetries: 0,
     auto,
   };
+  markTrace(ds5, MARK.DRIFT_START, auto ? 1 : 0);
   const card = $('drift-card');
   card.dataset.state = 'testing';
   $('drift-status').textContent = 'Test running: don’t touch the sticks…';
@@ -194,6 +198,7 @@ const signedPct = v => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%`;
 
 function finishDriftTest(result) {
   const auto = driftTest?.auto === true;
+  markTrace(ds5, MARK.DRIFT_END, result && result.unstable !== true ? 1 : 0, result ? 0 : 1);
   stopDriftLoop();
   driftTest = null;
   const card = $('drift-card');

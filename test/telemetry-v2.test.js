@@ -262,7 +262,7 @@ test('uploadEventV2 posts exactly the event as JSON with keepalive, and rejects 
   }), /HTTP 429/);
 });
 
-test('the consent scope is 5 and the app build is inside the contract range', () => {
-  assert.equal(TELEMETRY_SCOPE, 5);
+test('the consent scope is 6 and the app build is inside the contract range', () => {
+  assert.equal(TELEMETRY_SCOPE, 6);
   assert.equal(validateEventV2({ ...FIXTURES.valid[0].event, app: TELEMETRY_APP_BUILD }), null);
 });

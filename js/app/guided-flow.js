@@ -11,6 +11,7 @@ import {
   restTolerance, WIZARD_DEFAULTS, wizardComparison,
 } from '../calib/wizard-gate.js';
 import { buildGuidedEvent } from '../telemetry-v2.js';
+import { MARK } from '../trace/marks.js';
 import { guidedFarStartCopy, guidedOutcomeView, guidedQuickZoneCopy } from '../ui/outcome.js';
 import { emitCalibV2 } from './calib-events.js';
 import {
@@ -34,6 +35,7 @@ import { currentDevice, deviceKey, ds5, ops } from './session.js';
 import { measureOffset, pageClock, sticks, stickSource, waitForStable } from './sticks.js';
 import { syncBusyTitle } from './tab-title.js';
 import { recordEvent } from './telemetry.js';
+import { beginTrace, endTrace, markRun } from './traces.js';
 import { adoptCenter, rememberCenterResult } from './write-lock.js';
 
 // Stato del wizard (null fuori dalla procedura). `phase`:
@@ -83,7 +85,8 @@ export function interruptWizard({ now = false } = {}) {
     outcome: 'disconnected', committed: !!w.committed, needsPowerCycle: leftOpen,
     step: w.step ?? 0, before: w.before, after: null,
     timeouts: w.timeouts, escaped: w.escaped, durMs: performance.now() - (w.startedAt ?? performance.now()),
-  }), { device: w.device ?? null, controller: w.controller, epoch: w.op?.epoch, now });
+  }), { device: w.device ?? null, controller: w.controller, epoch: w.op?.epoch, now, trace: w.trace });
+  endTrace(w.trace);
   recordEvent('wizard', { done: false, step: w.step ?? null, before: w.before ?? null,
     samples: w.samples, timeouts: w.timeouts, escaped: w.escaped, aborted: 'disconnected' });
   noteWizardFarFailure(w);
@@ -195,6 +198,9 @@ function wizardTimeout(w, diagnosis = null) {
   $('wizard-msg').innerHTML = msg;
 }
 
+// Come è finita un'attesa, per il marcatore G_WAIT_END.
+const waitEnd = why => ({ corner: 1, far: 3, 'no-data': 4 })[why] ?? 2;
+
 // Punto di riposo di riferimento, preso a sessione aperta (stesso frame dei
 // campioni). Serve anche con l'uscita esplicita: è il centro del raggio largo
 // dell'uscita, che non toglie mai il controllo di posizione.
@@ -202,8 +208,10 @@ async function wizardCaptureRef(w, ensure, isCancelled) {
   const btn = $('btn-wizard-next');
   btn.textContent = 'Waiting…';
   $('wizard-msg').innerHTML = 'Keep your hands off the sticks: measuring where they rest…';
+  markRun(w.trace, MARK.G_WAIT, 0);
   const { center: ref, diagnosis } = await captureRestReferenceDetailed(stickSource, pageClock, { escaped: w.escaped, isCancelled });
   ensure();
+  markRun(w.trace, MARK.G_WAIT_END, 0, ref ? 0 : waitEnd(diagnosis?.why));
   if (!ref) {
     btn.textContent = 'Continue';
     wizardTimeout(w, diagnosis);
@@ -220,6 +228,7 @@ async function wizardCaptureRef(w, ensure, isCancelled) {
   w.tracker = createCornerTracker(WIZARD_CORNERS[0]);
   $('btn-wizard-escape').classList.add('hidden');
   wizardShowCorner(0);
+  markRun(w.trace, MARK.G_CORNER, 1);
   btn.textContent = 'Continue';
   wizardSetDots(1);
 }
@@ -229,10 +238,12 @@ async function wizardSampleCorner(w, ensure, isCancelled) {
   const i = w.corner;
   btn.textContent = 'Waiting…';
   $('wizard-msg').innerHTML = 'Waiting for both sticks to rest…';
+  markRun(w.trace, MARK.G_WAIT, w.step);
   const gate = await gateWizardSample(stickSource, pageClock, {
     tracker: w.tracker, ref: w.ref, tol: w.tol, escaped: w.escaped, isCancelled,
   });
   ensure();
+  markRun(w.trace, MARK.G_WAIT_END, w.step, gate.ok ? 0 : waitEnd(gate.reason === 'corner' ? 'corner' : gate.diagnosis?.why));
   if (!gate.ok) {
     btn.textContent = 'Continue';
     if (gate.reason === 'corner') {
@@ -270,6 +281,7 @@ async function wizardSampleCorner(w, ensure, isCancelled) {
     w.step = i + 2;
     w.tracker.reset(WIZARD_CORNERS[w.corner]);
     wizardShowCorner(w.corner);
+    markRun(w.trace, MARK.G_CORNER, w.step);
     btn.textContent = 'Continue';
     wizardSetDots(w.step);
     return;
@@ -284,9 +296,12 @@ async function wizardSampleCorner(w, ensure, isCancelled) {
   powerCycle.releaseGuard(w.guard);
   w.guard = null;
   w.committed = true;
+  markRun(w.trace, MARK.COMMITTED);
   setUnsaved(true);
   ensure();
+  markRun(w.trace, MARK.G_VERIFY);
   const measuredAfter = await measureOffset();
+  markRun(w.trace, MARK.G_VERIFY_END, measuredAfter?.stableFraction >= DRIFT_MIN_STABLE ? 1 : 0);
   // La mediana di uno stick in movimento può cadere al centro per caso.
   // Conserviamo la frazione stabile prima della sintesi e non la chiamiamo
   // verifica quando la misura grezza non supera il gate del test drift.
@@ -316,7 +331,8 @@ async function wizardSampleCorner(w, ensure, isCancelled) {
   emitCalibV2(ctx => buildGuidedEvent(ctx, {
     outcome: 'done', committed: true, needsPowerCycle: false, step: 5, before: w.before, after,
     timeouts: w.timeouts, escaped: w.escaped, durMs: performance.now() - w.startedAt,
-  }), { device: w.device, controller: w.controller, epoch: w.op?.epoch });
+  }), { device: w.device, controller: w.controller, epoch: w.op?.epoch, trace: w.trace });
+  endTrace(w.trace);
   $('wizard-diagram').classList.add('hidden');
   wizardHideLive();
   // Prima e dopo anche nel pannello persistente (WS5), con lo stesso blocco di
@@ -342,6 +358,7 @@ export async function wizardNext() {
       // ogni calibrazione successiva fino al reload.
       $('btn-wizard-cancel').classList.add('hidden');
       w.op = ops.beginOp();
+      w.trace = beginTrace('guided', ds5);
       diagNote('start', { op: 'guided' });
       w.startedAt = performance.now();
       w.device = currentDevice();
@@ -352,11 +369,13 @@ export async function wizardNext() {
       $('wizard-msg').innerHTML = 'Keep your hands off the sticks for a moment…';
       // Stick fermi prima di qualunque comando: con un pollice sullo stick
       // non parte nulla e la procedura si può ancora annullare.
+      markRun(w.trace, MARK.G_SETTLE);
       const held = await waitForStable({
         spread: WIZARD_DEFAULTS.spread, holdMs: WIZARD_DEFAULTS.holdMs, timeoutMs: WIZARD_DEFAULTS.timeoutMs, isCancelled,
       });
       ensure();
       if (!held) {
+        endTrace(w.trace, { notStarted: 'moving' });
         ops.endOp(w.op);
         w.op = null;
         w.controller = null;
@@ -370,6 +389,7 @@ export async function wizardNext() {
       // Misura di partenza: il wizard è il percorso per il drift ostinato, cioè
       // i casi più informativi. È anche il "prima" del confronto finale (stesso
       // frame calibrato del "dopo"), e il suo rumore fissa la tolleranza.
+      markRun(w.trace, MARK.G_BASELINE);
       const measured = await measureOffset(1000);
       ensure();
       // Un tocco nel secondo di misura fa esplodere il rumore, e con esso la
@@ -377,7 +397,9 @@ export async function wizardNext() {
       // di calibBegin, come uno stick non fermo all'avvio. Nessun comando è
       // partito, la procedura si può ancora annullare.
       const beforeCheck = checkBefore(measured);
+      markRun(w.trace, MARK.G_BASELINE_END, beforeCheck.ok ? 1 : 0);
       if (!beforeCheck.ok) {
+        endTrace(w.trace, { notStarted: beforeCheck.reason });
         ops.endOp(w.op);
         w.op = null;
         w.controller = null;
@@ -399,6 +421,7 @@ export async function wizardNext() {
       // per l'ultimo passo Quick è la strada giusta. "Calibrate anyway" la forza.
       const startWorst = Math.max(...w.before.off);
       if (!wizardForceNext && startWorst <= WITHIN_ONE_STEP_MAX) {
+        endTrace(w.trace, { notStarted: 'already-centered' });
         ops.endOp(w.op);
         w.op = null;
         w.controller = null;
@@ -430,6 +453,7 @@ export async function wizardNext() {
       // Guided davanti, e qui non lo si rimanda indietro.
       if (!wizardQuickForceNext && !forcedNearCenter && startWorst < GUIDED_ONLY_MIN
           && quickPreflightFailureCount(w.key) < 2) {
+        endTrace(w.trace, { notStarted: 'quick-zone' });
         ops.endOp(w.op);
         w.op = null;
         w.controller = null;
@@ -463,6 +487,7 @@ export async function wizardNext() {
       // openSessionGuard non è ancora stato chiamato: nessun segno di sessione.
       const far = farStart(w.before);
       if (far.length && !wizardFarForceNext) {
+        endTrace(w.trace, { notStarted: 'far-start' });
         ops.endOp(w.op);
         w.op = null;
         w.controller = null;
@@ -503,6 +528,7 @@ export async function wizardNext() {
       // la RAM è già cambiata.
       if (begun?.committed) {
         w.committed = true;
+        markRun(w.trace, MARK.COMMITTED);
         setUnsaved(true);
       }
       ensure();
@@ -540,7 +566,7 @@ export async function wizardNext() {
           needsPowerCycle: w.sessionOpen === true || error.openSession === true,
           step: w.step ?? 0, before: w.before, after: null,
           timeouts: w.timeouts, escaped: w.escaped, durMs: performance.now() - (w.startedAt ?? performance.now()),
-        }), { device: w.device ?? null, controller: w.controller, epoch: w.op?.epoch });
+        }), { device: w.device ?? null, controller: w.controller, epoch: w.op?.epoch, trace: w.trace });
       }
       recordEvent('wizard', {
         done: false,
@@ -551,6 +577,7 @@ export async function wizardNext() {
       });
       if (w.beginSent) noteWizardFarFailure(w);
     }
+    endTrace(w.trace);
     // Errore (o scollegamento) dopo un calibBegin riuscito e prima del
     // calibEnd: la sessione resta aperta nel firmware con 1–3 angoli. Come per
     // lo stallo della rapida, niente altri comandi finché il controller non
@@ -610,6 +637,7 @@ export function wizardEscape() {
     + 'Keep your hands off the sticks: the result may be less precise.');
   if (!go) return;
   w.escaped = true;
+  markRun(w.trace, MARK.G_ESCAPE, w.step);
   $('btn-wizard-escape').classList.add('hidden');
   log('Guided calibration: rest-point check loosened at the user’s request (stick does not rest still).');
   const note = 'Rest check loosened. <b>Let go of both sticks</b>, then press <b>Continue</b>.';
@@ -631,6 +659,7 @@ function stopWizard() {
   w.interrupted = true;
   w.tracker = null;
   w.reported = true;
+  markRun(w.trace, MARK.G_STOP, w.step);
   markPowerCycle(w.controller, w.key);
   // v2: stesso evento di prima (`error`, sessione aperta); il contratto non
   // ha un esito "stopped" e cambiarlo richiede la copia nel servizio.
@@ -638,7 +667,8 @@ function stopWizard() {
     outcome: 'error', committed: !!w.committed, needsPowerCycle: true,
     step: w.step, before: w.before, after: null, timeouts: w.timeouts,
     escaped: w.escaped, durMs: performance.now() - w.startedAt,
-  }), { device: w.device, controller: w.controller, epoch: w.op?.epoch });
+  }), { device: w.device, controller: w.controller, epoch: w.op?.epoch, trace: w.trace });
+  endTrace(w.trace);
   recordEvent('wizard', { done: false, step: w.step, before: w.before ?? null,
     samples: w.samples, timeouts: w.timeouts, cornerMisses: w.cornerMisses,
     escaped: w.escaped, aborted: why === 'corner' ? 'corner-unreachable' : 'stopped', stopWhy: why });
@@ -658,7 +688,7 @@ export function openWizard() {
     op: null, controller: null, before: null, ref: null, tol: null, tracker: null,
     samples: 0, timeouts: 0, timeoutsAtStep: 0, cornerMisses: 0, cornerMissesAtStep: 0, lastWhy: null, stuck: false,
     escaped: false, committed: false, sessionOpen: false, guard: null, farPending: false, quickPending: false,
-    running: false, reported: false, beginSent: false, startedAt: null, device: null,
+    running: false, reported: false, beginSent: false, startedAt: null, device: null, trace: null,
   };
   lastWizardComparison = null;
   wizardForceNext = false;
