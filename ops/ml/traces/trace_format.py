@@ -87,3 +87,29 @@ def encode_npz(tr):
 
 def load_dir(path):
     return [decode(p.read_bytes()) for p in sorted(pathlib.Path(path).iterdir()) if p.is_file() and not p.name.startswith('.')]
+
+
+def load_export(path, skipped=None):
+    """Le tracce esportate da `traces-report-cli.mjs --export`, una Trace per passata di Quick.
+
+    Niente etichette: quelle (tocco, spostamento) si raccolgono al banco. Il gruppo
+    è la visita. Una traccia con parti mancanti, con report da meno di 27 byte o
+    senza una sessione databile si salta e si conta in `skipped`, mai in silenzio.
+    """
+    path = pathlib.Path(path); out = []; skipped = {} if skipped is None else skipped
+    def skip(why): skipped[why] = skipped.get(why, 0) + 1
+    for line in (path / 'index.jsonl').read_text().splitlines():
+        h = json.loads(line)
+        if h['kind'] != 'quick': skip('not quick'); continue
+        if h['missingParts']: skip('missing parts'); continue
+        a = np.load(path / h['file'], allow_pickle=False)
+        if len(a) < 2 or a['report'].shape[1] < 27: skip('too short'); continue
+        # I tempi possono ripetersi o tornare indietro di poco: l'ordine è quello di arrivo.
+        t = np.maximum.accumulate(a['t_us'].astype(np.int64)); t = (t - t[0]) / 1e6
+        marks = [(m['i'], m['code'], m['a']) for m in h['markers']]
+        passes = sum((c, k) == (HID_SEND, BEGIN) for _, c, k in marks)
+        if not passes: skip('no session'); continue
+        for nth in range(passes):
+            try: out.append(from_reports(t, a['report'], marks, h['sid'], nth=nth))
+            except ValueError: skip('session not dated')
+    return out

@@ -35,7 +35,9 @@ python ops/ml/traces/trace_bench.py DIR               # labelled real traces
 python ops/ml/tests/test_ml.py                        # no telemetry needed
 ```
 
-For real traces, turn decoded reports and markers into a `Trace` with `from_reports()` in
+For real traces, `load_export(DIR)` reads the folder written by
+`node ops/calib-telemetry/traces-report-cli.mjs --export DIR`, one `Trace` per Quick pass, without
+labels. For another source, turn decoded reports and markers into a `Trace` with `from_reports()` in
 `traces/trace_format.py`. The binary is decoded elsewhere. `load_dir` reads any format with a function registered under
 `@decoder(magic)`; today that is only the provisional npz of the synthetic traces.
 

@@ -1,11 +1,11 @@
 """Prove senza telemetria: python -m unittest discover -s ops/ml/tests"""
-import pathlib, sys, unittest
+import pathlib, shutil, subprocess, sys, tempfile, unittest
 import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'traces')]
 import nets, tasks
 from synthetic import many
-from trace_format import HID_REPLY, HID_SEND, decode, encode_npz, from_reports
+from trace_format import HID_REPLY, HID_SEND, decode, encode_npz, from_reports, load_export
 from trace_models import C, N, Rule, tensor
 
 D = dict(sid='00000001', board='BDM-030', fw=17825834)
@@ -61,6 +61,38 @@ class Traces(unittest.TestCase):
     def test_round_trip_and_known_shift(self):
         T = many(40, 5); u = decode(encode_npz(T[0])); np.testing.assert_array_equal(u.ch['lx'], T[0].ch['lx']); self.assertEqual(u.phases, T[0].phases)
         C0 = [t for t in T if not t.labels['contact']]; s = Rule().fit(T).predict(C0)[1]; self.assertLess(np.abs(s - np.array([t.labels['shift'] for t in C0])).mean(), .6)
+
+
+EXPORT_JS = """
+import fs from 'node:fs';
+const { synthTrace, dayRecord } = await import(process.argv[1] + '/trace-synth.mjs');
+const { exportTraces, indexTraces, listDays } = await import(process.argv[1] + '/traces-reader.mjs');
+const [src, out] = process.argv.slice(2);
+const m = (i, code, a = 0) => ({ i, t: i * 4000, code, a });
+const pass = o => [m(o, 0x10, 1), m(o, 0x12, 1), m(o + 50, 0x10, 3), m(o + 50, 0x12, 3)];
+const quick = synthTrace({ total: 300, markers: [m(20, 1, 1), ...pass(100), ...pass(200), m(300, 2)] }).parts;
+const blocked = synthTrace({ trace: 1, ordinal0: 1000 }).parts;
+const cut = synthTrace({ trace: 2, ordinal0: 2000, total: 12500 }).parts.slice(0, 1);
+const range = synthTrace({ trace: 3, ordinal0: 20000, kind: 'range' }).parts;
+fs.mkdirSync(src);
+fs.writeFileSync(src + '/2027-01-10.sctp', Buffer.concat([...quick, ...blocked, ...cut, ...range].map(dayRecord)));
+exportTraces(indexTraces(listDays(src)).traces, out);
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'serve node')
+class Export(unittest.TestCase):
+    def test_reader_export_feeds_the_models(self):
+        """Dal file giornaliero del server al modello, con il decoder vero."""
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(['node', '--input-type=module', '-e', EXPORT_JS, str(ROOT.parent / 'calib-telemetry'), d + '/src', d + '/out'], check=True)
+            skipped = {}; T = load_export(d + '/out', skipped)
+            self.assertEqual(skipped, {'no session': 1, 'missing parts': 1, 'not quick': 1})
+            self.assertEqual([t.phases[:2] for t in T], [[('before', 0, 100), ('session', 100, 150)], [('before', 150, 200), ('session', 200, 250)]])
+            raw = np.load(d + '/out/000000.npy')['report']
+            self.assertTrue(np.array_equal(T[0].ch['ry'], raw[:, 3]))
+            self.assertTrue(np.array_equal(T[0].ch['gx'], raw[:, 15].astype(np.int16) | raw[:, 16].astype(np.int8).astype(np.int16) << 8))
+            self.assertEqual(Rule().fit(many(20)).predict(T)[1].shape, (2, 4))
 
 
 if __name__ == '__main__':
