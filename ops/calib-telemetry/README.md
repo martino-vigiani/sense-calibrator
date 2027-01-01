@@ -163,9 +163,16 @@ node ops/calib-telemetry/traces-report-cli.mjs --since 2027-01-10 --until 2027-0
 The second table is the **weekly check**: Quick, Guided and Range events against
 traces, by outcome. It counts events from the days covered by traces and from
 releases that record. A run is lost when its trace is missing or incomplete.
-When failed runs lose clearly more than successful ones (95% interval above
-zero, computed by visit, and at least 5 points), the last line says that answers
-about failures are biased: repeat it next to any result drawn from traces.
+Events of the last day downloaded are `pending`, not missing: their traces may
+still be on the way. They are judged once a later file exists, so if pending
+only ever grows, traces have stopped arriving.
+
+The last line gives a verdict to repeat next to any result drawn from traces.
+It compares the share lost by failed and by successful runs with a 95% interval
+(Newcombe, from two Wilson intervals). Runs of one visit count as one
+observation, and no loss at all in a few visits leaves the interval wide
+instead of closing it on zero. Failed runs lose clearly more when the interval
+is above zero and the gap is at least 5 points.
 
 `--export DIR` writes the decoded traces for model work into a new folder:
 

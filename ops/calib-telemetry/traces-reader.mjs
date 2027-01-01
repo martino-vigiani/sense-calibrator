@@ -211,45 +211,63 @@ export function readEvents(text) {
   return { events, invalid };
 }
 
+// Intervallo di Wilson al 95% di una quota, con `n` anche non intero. A zero
+// eventi resta largo: nessuna perdita su 30 visite non vuol dire zero.
+function wilson(p, n) {
+  const z2 = 1.96 ** 2;
+  const mid = (p + z2 / (2 * n)) / (1 + z2 / n);
+  const half = (1.96 / (1 + z2 / n)) * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n));
+  return [Math.max(0, mid - half), Math.min(1, mid + half)];
+}
+
 /**
  * Quante corse con un evento non hanno una traccia intera, per esito. Si
  * contano solo gli eventi di pagine che registravano (build >= la prima vista
- * nelle tracce) e dei giorni coperti dalle tracce. Il confronto fra corse
- * fallite e riuscite tiene conto che le corse di una visita si somigliano:
- * errore standard per visita, non per corsa.
+ * nelle tracce) e dei giorni coperti dalle tracce.
+ *
+ * `lastDay` è l'ultimo giorno di tracce scaricato. Di quel giorno non si sa
+ * ancora: la traccia può essere partita dopo la copia, o dopo mezzanotte. I
+ * suoi eventi sono `pending`, fuori da quote e confronto.
+ *
+ * Il confronto fra corse fallite e riuscite è sulle visite, perché le corse di
+ * una visita si somigliano: ogni gruppo vale (Σk)²/Σk² osservazioni (k = corse
+ * per visita), cioè il caso peggiore in cui una visita perde tutto o niente.
+ * L'intervallo è quello di Newcombe, da due Wilson.
  */
-export function lossCheck(traces, { events }, { minimumCohort = 30, since = null, until = null } = {}) {
+export function lossCheck(traces, { events }, { minimumCohort = 30, since = null, until = null, lastDay = null } = {}) {
   const withEvent = new Map(traces.filter(t => t.event).map(t => [`${t.sid}/${t.event.seq}`, t]));
   const firstDay = since ?? traces.reduce((d, t) => (d === null || t.day < d ? t.day : d), null);
+  const openDay = lastDay ?? traces.reduce((d, t) => (d === null || t.day > d ? t.day : d), null);
   const firstApp = traces.reduce((a, t) => Math.min(a, t.header.app), Infinity);
   const recorded = new Set(traces.map(t => t.sid));
   const byOutcome = {};
-  const visits = new Map();
-  const group = { success: { runs: 0, lost: 0, visits: new Set() }, failure: { runs: 0, lost: 0, visits: new Set() } };
+  const group = { success: { runs: 0, lost: 0, visits: new Map() }, failure: { runs: 0, lost: 0, visits: new Map() } };
   let runs = 0;
+  let pending = 0;
   let fromVisitsWithoutTraces = 0;
   for (const [key, { event, day }] of events) {
     if (firstDay === null || day < firstDay || (until && day > until) || event.app < firstApp) continue;
+    const row = ((byOutcome[event.type] ??= {})[event.outcome] ??= { runs: 0, complete: 0, incomplete: 0, missing: 0, pending: 0 });
+    if (day >= openDay) {
+      row.pending += 1;
+      pending += 1;
+      continue;
+    }
     const t = withEvent.get(key);
     const lost = !t || t.missingParts.length > 0;
-    const row = ((byOutcome[event.type] ??= {})[event.outcome] ??= { runs: 0, complete: 0, incomplete: 0, missing: 0 });
     row.runs += 1;
     row[!t ? 'missing' : lost ? 'incomplete' : 'complete'] += 1;
     runs += 1;
     if (!recorded.has(event.sid)) fromVisitsWithoutTraces += 1;
-    const side = SUCCESS[event.type].has(event.outcome) ? 'success' : 'failure';
-    group[side].runs += 1;
-    group[side].lost += lost ? 1 : 0;
-    group[side].visits.add(event.sid);
-    const v = visits.get(event.sid) ?? { success: [0, 0], failure: [0, 0] };
-    v[side][0] += 1;
-    v[side][1] += lost ? 1 : 0;
-    visits.set(event.sid, v);
+    const g = group[SUCCESS[event.type].has(event.outcome) ? 'success' : 'failure'];
+    g.runs += 1;
+    g.lost += lost ? 1 : 0;
+    g.visits.set(event.sid, (g.visits.get(event.sid) ?? 0) + 1);
   }
   const { success: s, failure: f } = group;
   const share = g => (g.runs ? g.lost / g.runs : null);
   const result = {
-    runs, fromVisitsWithoutTraces, byOutcome,
+    runs, pending, fromVisitsWithoutTraces, byOutcome,
     tracesWithoutEvent: traces.filter(t => !t.event).length,
     tracesWhoseEventIsNotInTheFile: [...withEvent.keys()].filter(k => !events.has(k)).length,
     success: { runs: s.runs, visits: s.visits.size, lostShare: share(s) },
@@ -257,18 +275,33 @@ export function lossCheck(traces, { events }, { minimumCohort = 30, since = null
     difference: null, interval95: null, verdict: 'not-enough-data',
   };
   if (Math.min(s.runs, f.runs) < minimumCohort || Math.min(s.visits.size, f.visits.size) < minimumCohort / 3) return result;
+  const bounds = g => wilson(share(g), g.runs ** 2 / [...g.visits.values()].reduce((sum, k) => sum + k * k, 0));
   const [ps, pf] = [share(s), share(f)];
-  let sum = 0;
-  for (const v of visits.values()) {
-    sum += ((v.failure[1] - pf * v.failure[0]) / f.runs - (v.success[1] - ps * v.success[0]) / s.runs) ** 2;
-  }
-  const se = Math.sqrt(sum * visits.size / (visits.size - 1));
+  const [lowS, highS] = bounds(s);
+  const [lowF, highF] = bounds(f);
   result.difference = pf - ps;
-  result.interval95 = [pf - ps - 1.96 * se, pf - ps + 1.96 * se];
+  result.interval95 = [pf - ps - Math.hypot(pf - lowF, highS - ps), pf - ps + Math.hypot(highF - pf, ps - lowS)];
   // "Chiaramente di più": oltre il rumore e almeno 5 punti.
   result.verdict = result.interval95[0] > 0 && pf - ps >= 0.05 ? 'failed-runs-lose-more'
     : result.interval95[1] >= 0.05 ? 'difference-not-excluded' : 'no-clear-difference';
   return result;
+}
+
+/**
+ * Le tracce cominciate fra `since` e `until`. Legge anche il giorno prima e
+ * quello dopo: una traccia che passa la mezzanotte ha le parti in due file, e
+ * un evento delle 23:59 ha la sua nel file di domani.
+ */
+export function readRange(dir, { since = null, until = null } = {}) {
+  const shift = (day, n) => day && new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);
+  const index = indexTraces(listDays(dir, { since: shift(since, -1), until: shift(until, 1) }));
+  const inside = t => (!since || t.day >= since) && (!until || t.day <= until);
+  return {
+    input: index.input,
+    traces: index.traces.filter(inside), // da riassumere ed esportare
+    all: index.traces.filter(t => !since || t.day >= since), // da confrontare con gli eventi
+    lastDay: listDays(dir).at(-1)?.day ?? null,
+  };
 }
 
 export const VERDICTS = {

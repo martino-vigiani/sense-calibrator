@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { decodePart } from '../trace-part.mjs';
 import { dayRecord, encodeContainer, encodePayload, rng, synthReport, synthTrace } from '../trace-synth.mjs';
-import { assertPrivateOutput, exportTraces, indexTraces, listDays, lossCheck, outcomeOf, readEvents, readTrace, scanDay, summarize } from '../traces-reader.mjs';
+import { assertPrivateOutput, exportTraces, indexTraces, listDays, lossCheck, outcomeOf, readEvents, readRange, readTrace, scanDay, summarize } from '../traces-reader.mjs';
 
 // Solo tracce sintetiche, scritte dal codificatore di trace-synth.mjs, che
 // nasce dalla specifica e non da quello della pagina.
@@ -24,6 +24,7 @@ function tmp(t) {
 }
 const write = (dir, day, parts) => fs.writeFileSync(path.join(dir, `${day}.sctp`), Buffer.concat(parts.map(p => (p.raw ? p.raw : dayRecord(p)))));
 const index = dir => indexTraces(listDays(dir));
+const NEXT = { lastDay: '2027-01-11' }; // il giorno dopo è arrivato: il 10 si può giudicare
 
 test('the examples of the specification, byte for byte', () => {
   const payload = encodePayload({ reports: [[10, 20], [11, 19], [11, 21]], rowLen: 2, times: [0, 4000, 8000], delays: [0, 0, 0] });
@@ -156,9 +157,9 @@ test('check 20: says so when failed runs lose clearly more traces', t => {
   lines.push(lines[0], '{broken', JSON.stringify({ ...ev('quick', 'aaaaaaaa', 1), app: 20270101, receivedDay: '2027-01-10' })); // ripetuto, rotto, pagina vecchia
   const events = readEvents(lines.join('\n'));
   assert.equal(events.invalid, 1);
-  const loss = lossCheck(index(dir).traces, events);
+  const loss = lossCheck(index(dir).traces, events, NEXT);
   assert.equal(loss.runs, 400);
-  assert.deepEqual(loss.byOutcome.quick.unstable, { runs: 200, complete: 140, incomplete: 0, missing: 60 });
+  assert.deepEqual(loss.byOutcome.quick.unstable, { runs: 200, complete: 140, incomplete: 0, missing: 60, pending: 0 });
   assert.ok(Math.abs(loss.difference - 0.25) < 1e-9);
   assert.ok(loss.interval95[0] > 0.15 && loss.interval95[1] < 0.35, String(loss.interval95));
   assert.equal(loss.verdict, 'failed-runs-lose-more');
@@ -167,16 +168,71 @@ test('check 20: says so when failed runs lose clearly more traces', t => {
 test('check 20: equal losses, too few runs, incomplete traces', t => {
   const dir = tmp(t);
   let events = readEvents(cohort(dir, { visits: 400, loseSuccess: 10, loseFailure: 10 }).join('\n'));
-  assert.equal(lossCheck(index(dir).traces, events).verdict, 'no-clear-difference');
+  assert.equal(lossCheck(index(dir).traces, events, NEXT).verdict, 'no-clear-difference');
   events = readEvents(cohort(dir, { visits: 20, loseSuccess: 0, loseFailure: 20 }).join('\n'));
-  const few = lossCheck(index(dir).traces, events);
+  const few = lossCheck(index(dir).traces, events, NEXT);
   assert.equal(few.verdict, 'not-enough-data');
   assert.equal(few.difference, null);
   const event = ev('quick', '0000beef', 1, 'centered');
   write(dir, '2027-01-10', [synthTrace({ sid: event.sid, event, total: 12_001, rowLen: 1 }).parts[0]]);
   events = readEvents(JSON.stringify({ ...event, receivedDay: '2027-01-10' }));
-  assert.deepEqual(lossCheck(index(dir).traces, events).byOutcome.quick.centered, { runs: 1, complete: 0, incomplete: 1, missing: 0 });
+  assert.deepEqual(lossCheck(index(dir).traces, events, NEXT).byOutcome.quick.centered, { runs: 1, complete: 0, incomplete: 1, missing: 0, pending: 0 });
   assert.equal(lossCheck([], events).runs, 0);
+});
+
+test('check 20: no loss at all is not proof of no difference', () => {
+  const made = (visits, runsPerVisit, lostF) => {
+    const events = new Map();
+    const traces = [];
+    for (let v = 0; v < 2 * visits; v++) {
+      const failed = v >= visits;
+      const sid = v.toString(16).padStart(8, '0');
+      for (let seq = 1; seq <= runsPerVisit; seq++) {
+        const event = ev('quick', sid, seq, failed ? 'stalled' : 'centered');
+        events.set(`${sid}/${seq}`, { event, day: '2027-01-10' });
+        if (!(failed && v - visits < lostF)) traces.push({ sid, day: '2027-01-10', event, missingParts: [], header: { app: 20270110 } });
+      }
+    }
+    return lossCheck(traces, { events }, NEXT);
+  };
+  const none = made(30, 1, 0);
+  assert.equal(none.verdict, 'difference-not-excluded');
+  assert.ok(none.interval95[1] > 0.1 && none.interval95[0] < -0.1, String(none.interval95));
+  assert.equal(made(400, 1, 0).verdict, 'no-clear-difference');
+  // Le corse di una visita non sono prove indipendenti: 10 per visita danno lo
+  // stesso intervallo di una, non uno più stretto.
+  const [one, ten] = [made(30, 1, 4), made(30, 10, 4)];
+  assert.equal(ten.runs, 600);
+  one.interval95.forEach((x, k) => assert.ok(Math.abs(x - ten.interval95[k]) < 1e-9));
+  assert.equal(ten.verdict, 'difference-not-excluded');
+  assert.equal(made(30, 1, 12).verdict, 'failed-runs-lose-more');
+});
+
+test('check 20: a trace that arrives after midnight is not lost, and the last day is pending', t => {
+  const dir = tmp(t);
+  const late = ev('quick', '0000beef', 1, 'centered');
+  const today = ev('quick', '0000cafe', 1, 'centered');
+  const big = synthTrace({ sid: '0000f00d', total: 12_001, rowLen: 1 }).parts; // a cavallo della mezzanotte
+  write(dir, '2027-01-10', [synthTrace({ sid: 'aaaaaaaa' }).parts[0], big[0]]);
+  write(dir, '2027-01-11', [big[1], synthTrace({ sid: late.sid, event: late }).parts[0]]);
+  const events = readEvents([[late, '2027-01-10'], [today, '2027-01-11']].map(([e, receivedDay]) => JSON.stringify({ ...e, receivedDay })).join('\n'));
+  const until = readRange(dir, { until: '2027-01-10' });
+  assert.deepEqual(until.traces.map(x => [x.sid, x.missingParts.length]), [['0000f00d', 0], ['aaaaaaaa', 0]]);
+  let loss = lossCheck(until.all, events, { until: '2027-01-10', lastDay: until.lastDay });
+  assert.deepEqual(loss.byOutcome.quick.centered, { runs: 1, complete: 1, incomplete: 0, missing: 0, pending: 0 });
+  const since = readRange(dir, { since: '2027-01-11' });
+  assert.deepEqual(since.traces.map(x => x.sid), ['0000beef'], 'a trace started the day before is not a broken one of today');
+  const all = readRange(dir);
+  loss = lossCheck(all.all, events, { lastDay: all.lastDay });
+  assert.deepEqual([loss.runs, loss.pending], [1, 1]);
+  assert.deepEqual(loss.byOutcome.quick.centered, { runs: 1, complete: 1, incomplete: 0, missing: 0, pending: 1 });
+  // Dalla riga di comando, lo stesso.
+  const file = path.join(dir, 'events.jsonl');
+  fs.writeFileSync(file, `${JSON.stringify({ ...late, receivedDay: '2027-01-10' })}\n`);
+  const r = spawnSync(process.execPath, [path.join(HERE, '../traces-report-cli.mjs'), '--input', dir, '--events', file, '--until', '2027-01-10', '--json'], { encoding: 'utf8' });
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.loss.byOutcome.quick.centered.missing, 0);
+  assert.equal(out.summary.total.incompleteTraces, 0);
 });
 
 test('export: readable files, private modes, never into a repository outside data/', t => {
@@ -220,10 +276,11 @@ test('command line: counts only, and a clear message without an events file', t 
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /5 traces from 3 visits/);
   assert.match(r.stdout, /Too few runs/);
+  assert.match(r.stdout, /pending: 6 runs/);
   assert.doesNotMatch(r.stdout, /00001000/, 'no visit code');
   r = cli('--events', path.join(dir, 'none'));
   assert.match(r.stdout, /events were not compared/);
-  assert.equal(JSON.parse(cli('--events', events, '--json').stdout).loss.runs, 6);
+  assert.equal(JSON.parse(cli('--events', events, '--json').stdout).loss.pending, 6);
   assert.notEqual(cli('--since', 'x').status, 0);
   assert.notEqual(cli('--nope').status, 0);
 });
