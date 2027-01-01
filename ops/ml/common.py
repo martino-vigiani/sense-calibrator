@@ -23,7 +23,7 @@ def paths():
     return ev, pathlib.Path(out)
 
 
-def load(which):
+def load(which, test_from=TEST_FROM):
     """which: 'dev' | 'test'. Ritorna {sid: [eventi in ordine di seq]}."""
     ev, _ = paths()
     rows = [json.loads(l) for l in open(ev) if l.strip()]
@@ -32,14 +32,14 @@ def load(which):
         first[e['sid']] = min(first.get(e['sid'], '9'), e['receivedDay'])
     visits = {}
     for e in rows:
-        if (first[e['sid']] >= TEST_FROM) == (which == 'test'):
+        if (first[e['sid']] >= test_from) == (which == 'test'):
             visits.setdefault(e['sid'], []).append(e)
     for v in visits.values():
         v.sort(key=lambda e: e['seq'])
     return dict(sorted(visits.items()))
 
 
-def open_test(name):
+def open_test(name, test_from=TEST_FROM):
     """Apre il test finale una volta sola per esperimento: la seconda si rifiuta
     (a meno di SENSE_ML_REOPEN=1, che va dichiarato nel documento)."""
     _, out = paths()
@@ -47,7 +47,7 @@ def open_test(name):
     if mark.exists() and os.environ.get('SENSE_ML_REOPEN') != '1':
         sys.exit(f'Test finale già aperto per {name}: {mark}')
     mark.write_text('aperto\n')
-    return load('test')
+    return load('test', test_from)
 
 
 def folds(groups, k=5, seed=SEED):
